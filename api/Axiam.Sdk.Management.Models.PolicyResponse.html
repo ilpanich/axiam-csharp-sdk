@@ -16,17 +16,23 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.4.0/apiSpec/new?filename=Axiam_Sdk_Management_Models_PolicyResponse.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.Models.PolicyResponse%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.4.1/apiSpec/new?filename=Axiam_Sdk_Management_Models_PolicyResponse.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.Models.PolicyResponse%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Axiam_Sdk_Management_Models_PolicyResponse" data-uid="Axiam.Sdk.Management.Models.PolicyResponse" class="text-break">
-Class PolicyResponse  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L23"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class PolicyResponse</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L23"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -162,11 +169,11 @@ stored intent and its effect.</p>
 </h2>
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_AllowedAaguids_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.AllowedAaguids*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_AllowedAaguids_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.AllowedAaguids*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_AllowedAaguids" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.AllowedAaguids">
-  AllowedAaguids
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L33"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AllowedAaguids</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L33"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p><code>None</code> = every AAGUID is allowed except <code>blocked_aaguids</code>. <code>Some(vec![])</code>
@@ -200,11 +207,44 @@ public IReadOnlyList&lt;Guid&gt;? AllowedAaguids { get; init; }</code></pre>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_BlockRevokedStatus_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockRevokedStatus*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_BlockedAaguids_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockedAaguids*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_BlockedAaguids" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockedAaguids">
+    <span dir="auto">BlockedAaguids</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>the server's blocked_aaguids field</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;blocked_aaguids&quot;)]
+public IReadOnlyList&lt;Guid&gt;? BlockedAaguids { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_BlockRevokedStatus_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockRevokedStatus*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_BlockRevokedStatus" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockRevokedStatus">
-  BlockRevokedStatus
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L40"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BlockRevokedStatus</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Deny registration if the MDS entry has ever reported <code>REVOKED</code> or any
@@ -234,44 +274,11 @@ public required bool BlockRevokedStatus { get; init; }</code></pre>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_BlockedAaguids_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockedAaguids*"></a>
-
-  <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_BlockedAaguids" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.BlockedAaguids">
-  BlockedAaguids
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L46"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>the server's blocked_aaguids field</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;blocked_aaguids&quot;)]
-public IReadOnlyList&lt;Guid&gt;? BlockedAaguids { get; init; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>&gt;</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_EffectiveUnknownAaguid_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.EffectiveUnknownAaguid*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_EffectiveUnknownAaguid_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.EffectiveUnknownAaguid*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_EffectiveUnknownAaguid" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.EffectiveUnknownAaguid">
-  EffectiveUnknownAaguid
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L53"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EffectiveUnknownAaguid</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The action actually applied to an AAGUID with no MDS metadata, with <code>unknown_aaguid:
@@ -301,11 +308,11 @@ public required UnknownAaguidAction EffectiveUnknownAaguid { get; init; }</code>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_MinCertification_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.MinCertification*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_MinCertification_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.MinCertification*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_MinCertification" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.MinCertification">
-  MinCertification
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L59"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MinCertification</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>the server's min_certification field</p>
@@ -334,11 +341,11 @@ public CertificationLevel? MinCertification { get; init; }</code></pre>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_Mode_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.Mode*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_Mode_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.Mode*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_Mode" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.Mode">
-  Mode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L65"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Mode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L65"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>the server's mode field</p>
@@ -367,11 +374,11 @@ public required AttestationMode Mode { get; init; }</code></pre>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_RequireFidoCertified_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.RequireFidoCertified*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_RequireFidoCertified_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.RequireFidoCertified*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_RequireFidoCertified" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.RequireFidoCertified">
-  RequireFidoCertified
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L72"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RequireFidoCertified</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Require <em>some</em> <code>FIDO_CERTIFIED*</code> status, any level. Independent of (and checked
@@ -401,11 +408,11 @@ public required bool RequireFidoCertified { get; init; }</code></pre>
 
 
 
-  <a id="Axiam_Sdk_Management_Models_PolicyResponse_UnknownAaguid_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.UnknownAaguid*"></a>
+  <a id="Axiam_Sdk_Management_Models_PolicyResponse_UnknownAaguid_" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.UnknownAaguid*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_PolicyResponse_UnknownAaguid" data-uid="Axiam.Sdk.Management.Models.PolicyResponse.UnknownAaguid">
-  UnknownAaguid
-  <a class="header-action link-secondary" title="View source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.0/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L78"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UnknownAaguid</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.4.1/Axiam.Sdk/Management/Models/PolicyResponse.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>the server's unknown_aaguid field</p>
