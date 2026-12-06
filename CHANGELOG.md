@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contract 1.71 (CONTRACT.md §34.15) — ECDSA P-384 and P-521 keys.** `CONTRACT.md`, `openapi.json` and
+  `management-registry.json` are re-vendored from `ilpanich/axiam` (`proto/` unchanged) and the §27 surface
+  regenerated (`scripts/gen_management.py`): `KeyAlgorithm` gains `EcdsaP384` and `EcdsaP521`, accepted by
+  `certificates.generate`, `ca_certificates.generate` and the signing-CA routes. `key_algorithm` on every
+  certificate and CA certificate response and list stays an open enum (§27.13 rule 2): an unrecognised value
+  decodes to `KeyAlgorithm.Unknown`, which is written as the empty string and so never re-sent as a server
+  spelling (§34.4 R-22). A `switch` over `KeyAlgorithm` without a default arm now sees two more members.
+  A PEM PKCS#8 P-384 or P-521 key loads as a §6.1 client identity and is presented, and a P-384 / P-521
+  server chain trusted through `CustomCaPem` verifies (loopback mutual-TLS tests on Linux; the CA, server and
+  client keys and certificates are minted in-test, none is committed). Use `EcdsaP384` for a `Server`
+  certificate a browser will validate; browsers refuse Ed25519 and a P-521 TLS leaf.
+
 ## [1.4.2] - 2026-12-05
 
 ### Changed
