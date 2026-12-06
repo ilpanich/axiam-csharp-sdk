@@ -689,7 +689,7 @@ Notes:
   Linux (OpenSSL), so no curve is refused at construction; the same stack verifies a P-384 or P-521
   server chain trusted through `CustomCaPem`. Both are covered by a loopback mutual-TLS test on Linux
   (`Contract171EcdsaTlsTests`: P-384 and P-521 client and server certificates under P-384 and P-521
-  CAs). Windows (SChannel) and macOS are not exercised by the test suite; there the platform stack's
+  CAs, minted in-test with SHA-384 / SHA-512). Windows (SChannel) and macOS are not exercised by the test suite; there the platform stack's
   own curve support decides. Nothing process-global is touched: the identity and the trust anchor live on the
   client's own handler. For a `Server` certificate a browser will see, issue `EcdsaP384`.
 

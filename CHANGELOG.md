@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   decodes to `KeyAlgorithm.Unknown`, which is written as the empty string and so never re-sent as a server
   spelling (§34.4 R-22). A `switch` over `KeyAlgorithm` without a default arm now sees two more members.
   A PEM PKCS#8 P-384 or P-521 key loads as a §6.1 client identity and is presented, and a P-384 / P-521
-  server chain trusted through `CustomCaPem` verifies (loopback mutual-TLS tests on Linux, with test-only
-  OpenSSL fixtures under `tests/Axiam.Sdk.Tests/Fixtures/ecdsa/`). Use `EcdsaP384` for a `Server`
+  server chain trusted through `CustomCaPem` verifies (loopback mutual-TLS tests on Linux; the CA, server and
+  client keys and certificates are minted in-test, none is committed). Use `EcdsaP384` for a `Server`
   certificate a browser will validate; browsers refuse Ed25519 and a P-521 TLS leaf.
 
 ## [1.4.2] - 2026-12-05
