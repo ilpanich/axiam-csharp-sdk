@@ -24,7 +24,7 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.69**, and to **contract 1.71 §34.15** (see below): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
+This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), and to **contract 1.71 §34.15** (see below): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
 `validate_token`/`introspect_token` operations, contract 1.51, the §12 OIDC/SSO relying-party
@@ -645,6 +645,79 @@ bool canRead = await client.Authz.CanAsync("documents:read", documentId);
 See [`examples/`](examples/) for a full runnable ASP.NET Core sample (middleware +
 policy authorization, SC#3) and a console quickstart covering REST, gRPC, and
 AMQP.
+
+## Post-quantum key exchange (CONTRACT.md §6.2, contract 1.70)
+
+Every TLS transport this SDK ships — REST, gRPC and AMQP, with or without a §6.1 client
+certificate — offers the hybrid group **`X25519MLKEM768`** (ML-KEM-768 + X25519) as its **first**
+key-exchange preference wherever the platform TLS stack has it, keeps X25519 as the fallback (with
+its own key share beside the hybrid one, so a classical-only server answers without a
+`HelloRetryRequest`) and P-256 in the list. It is **never required**: a server that does not pick
+the hybrid group gets a classical handshake, and nothing fails. There is no "require post-quantum"
+setting. This changes key exchange only; certificates, signatures and AXIAM's EdDSA JWTs stay
+classical.
+
+**How it is obtained — the runtime default, not a setting.** .NET has no API that sets the TLS
+groups of a connection: neither `SslClientAuthenticationOptions` nor `SocketsHttpHandler` carries
+one, and the runtime's OpenSSL shim never calls `SSL_CTX_set1_groups`. All three transports run over
+`SslStream` (REST through the SDK's own `HttpClientHandler`, gRPC through `Grpc.Net.Client` on the
+same handler, AMQP through `RabbitMQ.Client`), so each offers exactly what the platform TLS library
+offers by default. On Linux that library is OpenSSL, whose default group list from **3.5** is
+`X25519MLKEM768` first, then X25519, then P-256 and the rest. The SDK changes no process-global TLS
+state to get there (§6.2 rule 3): no `ServicePointManager`, no `OPENSSL_CONF`, no `AppContext`
+switch.
+
+| Transport | TLS stack | Offers `X25519MLKEM768` first from | Below that floor |
+|---|---|---|---|
+| REST | `SslStream` (SDK-owned `HttpClientHandler`) | Linux: OpenSSL **3.5** as loaded by .NET 10+ (e.g. Debian 13, Ubuntu 25.10 and later) | classical key exchange (X25519 first), query reports `false`, nothing fails |
+| gRPC | `SslStream` via `Grpc.Net.Client` (SDK-owned handler, HTTP/2) | same as REST | same as REST |
+| AMQP | `SslStream` via `RabbitMQ.Client` 7 | same as REST | same as REST |
+
+On **Windows** (SChannel) and **macOS** (Apple's stack) the SDK equally takes the platform default;
+whether that includes the hybrid group depends on the OS release, and the capability query reports
+what it actually is. Neither is exercised by the test suite. Ubuntu 24.04 (OpenSSL 3.0, the GitHub
+`ubuntu-latest` runner) is below the floor: there every transport is classical and the query reports
+`false`. A system-wide OpenSSL configuration that removes or reorders the group (a crypto policy, a
+`Groups =` line in `openssl.cnf`) is honoured, and reflected by the query.
+
+**The capability query.** `client.PostQuantumKexAvailable` (and, without a client,
+`PostQuantumKex.PostQuantumKexAvailable`) returns a `PostQuantumKexAvailability(Rest, Grpc, Amqp)`
+record:
+
+```csharp
+using Axiam.Sdk.Core;
+
+PostQuantumKexAvailability pq = client.PostQuantumKexAvailable;
+logger.LogInformation("post-quantum kex: rest={Rest} grpc={Grpc} amqp={Amqp}", pq.Rest, pq.Grpc, pq.Amqp);
+```
+
+It is not a version table. Once per process the SDK starts a client handshake for each transport's
+shape against an **in-memory** stream, captures the `ClientHello` the platform stack writes, and
+reads its `supported_groups`: `true` means TLS 1.3 is offered, `X25519MLKEM768` (`0x11EC`) is the
+first group and X25519 is still listed. Nothing touches the network. Anything it cannot establish
+reads `false`.
+
+**What the query speaks for.** The connections the SDK builds itself: `AxiamClient`'s REST handler,
+the channel of `AxiamGrpcAuthzClient` / `TokenGrpcClient`, and the AMQP connection factories of
+`AxiamAmqpConsumer`, `AxiamAuthzRequester` and `ReactorConnections.CreateConnectionFactory`. A
+transport the caller supplies is the caller's, and the SDK neither modifies its TLS nor claims to
+know what it offers: a `SocketsHttpHandler` composed by hand and registered through
+`IHttpClientFactory` (`AxiamHttpClientFactory.ConfigureFactoryHandler` sets cookies, redirects and
+the §6.1 identity on it, never its key exchange) and an already-open channel handed to
+`ReactorServeOptions.Channel` are not covered by the query. An `AxiamClient` whose REST transport
+the SDK did not build reports `Rest = false`.
+
+**The negotiated group (§6.2 rule 5) is not exposed.** .NET's `SslStream` has no API that reports
+the key-exchange group a connection negotiated (`NegotiatedCipherSuite` does not encode it under
+TLS 1.3), so the SDK has nothing honest to return. Read it from the server side if you need it.
+
+**Tests.** `Contract170PostQuantumKexTests` runs the three §6.2 tests per transport (REST, gRPC,
+AMQP) against a test-only Go TLS 1.3 server (`tests/Axiam.Sdk.Tests/Fixtures/PqTlsServer`, built at
+test time; Go ≥ 1.24) that accepts exactly one group, with a certificate minted in-test and trusted
+through `CustomCaPem`: a hybrid-only server succeeds exactly when the query says `true` and fails
+when it says `false`; an X25519-only server succeeds everywhere; and `ServicePointManager` and the
+OpenSSL environment are unchanged afterwards. Without a Go toolchain only the server-backed parts
+are skipped, with a message; CI installs Go and makes that skip a failure.
 
 ## mTLS / client certificates (CONTRACT.md §6.1)
 
