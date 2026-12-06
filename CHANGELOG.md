@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contract 1.70 (CONTRACT.md §6.2) — post-quantum key exchange.** REST, gRPC and AMQP offer the hybrid group
+  `X25519MLKEM768` first wherever the platform TLS stack does — on Linux, OpenSSL 3.5 or later as loaded by .NET —
+  with X25519 kept as the fallback and P-256 listed; it is never required, and below the floor the handshake is
+  classical and nothing fails. .NET has no per-connection group setting, so the SDK takes the runtime default and
+  changes no process-global TLS state. New capability query `AxiamClient.PostQuantumKexAvailable` /
+  `PostQuantumKex.PostQuantumKexAvailable` (`PostQuantumKexAvailability(Rest, Grpc, Amqp)`), derived without
+  network I/O from the `ClientHello` the platform stack actually writes. The negotiated group is not exposed:
+  `SslStream` cannot report it. `Contract170PostQuantumKexTests` runs the three §6.2 tests per transport against a
+  test-only Go TLS 1.3 server built at test time (CI installs Go 1.24); the server's certificate and key are minted
+  in-test, none is committed.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

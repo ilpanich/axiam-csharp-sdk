@@ -1127,7 +1127,7 @@ supported answer, and "declines on transport X, because …" is.
 | python | _pending_ | _pending_ | _pending_ |
 | java | _pending_ | _pending_ | _pending_ |
 | kotlin | _pending_ | _pending_ | _pending_ |
-| csharp | _pending_ | _pending_ | _pending_ |
+| csharp | `SslStream` on the platform TLS library for all three: REST `HttpClientHandler` / gRPC `Grpc.Net.Client` / AMQP `RabbitMQ.Client` 7 (Linux: OpenSSL; Windows: SChannel; macOS: Apple) | Linux: OpenSSL 3.5, as loaded by .NET 10+, on all three transports (the OpenSSL default list; .NET has no per-connection group API, so nothing is set). Windows / macOS: whatever the OS stack offers by default, reported by the query, not tested | Classical key exchange (X25519 first), `PostQuantumKexAvailable` reports `false` (derived in-process from the `ClientHello` the stack writes), nothing fails. Negotiated group not exposed: `SslStream` cannot report it |
 | php | _pending_ | _pending_ | _pending_ |
 | go | _pending_ | _pending_ | _pending_ |
 | swift | _pending_ | _pending_ | _pending_ |
