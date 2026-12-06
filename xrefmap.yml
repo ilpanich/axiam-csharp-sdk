@@ -20015,6 +20015,18 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.KeyAlgorithm
   fullName: Axiam.Sdk.Management.Models.KeyAlgorithm
   nameWithType: KeyAlgorithm
+- uid: Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP384
+  name: EcdsaP384
+  href: api/Axiam.Sdk.Management.Models.KeyAlgorithm.html#Axiam_Sdk_Management_Models_KeyAlgorithm_EcdsaP384
+  commentId: F:Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP384
+  fullName: Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP384
+  nameWithType: KeyAlgorithm.EcdsaP384
+- uid: Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP521
+  name: EcdsaP521
+  href: api/Axiam.Sdk.Management.Models.KeyAlgorithm.html#Axiam_Sdk_Management_Models_KeyAlgorithm_EcdsaP521
+  commentId: F:Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP521
+  fullName: Axiam.Sdk.Management.Models.KeyAlgorithm.EcdsaP521
+  nameWithType: KeyAlgorithm.EcdsaP521
 - uid: Axiam.Sdk.Management.Models.KeyAlgorithm.Ed25519
   name: Ed25519
   href: api/Axiam.Sdk.Management.Models.KeyAlgorithm.html#Axiam_Sdk_Management_Models_KeyAlgorithm_Ed25519

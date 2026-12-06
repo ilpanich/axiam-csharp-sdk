@@ -1312,7 +1312,17 @@ transport failure, bad signature, stale nonce, or a patch the allow-list rejects
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.KeyAlgorithm.html">KeyAlgorithm</a></dt>
-      <dd><p>The type of key algorithm used for a certificate.</p>
+      <dd><p>The type of key algorithm used for a certificate. Which one to choose depends on who
+validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+| |---|---|---|---| | <code>Rsa4096</code> | yes | yes | SHA-256 | | <code>Ed25519</code> | yes |
+<strong>no</strong>, as a leaf or a CA | Ed25519 | | <code>EcdsaP384</code> | yes | yes, as a leaf or a CA |
+SHA-384 | | <code>EcdsaP521</code> | yes | as a CA today; <strong>no</strong> as a TLS leaf | SHA-512 | For a
+<code>Server</code> certificate a browser will see, issue <code>EcdsaP384</code> (or RSA) under an
+<code>EcdsaP384</code> (or RSA) CA. P-521 is outside the Chrome and Mozilla root-program policies,
+so a P-521 root works in Chrome only as a locally installed anchor and only for as long as
+Chrome keeps accepting it there. P-256 is deliberately absent: the Chrome Root Program
+refuses P-256 CA keys from Chrome 164 (2027-03-15). <strong>An open set.</strong> A client that decodes
+this from a response must tolerate a value it does not know (SDK contract §34.15).</p>
 </dd>
     </dl>
     <dl class="jumplist">
