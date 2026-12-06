@@ -13,7 +13,17 @@ using System.Text.Json.Serialization;
 namespace Axiam.Sdk.Management.Models;
 
 /// <summary>
-/// The type of key algorithm used for a certificate.
+/// The type of key algorithm used for a certificate. Which one to choose depends on who
+/// validates the chain: | Variant | AXIAM and the SDKs | Browsers (Chrome tested) | Signed with
+/// | |---|---|---|---| | <c>Rsa4096</c> | yes | yes | SHA-256 | | <c>Ed25519</c> | yes |
+/// **no**, as a leaf or a CA | Ed25519 | | <c>EcdsaP384</c> | yes | yes, as a leaf or a CA |
+/// SHA-384 | | <c>EcdsaP521</c> | yes | as a CA today; **no** as a TLS leaf | SHA-512 | For a
+/// <c>Server</c> certificate a browser will see, issue <c>EcdsaP384</c> (or RSA) under an
+/// <c>EcdsaP384</c> (or RSA) CA. P-521 is outside the Chrome and Mozilla root-program policies,
+/// so a P-521 root works in Chrome only as a locally installed anchor and only for as long as
+/// Chrome keeps accepting it there. P-256 is deliberately absent: the Chrome Root Program
+/// refuses P-256 CA keys from Chrome 164 (2027-03-15). **An open set.** A client that decodes
+/// this from a response must tolerate a value it does not know (SDK contract §34.15).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,6 +48,14 @@ public enum KeyAlgorithm
     /// <summary>The server's <c>Ed25519</c> value.</summary>
     [WireName("Ed25519")]
     Ed25519,
+
+    /// <summary>The server's <c>EcdsaP384</c> value.</summary>
+    [WireName("EcdsaP384")]
+    EcdsaP384,
+
+    /// <summary>The server's <c>EcdsaP521</c> value.</summary>
+    [WireName("EcdsaP521")]
+    EcdsaP521,
 
     /// <summary>
     /// A value this SDK’s copy of the spec does not list.
