@@ -7783,6 +7783,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.Platform
   nameWithType: AxiamClient.Platform
+- uid: Axiam.Sdk.AxiamClient.PostQuantumKexAvailable
+  name: PostQuantumKexAvailable
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_PostQuantumKexAvailable
+  commentId: P:Axiam.Sdk.AxiamClient.PostQuantumKexAvailable
+  fullName: Axiam.Sdk.AxiamClient.PostQuantumKexAvailable
+  nameWithType: AxiamClient.PostQuantumKexAvailable
+- uid: Axiam.Sdk.AxiamClient.PostQuantumKexAvailable*
+  name: PostQuantumKexAvailable
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_PostQuantumKexAvailable_
+  commentId: Overload:Axiam.Sdk.AxiamClient.PostQuantumKexAvailable
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.PostQuantumKexAvailable
+  nameWithType: AxiamClient.PostQuantumKexAvailable
 - uid: Axiam.Sdk.AxiamClient.Privacy
   name: Privacy
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Privacy
@@ -8994,6 +9007,95 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Core.OAuthProtocolError.RetryAfter
   nameWithType: OAuthProtocolError.RetryAfter
+- uid: Axiam.Sdk.Core.PostQuantumKex
+  name: PostQuantumKex
+  href: api/Axiam.Sdk.Core.PostQuantumKex.html
+  commentId: T:Axiam.Sdk.Core.PostQuantumKex
+  fullName: Axiam.Sdk.Core.PostQuantumKex
+  nameWithType: PostQuantumKex
+- uid: Axiam.Sdk.Core.PostQuantumKex.HybridGroupName
+  name: HybridGroupName
+  href: api/Axiam.Sdk.Core.PostQuantumKex.html#Axiam_Sdk_Core_PostQuantumKex_HybridGroupName
+  commentId: F:Axiam.Sdk.Core.PostQuantumKex.HybridGroupName
+  fullName: Axiam.Sdk.Core.PostQuantumKex.HybridGroupName
+  nameWithType: PostQuantumKex.HybridGroupName
+- uid: Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable
+  name: PostQuantumKexAvailable
+  href: api/Axiam.Sdk.Core.PostQuantumKex.html#Axiam_Sdk_Core_PostQuantumKex_PostQuantumKexAvailable
+  commentId: P:Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable
+  fullName: Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable
+  nameWithType: PostQuantumKex.PostQuantumKexAvailable
+- uid: Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable*
+  name: PostQuantumKexAvailable
+  href: api/Axiam.Sdk.Core.PostQuantumKex.html#Axiam_Sdk_Core_PostQuantumKex_PostQuantumKexAvailable_
+  commentId: Overload:Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.PostQuantumKex.PostQuantumKexAvailable
+  nameWithType: PostQuantumKex.PostQuantumKexAvailable
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability
+  name: PostQuantumKexAvailability
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html
+  commentId: T:Axiam.Sdk.Core.PostQuantumKexAvailability
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability
+  nameWithType: PostQuantumKexAvailability
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.#ctor(System.Boolean,System.Boolean,System.Boolean)
+  name: PostQuantumKexAvailability(bool, bool, bool)
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability__ctor_System_Boolean_System_Boolean_System_Boolean_
+  commentId: M:Axiam.Sdk.Core.PostQuantumKexAvailability.#ctor(System.Boolean,System.Boolean,System.Boolean)
+  name.vb: New(Boolean, Boolean, Boolean)
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.PostQuantumKexAvailability(bool, bool, bool)
+  fullName.vb: Axiam.Sdk.Core.PostQuantumKexAvailability.New(Boolean, Boolean, Boolean)
+  nameWithType: PostQuantumKexAvailability.PostQuantumKexAvailability(bool, bool, bool)
+  nameWithType.vb: PostQuantumKexAvailability.New(Boolean, Boolean, Boolean)
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.#ctor*
+  name: PostQuantumKexAvailability
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability__ctor_
+  commentId: Overload:Axiam.Sdk.Core.PostQuantumKexAvailability.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.PostQuantumKexAvailability
+  fullName.vb: Axiam.Sdk.Core.PostQuantumKexAvailability.New
+  nameWithType: PostQuantumKexAvailability.PostQuantumKexAvailability
+  nameWithType.vb: PostQuantumKexAvailability.New
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp
+  name: Amqp
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Amqp
+  commentId: P:Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp
+  nameWithType: PostQuantumKexAvailability.Amqp
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp*
+  name: Amqp
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Amqp_
+  commentId: Overload:Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Amqp
+  nameWithType: PostQuantumKexAvailability.Amqp
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc
+  name: Grpc
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Grpc
+  commentId: P:Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc
+  nameWithType: PostQuantumKexAvailability.Grpc
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc*
+  name: Grpc
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Grpc_
+  commentId: Overload:Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Grpc
+  nameWithType: PostQuantumKexAvailability.Grpc
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Rest
+  name: Rest
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Rest
+  commentId: P:Axiam.Sdk.Core.PostQuantumKexAvailability.Rest
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Rest
+  nameWithType: PostQuantumKexAvailability.Rest
+- uid: Axiam.Sdk.Core.PostQuantumKexAvailability.Rest*
+  name: Rest
+  href: api/Axiam.Sdk.Core.PostQuantumKexAvailability.html#Axiam_Sdk_Core_PostQuantumKexAvailability_Rest_
+  commentId: Overload:Axiam.Sdk.Core.PostQuantumKexAvailability.Rest
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.PostQuantumKexAvailability.Rest
+  nameWithType: PostQuantumKexAvailability.Rest
 - uid: Axiam.Sdk.Core.RefreshEvent
   name: RefreshEvent
   href: api/Axiam.Sdk.Core.RefreshEvent.html

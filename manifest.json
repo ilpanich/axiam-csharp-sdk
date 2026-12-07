@@ -1539,6 +1539,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Core.PostQuantumKex.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Core.PostQuantumKex.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Core.PostQuantumKex",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Core.PostQuantumKex.yml\" sourcestartlinenumber=\"1\">CONTRACT.md §6.2 (contract 1.70): the post-quantum key-exchange capability of this runtime's TLS stack.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Core.PostQuantumKexAvailability.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Core.PostQuantumKexAvailability.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Core.PostQuantumKexAvailability",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Core.PostQuantumKexAvailability.yml\" sourcestartlinenumber=\"1\">CONTRACT.md §6.2 (contract 1.70) rule 4: whether each TLS transport the SDK ships offers the hybrid\npost-quantum key-exchange group <code>X25519MLKEM768</code> as its <b>first</b> preference, in this runtime, as\nconfigured.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Core.RefreshEvent.yml",
       "output": {
         ".html": {
