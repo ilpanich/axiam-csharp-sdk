@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-07
+
 ### Added
 
 - **Contract 1.70 (CONTRACT.md §6.2) — post-quantum key exchange.** REST, gRPC and AMQP offer the hybrid group
@@ -19,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SslStream` cannot report it. `Contract170PostQuantumKexTests` runs the three §6.2 tests per transport against a
   test-only Go TLS 1.3 server built at test time (CI installs Go 1.24); the server's certificate and key are minted
   in-test, none is committed.
+
+- Implement contract 1.70 §6.2 (post-quantum key exchange)
+
+### Changed
+
+- re-sync CONTRACT.md at contract version 1.71
+
+- re-sync CONTRACT.md with all eleven §6.2 posture rows
 
 ## [1.5.0] - 2026-12-06
 
