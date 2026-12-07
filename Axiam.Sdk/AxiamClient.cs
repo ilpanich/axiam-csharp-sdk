@@ -502,6 +502,28 @@ public sealed partial class AxiamClient : IDisposable
     /// <summary>REST authorization checks (CONTRACT.md &#167;1, FND-04): <c>CheckAccessAsync</c>/<c>CanAsync</c>/<c>BatchCheckAsync</c>.</summary>
     public AuthzRestClient Authz => _authz;
 
+    /// <summary>
+    /// CONTRACT.md &#167;6.2 rule 4 (contract 1.70): per transport, whether the connections this client builds offer
+    /// the post-quantum hybrid group <c>X25519MLKEM768</c> first, in this runtime, as configured. Performs no
+    /// network I/O.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="PostQuantumKexAvailability.Rest"/> describes this client's own REST handler,
+    /// <see cref="PostQuantumKexAvailability.Grpc"/> the channel <c>AxiamGrpcAuthzClient</c> and
+    /// <c>TokenGrpcClient</c> build from this client's options, and <see cref="PostQuantumKexAvailability.Amqp"/>
+    /// the connection factories of the AMQP consumer, requester and reactor. Each is derived from the
+    /// <c>ClientHello</c> the platform TLS stack actually writes (see <see cref="PostQuantumKex"/>); a transport
+    /// this client did not build itself reads <c>false</c>, because the SDK cannot see what it offers.
+    /// </remarks>
+    public PostQuantumKexAvailability PostQuantumKexAvailable
+    {
+        get
+        {
+            PostQuantumKexAvailability runtime = PostQuantumKex.PostQuantumKexAvailable;
+            return _transportOverride is null ? runtime : runtime with { Rest = false };
+        }
+    }
+
     // ------------------------------------------------------------------
     // Internal seam (gRPC plan 21-05 / ASP.NET Core plan 21-06) — not part
     // of the public API contract. These accessors let both later plans compose
