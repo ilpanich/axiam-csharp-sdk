@@ -97,7 +97,7 @@ public static class AxiamHttpClientFactory
             // SDK call path expects a transparent redirect — a 3xx surfaces to the caller
             // instead of being followed blindly.
             AllowAutoRedirect = false,
-            // CONTRACT.md §6.3 (contract 1.72): TLS 1.3 floor on this handler only (never
+            // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor on this handler only (never
             // ServicePointManager or any other process-global setting). A peer that offers only
             // TLS 1.2 or older fails the handshake. The gRPC channel and every REST client the SDK
             // builds (JWKS/discovery included) go through this handler.
@@ -198,7 +198,7 @@ public static class AxiamHttpClientFactory
         // caller-supplied SocketsHttpHandler can never re-enable auto-redirect and leak the
         // SDK's custom X-Tenant-Id/X-CSRF-Token headers across a cross-origin 3xx.
         handler.AllowAutoRedirect = false;
-        // §6.3 (contract 1.72): the TLS 1.3 floor is re-applied on the alt path too, on this
+        // §6.3 (contract 1.73): the TLS 1.3 floor is re-applied on the alt path too, on this
         // handler's own SslOptions.
         handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls13;
         // Same rule as CreatePrimaryHandler's additive CustomTrustStore callback: never

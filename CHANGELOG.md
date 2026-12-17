@@ -11,11 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
   new operation.
-- **TLS 1.3 minimum on every transport (contract 1.72, CONTRACT.md §6.3).** REST (including JWKS and
+- **TLS 1.3 minimum on every transport (contract 1.73, CONTRACT.md §6.3).** REST (including JWKS and
   discovery fetches and §6.1 mTLS), the `IHttpClientFactory` alt path, gRPC and every AMQP connection
   factory now set TLS 1.3 as their minimum protocol version, per client and with no opt-out. The AMQP
   factories previously accepted TLS 1.2. A TLS 1.2-only server, terminator or broker now fails the
-  handshake. `Contract172Tls13FloorTests` proves the refusal and the TLS 1.3 success on each transport.
+  handshake. `Contract173Tls13FloorTests` proves the refusal and the TLS 1.3 success on each transport.
 - ASP.NET Core error and metadata responses (`AxiamAuthMiddleware`, `AxiamPolicyHandler`,
   `MapAxiamOidcLogin`, the MCP metadata endpoint) are written with `HttpContext.RequestAborted`, so a
   write is cancelled when the client disconnects (Sonar S8949).

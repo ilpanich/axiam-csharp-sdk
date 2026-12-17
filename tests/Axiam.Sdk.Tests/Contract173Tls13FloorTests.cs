@@ -18,7 +18,7 @@ using Pki = Axiam.Sdk.Tests.Contract170PostQuantumKexTests.Pki;
 namespace Axiam.Sdk.Tests;
 
 /// <summary>
-/// CONTRACT.md &#167;6.3 (contract 1.72, &#167;34.16 clause d): on every transport the SDK builds, a local server
+/// CONTRACT.md &#167;6.3 (contract 1.73, &#167;34.17 clause d): on every transport the SDK builds, a local server
 /// capped at TLS 1.2 is refused and a TLS 1.3 server is accepted, trusted through the &#167;6 custom CA.
 /// </summary>
 /// <remarks>
@@ -27,13 +27,13 @@ namespace Axiam.Sdk.Tests;
 /// server's own handshake error, so it is the protocol version that failed and not, say, the certificate.
 /// </remarks>
 [Collection("PostQuantumKex")]
-public sealed class Contract172Tls13FloorTests
+public sealed class Contract173Tls13FloorTests
 {
     private const string UnsupportedVersions = "unsupported versions";
 
     private readonly ITestOutputHelper _output;
 
-    public Contract172Tls13FloorTests(ITestOutputHelper output) => _output = output;
+    public Contract173Tls13FloorTests(ITestOutputHelper output) => _output = output;
 
     // ------------------------------------------------------------------ the floor, as configured
 

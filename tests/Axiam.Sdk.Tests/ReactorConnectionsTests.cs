@@ -105,7 +105,7 @@ public class ReactorConnectionsTests
     [Fact]
     public void OnlyTls13IsOffered()
     {
-        // CONTRACT.md §6.3 (contract 1.72): TLS 1.3 floor.
+        // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor.
         ConnectionFactory factory = ReactorConnections.CreateConnectionFactory(Amqps);
         Assert.Equal(SslProtocols.Tls13, factory.Ssl.Version);
         Assert.False(factory.Ssl.Version.HasFlag(SslProtocols.Tls12));

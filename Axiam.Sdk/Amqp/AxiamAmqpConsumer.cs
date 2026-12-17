@@ -118,7 +118,7 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
             ConsumerDispatchConcurrency = 1, // default; sequential dispatch — safe default,
                                               // bump only if the handler is proven concurrency-safe
         };
-        // CONTRACT.md §6.3 (contract 1.72): TLS 1.3 floor on this factory only, as
+        // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor on this factory only, as
         // ReactorConnections.CreateConnectionFactory sets it.
         factory.Ssl.Version = SslProtocols.Tls13;
 

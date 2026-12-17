@@ -111,7 +111,7 @@ public static class ReactorConnections
         // verification exists to catch, and a blank ServerName is how that check
         // quietly turns into nothing.
         factory.Ssl.ServerName = uri.Host;
-        // CONTRACT.md §6.3 (contract 1.72): TLS 1.3 floor, on this factory only. A
+        // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor, on this factory only. A
         // broker (or a terminator in front of it) still on TLS 1.2 fails the
         // handshake visibly rather than being silently downgraded to; configure
         // the broker with `ssl_options.versions.1 = tlsv1.3` in rabbitmq.conf.

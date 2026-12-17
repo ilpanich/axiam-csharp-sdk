@@ -24,7 +24,7 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), and to **contract 1.72 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-172)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
+This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), and to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
 `validate_token`/`introspect_token` operations, contract 1.51, the §12 OIDC/SSO relying-party
@@ -719,7 +719,7 @@ when it says `false`; an X25519-only server succeeds everywhere; and `ServicePoi
 OpenSSL environment are unchanged afterwards. Without a Go toolchain only the server-backed parts
 are skipped, with a message; CI installs Go and makes that skip a failure.
 
-## TLS 1.3 minimum (CONTRACT.md §6.3, contract 1.72)
+## TLS 1.3 minimum (CONTRACT.md §6.3, contract 1.73)
 
 Every TLS connection the SDK builds sets **TLS 1.3 as its minimum protocol version**, per client and
 never process-globally (no `ServicePointManager`, no `AppContext` switch). TLS 1.2 and older are never
@@ -740,7 +740,7 @@ for AMQP).
 caller builds without `ConfigureFactoryHandler`; the SDK does not configure their TLS. Open them with
 TLS 1.3 as the minimum (for example through `ReactorConnections.CreateConnectionFactory`).
 
-**Tests.** `Contract172Tls13FloorTests` runs every transport above (REST on each of its three
+**Tests.** `Contract173Tls13FloorTests` runs every transport above (REST on each of its three
 handlers, the factory alt path, gRPC and AMQP) against a local TLS 1.2-only server, which must refuse
 the handshake with an unsupported-version error, and against a TLS 1.3 server, which must accept it,
 trusting the server through `CustomCaPem`. They use the Go test server of the §6.2 tests and skip

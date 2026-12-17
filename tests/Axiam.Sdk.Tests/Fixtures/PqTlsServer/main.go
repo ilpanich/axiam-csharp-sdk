@@ -4,8 +4,8 @@
 //
 // It accepts exactly ONE key-exchange group (-group mlkem | x25519), so a handshake
 // succeeds only if the client offered that group. With -tls 1.2 it is instead a TLS
-// 1.2-only server (X25519 ECDHE), for the CONTRACT.md §6.3 (contract 1.72) TLS 1.3
-// floor tests in Contract172Tls13FloorTests. The certificate and key are minted
+// 1.2-only server (X25519 ECDHE), for the CONTRACT.md §6.3 (contract 1.73) TLS 1.3
+// floor tests in Contract173Tls13FloorTests. The certificate and key are minted
 // by the test at run time and passed as files; nothing here holds key material.
 //
 // Protocol on stdout (one line each, unbuffered):
