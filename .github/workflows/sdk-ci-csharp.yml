@@ -215,8 +215,8 @@ jobs:
       - name: Assert the tagged commit is an ancestor of origin/main
         run: |
           set -euo pipefail
-          git fetch --no-tags origin main
-          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" refs/remotes/origin/main; then
             echo "::error::Tag ${GITHUB_REF_NAME} points at ${GITHUB_SHA}, which is NOT on origin/main. Release tags must be cut from main."
             exit 1
           fi
@@ -323,7 +323,9 @@ jobs:
       # is the only way an integrator can tie a downloaded .nupkg back to the
       # workflow that built it:
       #
-      #   gh attestation verify Axiam.Sdk.<version>.nupkg --repo ilpanich/axiam-csharp-sdk
+      #   gh attestation verify Axiam.Sdk.<version>.nupkg --repo ilpanich/axiam-csharp-sdk \
+      #       --signer-workflow ilpanich/axiam-csharp-sdk/.github/workflows/sdk-ci-csharp.yml \
+      #       --source-ref refs/tags/v<version>
       #
       # Attested BEFORE the push, so a package that cannot be attested is never
       # published. Symbol packages (.snupkg) are covered too — `dotnet nuget

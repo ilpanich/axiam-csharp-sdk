@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
+  new operation.
+
+### Security
+
+- **The OPAQUE library is never resolved by bare name on macOS or Windows (SB-31, audit lead
+  N26).** With `AXIAM_OPAQUE_LIBRARY` unset, the `DllImport` resolver returned `nint.Zero`, handing
+  `axiam_opaque_ffi` back to .NET's default probing, whose last step is a bare-name `dlopen` /
+  `LoadLibraryEx` that may consult the working directory — which could then supply the image that
+  later receives the password. On macOS and Windows the resolver now loads only the library in
+  the application directory (`AppContext.BaseDirectory`) by absolute path, with
+  `DllImportSearchPath.SafeDirectories | UseDllDirectoryForDependencies`, and otherwise refuses;
+  OPAQUE then reports unavailable. Linux keeps default probing, whose search reads the
+  working directory only through an empty or relative `LD_LIBRARY_PATH` element (refused, see
+  below) or a relative `DT_RUNPATH`/`DT_RPATH` of the host (the deployer's).
+- **`AXIAM_OPAQUE_LIBRARY` must be an absolute path** on every platform (on Windows,
+  drive-qualified or UNC), and is the only candidate when set: a relative value is refused, and
+  an override that fails to load no longer falls back to default probing.
+- **Linux: an `LD_LIBRARY_PATH` with an empty or relative element is refused** when
+  `AXIAM_OPAQUE_LIBRARY` is unset (wave-7 review): the loader reads such an element as the working
+  directory, so default probing could find a planted library. The resolver throws
+  `DllNotFoundException` (never returns `nint.Zero`) and OPAQUE reports unavailable.
+- **Upgrade note (macOS, Windows):** a library found only through the platform loader's search is
+  no longer loaded; put it in the application directory or set the variable to its absolute path.
+
 ## [1.6.0] - 2026-12-16
 
 ### Changed
