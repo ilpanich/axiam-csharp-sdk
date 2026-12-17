@@ -36,7 +36,7 @@ internal static class OpaqueLibrary
     /// <summary>The loader rule to apply. Injectable; production passes the host's.</summary>
     internal enum LoaderOs
     {
-        /// <summary>Linux and other ELF platforms: the loader never searches the working directory.</summary>
+        /// <summary>Linux and other ELF platforms: the working directory is searched only via an empty or relative <c>LD_LIBRARY_PATH</c> element.</summary>
         Linux,
 
         /// <summary>macOS: dyld's leaf-name search may consult the working directory.</summary>
@@ -69,14 +69,19 @@ internal static class OpaqueLibrary
     /// </para>
     /// <para>
     /// Without it, Linux keeps .NET's default probing: the application directory by absolute
-    /// path, then the system loader, whose search never includes the working directory there.
+    /// path, then the system loader, whose search does not include the working directory there
+    /// UNLESS <c>LD_LIBRARY_PATH</c> (injected as <paramref name="ldLibraryPath"/>) has an empty or
+    /// relative element, which the loader reads against it: nothing is then loaded, and the
+    /// resolver throws <see cref="DllNotFoundException"/> rather than returning
+    /// <see cref="nint.Zero"/>. (A relative <c>DT_RUNPATH</c> of the host is the deployer's.)
     /// macOS and Windows never get default probing, whose last step hands the bare name to
     /// <c>dlopen</c> / <c>LoadLibraryEx</c> — the search that may consult the working directory.
     /// They load only the library in <paramref name="baseDirectory"/> (the application's
     /// directory, <see cref="AppContext.BaseDirectory"/>), by absolute path, or nothing.
     /// </para>
     /// </remarks>
-    internal static LibraryChoice Choose(LoaderOs os, string? overridePath, string? baseDirectory)
+    internal static LibraryChoice Choose(
+        LoaderOs os, string? overridePath, string? baseDirectory, string? ldLibraryPath = null)
     {
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
@@ -85,7 +90,7 @@ internal static class OpaqueLibrary
 
         if (os == LoaderOs.Linux)
         {
-            return new LibraryChoice(null, true);
+            return LdLibraryPathIsSafe(ldLibraryPath) ? new LibraryChoice(null, true) : default;
         }
 
         if (string.IsNullOrEmpty(baseDirectory) || !IsAbsolute(baseDirectory, os))
@@ -99,6 +104,14 @@ internal static class OpaqueLibrary
         return new LibraryChoice(
             (directory.Length == 0 ? baseDirectory[..1] : directory + separator) + file, false);
     }
+
+    /// <summary>
+    /// Whether every element of an <c>LD_LIBRARY_PATH</c> value is absolute. An empty element
+    /// (<c>a::b</c>, a leading or trailing colon) is read as the working directory and a relative
+    /// one resolves against it. Unset or empty has no elements, which is safe.
+    /// </summary>
+    internal static bool LdLibraryPathIsSafe(string? value) =>
+        string.IsNullOrEmpty(value) || value.Split(':').All(element => element.StartsWith('/'));
 
     /// <summary>
     /// Whether <paramref name="path"/> is absolute on <paramref name="os"/>, judged without
@@ -181,7 +194,8 @@ internal static class OpaqueLibrary
             "loaded. Download the asset for your platform from the axiam release page, then " +
             "set " + PathEnvironmentVariable + " to its absolute path (on macOS and Windows the " +
             "only other place looked in is the application directory; on Linux .NET's default " +
-            "native-library probing also works).");
+            "native-library probing also works unless LD_LIBRARY_PATH has an empty or relative " +
+            "element, which is refused: fix it or set the variable).");
 
     /// <summary>Installs a binding, bypassing the loader. Test-only.</summary>
     internal static void SetForTests(IOpaqueNative? stub)

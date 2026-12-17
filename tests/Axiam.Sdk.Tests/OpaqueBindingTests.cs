@@ -145,12 +145,42 @@ public sealed class OpaqueBindingTests : IDisposable
         Assert.False(choice.DefaultProbing);
     }
 
-    [Fact]
-    public void LinuxKeepsDefaultProbingWhichNeverReadsTheWorkingDirectory()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("/usr/local/lib")]
+    [InlineData("/usr/local/lib:/opt/axiam/lib")]
+    [InlineData("/a:/b:/c")]
+    public void LinuxKeepsDefaultProbingWhenLdLibraryPathIsUnsetOrAbsolute(string? ld)
     {
-        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(OpaqueLibrary.LoaderOs.Linux, null, "/app/");
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(OpaqueLibrary.LoaderOs.Linux, null, "/app/", ld);
         Assert.Null(choice.AbsolutePath);
         Assert.True(choice.DefaultProbing);
+    }
+
+    // Review L1: an empty LD_LIBRARY_PATH element means "." and a relative one resolves against the
+    // working directory, so default probing could find a planted library there. Nothing is chosen,
+    // which makes the resolver throw DllNotFoundException instead of returning Zero.
+    [Theory]
+    [InlineData("/usr/local/lib:")]
+    [InlineData(":/usr/local/lib")]
+    [InlineData("/a::/b")]
+    [InlineData("lib")]
+    [InlineData("/a:rel/dir")]
+    [InlineData(".")]
+    [InlineData("/a:.")]
+    [InlineData(":")]
+    [InlineData("::")]
+    public void LinuxRefusesDefaultProbingWhenLdLibraryPathHasAnEmptyOrRelativeElement(string ld)
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(OpaqueLibrary.LoaderOs.Linux, null, "/app/", ld);
+        Assert.Null(choice.AbsolutePath);
+        Assert.False(choice.DefaultProbing);
+
+        // An explicit absolute override never goes through the search.
+        OpaqueLibrary.LibraryChoice overridden =
+            OpaqueLibrary.Choose(OpaqueLibrary.LoaderOs.Linux, "/srv/lib.so", "/app/", ld);
+        Assert.Equal("/srv/lib.so", overridden.AbsolutePath);
     }
 
     [Theory]

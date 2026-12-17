@@ -40,7 +40,8 @@ internal sealed class NativeOpaqueBinding : IOpaqueNative
                 // SB-31 (N26): on macOS and Windows the request is never handed back to
                 // default probing, whose last step is a bare-name dlopen / LoadLibraryEx.
                 OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(
-                    OpaqueLibrary.HostOs(), OpaqueLibrary.PathOverride(), AppContext.BaseDirectory);
+                    OpaqueLibrary.HostOs(), OpaqueLibrary.PathOverride(), AppContext.BaseDirectory,
+                    Environment.GetEnvironmentVariable("LD_LIBRARY_PATH"));
 
                 if (choice.AbsolutePath is { } path)
                 {
@@ -64,15 +65,17 @@ internal sealed class NativeOpaqueBinding : IOpaqueNative
                 if (choice.DefaultProbing)
                 {
                     // Linux only: default probing tries the application directory by absolute
-                    // path, then the system loader, which never searches the working directory.
+                    // path, then the system loader, which searches the working directory only for an empty or
+                    // relative LD_LIBRARY_PATH element (Choose refuses that case).
                     return nint.Zero;
                 }
 
-                // Refused: a relative AXIAM_OPAQUE_LIBRARY, or macOS/Windows with no absolute
-                // candidate. Throwing (rather than returning Zero) is what stops the runtime
+                // Refused: a relative AXIAM_OPAQUE_LIBRARY, macOS/Windows with no absolute
+                // candidate, or Linux with an empty/relative LD_LIBRARY_PATH element. Throwing (rather than returning Zero) is what stops the runtime
                 // falling back to its own bare-name probing.
                 throw new DllNotFoundException(
-                    $"{LibraryName}: set {OpaqueLibrary.PathEnvironmentVariable} to an absolute path");
+                    $"{LibraryName}: set {OpaqueLibrary.PathEnvironmentVariable} to an absolute path " +
+                    "(on Linux, also fix an empty or relative LD_LIBRARY_PATH element)");
             });
     }
 

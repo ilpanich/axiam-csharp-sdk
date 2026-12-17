@@ -1668,8 +1668,12 @@ export AXIAM_OPAQUE_LIBRARY=/opt/axiam/libaxiam_opaque_ffi.so
   for its dependencies). The SDK never hands the request back to .NET's default probing there,
   whose last step passes the bare name to `dlopen` / `LoadLibraryEx` — a search that may consult
   the working directory.
-- **Linux:** otherwise .NET's default native-library probing, whose search never includes the
-  working directory.
+- **Linux:** otherwise .NET's default native-library probing. Its search does not include the
+  working directory, with two caveats: an **empty or relative element in `LD_LIBRARY_PATH`**
+  (`a::b`, a leading or trailing `:`, `lib`) is read against it, so the SDK **refuses** default
+  probing then — OPAQUE is unavailable (`DllNotFoundException` internally) until you fix
+  `LD_LIBRARY_PATH` or set `AXIAM_OPAQUE_LIBRARY`; and a **relative `DT_RUNPATH` / `DT_RPATH`** in
+  the host is outside the SDK's control.
 
 Ask before you need it:
 
