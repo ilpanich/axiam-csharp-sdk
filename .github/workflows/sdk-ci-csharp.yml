@@ -323,7 +323,9 @@ jobs:
       # is the only way an integrator can tie a downloaded .nupkg back to the
       # workflow that built it:
       #
-      #   gh attestation verify Axiam.Sdk.<version>.nupkg --repo ilpanich/axiam-csharp-sdk
+      #   gh attestation verify Axiam.Sdk.<version>.nupkg --repo ilpanich/axiam-csharp-sdk \
+      #       --signer-workflow ilpanich/axiam-csharp-sdk/.github/workflows/sdk-ci-csharp.yml \
+      #       --source-ref refs/tags/v<version>
       #
       # Attested BEFORE the push, so a package that cannot be attested is never
       # published. Symbol packages (.snupkg) are covered too — `dotnet nuget
