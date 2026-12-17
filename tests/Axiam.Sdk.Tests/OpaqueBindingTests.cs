@@ -105,6 +105,105 @@ public sealed class OpaqueBindingTests : IDisposable
     }
 
     // -----------------------------------------------------------------
+    // Which file the resolver may load (SB-31, audit lead N26)
+    //
+    // .NET's default probing ends in a bare-name dlopen / LoadLibraryEx, which on
+    // macOS and Windows may consult the working directory. There the resolver
+    // must load an absolute override, or the library in the application
+    // directory by absolute path, or refuse — never hand the request back. No CI
+    // runner of this repository is macOS or Windows, so the platform is injected.
+    // -----------------------------------------------------------------
+
+    [Theory]
+    [InlineData("MacOS", "/Applications/App.app/Contents/MonoBundle/",
+        "/Applications/App.app/Contents/MonoBundle/libaxiam_opaque_ffi.dylib")]
+    [InlineData("MacOS", "/srv/app", "/srv/app/libaxiam_opaque_ffi.dylib")]
+    [InlineData("MacOS", "/", "/libaxiam_opaque_ffi.dylib")]
+    [InlineData("Windows", "C:\\App\\", "C:\\App\\axiam_opaque_ffi.dll")]
+    [InlineData("Windows", "\\\\server\\share\\app",
+        "\\\\server\\share\\app\\axiam_opaque_ffi.dll")]
+    public void OnMacOSAndWindowsTheDefaultIsAnAbsolutePathInTheApplicationDirectory(
+        string os, string baseDirectory, string expected)
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(Enum.Parse<OpaqueLibrary.LoaderOs>(os), null, baseDirectory);
+        Assert.Equal(expected, choice.AbsolutePath);
+        Assert.False(choice.DefaultProbing);
+    }
+
+    [Theory]
+    [InlineData("MacOS", null)]
+    [InlineData("MacOS", "")]
+    [InlineData("MacOS", "relative/dir")]
+    [InlineData("Windows", null)]
+    [InlineData("Windows", "App\\")]
+    [InlineData("Windows", "\\App\\")]
+    public void OnMacOSAndWindowsWithoutAnAbsoluteDirectoryNothingIsLoadedAndNothingIsHandedBack(
+        string os, string? baseDirectory)
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(Enum.Parse<OpaqueLibrary.LoaderOs>(os), null, baseDirectory);
+        Assert.Null(choice.AbsolutePath);
+        Assert.False(choice.DefaultProbing);
+    }
+
+    [Fact]
+    public void LinuxKeepsDefaultProbingWhichNeverReadsTheWorkingDirectory()
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(OpaqueLibrary.LoaderOs.Linux, null, "/app/");
+        Assert.Null(choice.AbsolutePath);
+        Assert.True(choice.DefaultProbing);
+    }
+
+    [Theory]
+    [InlineData("Linux", "/opt/axiam/libaxiam_opaque_ffi.so")]
+    [InlineData("MacOS", "/opt/axiam/libaxiam_opaque_ffi.dylib")]
+    [InlineData("Windows", "C:\\axiam\\axiam_opaque_ffi.dll")]
+    [InlineData("Windows", "D:/axiam/axiam_opaque_ffi.dll")]
+    public void AnAbsoluteOverrideIsTheOnlyCandidate(string os, string path)
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(Enum.Parse<OpaqueLibrary.LoaderOs>(os), path, "/ignored/");
+        Assert.Equal(path, choice.AbsolutePath);
+        Assert.False(choice.DefaultProbing);
+    }
+
+    [Theory]
+    [InlineData("Linux", "libaxiam_opaque_ffi.so")]
+    [InlineData("Linux", "./libaxiam_opaque_ffi.so")]
+    [InlineData("MacOS", "libaxiam_opaque_ffi.dylib")]
+    [InlineData("Windows", "axiam_opaque_ffi.dll")]
+    [InlineData("Windows", "C:axiam_opaque_ffi.dll")]
+    [InlineData("Windows", "\\axiam\\axiam_opaque_ffi.dll")]
+    public void ARelativeOverrideIsRefusedOnEveryPlatform(string os, string path)
+    {
+        OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(Enum.Parse<OpaqueLibrary.LoaderOs>(os), path, "/app/");
+        Assert.Null(choice.AbsolutePath);
+        Assert.False(choice.DefaultProbing);
+    }
+
+    [Fact]
+    public void TheRealLoaderRefusesARelativeOverride()
+    {
+        OpaqueLibrary.ResetForTests();
+        Environment.SetEnvironmentVariable(OpaqueLibrary.PathEnvironmentVariable, "./libaxiam_opaque_ffi.so");
+        try
+        {
+            Assert.Null(OpaqueLibrary.Load());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(OpaqueLibrary.PathEnvironmentVariable, null);
+            OpaqueLibrary.SetForTests(_lib);
+        }
+    }
+
+    [Fact]
+    public void TheAbsentMessageAsksForAnAbsolutePath()
+    {
+        OpaqueLibrary.SetForTests(null);
+        NetworkError error = Assert.Throws<NetworkError>(() => OpaqueLibrary.Require());
+        Assert.Contains("absolute path", error.Message, StringComparison.Ordinal);
+    }
+
+    // -----------------------------------------------------------------
     // KsfParams -- absence preserved, bounds enforced (§23.4 rules 2-5)
     // -----------------------------------------------------------------
 

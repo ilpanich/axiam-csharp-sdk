@@ -1654,12 +1654,22 @@ the shared library: a Rust `cdylib` published as a per-platform asset on the
 [axiam release page](https://github.com/ilpanich/axiam/releases), not a NuGet package, because
 there is no cross-language registry to put it on.
 
-Put it where the runtime probes for native libraries (alongside the application assembly is the
-usual answer), or point at it:
+Put it alongside the application (in `AppContext.BaseDirectory`), or point at it by **absolute**
+path:
 
 ```bash
 export AXIAM_OPAQUE_LIBRARY=/opt/axiam/libaxiam_opaque_ffi.so
 ```
+
+- `AXIAM_OPAQUE_LIBRARY`, when set, is the only candidate; a relative value is refused on every
+  platform (it would resolve against the working directory).
+- **macOS and Windows:** otherwise only the library in the application directory, loaded by
+  absolute path (on Windows with `LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR`
+  for its dependencies). The SDK never hands the request back to .NET's default probing there,
+  whose last step passes the bare name to `dlopen` / `LoadLibraryEx` — a search that may consult
+  the working directory.
+- **Linux:** otherwise .NET's default native-library probing, whose search never includes the
+  working directory.
 
 Ask before you need it:
 

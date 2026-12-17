@@ -17,7 +17,8 @@ namespace Axiam.Sdk.Opaque;
 /// The library is resolved through <see cref="NativeLibrary.SetDllImportResolver"/> so
 /// <c>AXIAM_OPAQUE_LIBRARY</c> can point at a file the default probing would not find — the
 /// normal case for a container image that ships it alongside the application rather than
-/// installing it system-wide.
+/// installing it system-wide — and so that on macOS and Windows the name is never handed to the
+/// platform loader bare (<see cref="OpaqueLibrary.Choose"/>).
 /// </para>
 /// </remarks>
 internal sealed class NativeOpaqueBinding : IOpaqueNative
@@ -36,16 +37,42 @@ internal sealed class NativeOpaqueBinding : IOpaqueNative
                     return nint.Zero;
                 }
 
-                string? over = OpaqueLibrary.PathOverride();
-                if (!string.IsNullOrWhiteSpace(over) && NativeLibrary.TryLoad(over, out nint handle))
+                // SB-31 (N26): on macOS and Windows the request is never handed back to
+                // default probing, whose last step is a bare-name dlopen / LoadLibraryEx.
+                OpaqueLibrary.LibraryChoice choice = OpaqueLibrary.Choose(
+                    OpaqueLibrary.HostOs(), OpaqueLibrary.PathOverride(), AppContext.BaseDirectory);
+
+                if (choice.AbsolutePath is { } path)
                 {
-                    return handle;
+                    // SafeDirectories | UseDllDirectoryForDependencies is
+                    // LOAD_LIBRARY_SEARCH_DEFAULT_DIRS | LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR on
+                    // Windows: the library's own dependencies are not looked for in the
+                    // working directory either. Ignored elsewhere.
+                    if (NativeLibrary.TryLoad(
+                            path,
+                            assembly,
+                            DllImportSearchPath.SafeDirectories | DllImportSearchPath.UseDllDirectoryForDependencies,
+                            out nint handle))
+                    {
+                        return handle;
+                    }
+
+                    throw new DllNotFoundException(
+                        $"{LibraryName}: could not load {path}");
                 }
 
-                // Zero hands the request back to the default resolver rather than
-                // failing here — an override that does not load must not stop a
-                // correctly installed system library from being found.
-                return nint.Zero;
+                if (choice.DefaultProbing)
+                {
+                    // Linux only: default probing tries the application directory by absolute
+                    // path, then the system loader, which never searches the working directory.
+                    return nint.Zero;
+                }
+
+                // Refused: a relative AXIAM_OPAQUE_LIBRARY, or macOS/Windows with no absolute
+                // candidate. Throwing (rather than returning Zero) is what stops the runtime
+                // falling back to its own bare-name probing.
+                throw new DllNotFoundException(
+                    $"{LibraryName}: set {OpaqueLibrary.PathEnvironmentVariable} to an absolute path");
             });
     }
 

@@ -21,7 +21,7 @@ namespace Axiam.Sdk.Opaque;
 /// </remarks>
 internal static class OpaqueLibrary
 {
-    /// <summary>Overrides the search: an absolute path to the shared library.</summary>
+    /// <summary>Overrides the search: an absolute path to the shared library. A relative one is refused.</summary>
     internal const string PathEnvironmentVariable = "AXIAM_OPAQUE_LIBRARY";
 
     private static readonly object Gate = new();
@@ -32,6 +32,92 @@ internal static class OpaqueLibrary
     /// <summary>The override path, or <c>null</c>. Read by the DllImport resolver.</summary>
     internal static string? PathOverride() =>
         Environment.GetEnvironmentVariable(PathEnvironmentVariable);
+
+    /// <summary>The loader rule to apply. Injectable; production passes the host's.</summary>
+    internal enum LoaderOs
+    {
+        /// <summary>Linux and other ELF platforms: the loader never searches the working directory.</summary>
+        Linux,
+
+        /// <summary>macOS: dyld's leaf-name search may consult the working directory.</summary>
+        MacOS,
+
+        /// <summary>Windows: <c>LoadLibrary</c>'s default search includes the working directory.</summary>
+        Windows,
+    }
+
+    /// <summary>What the DllImport resolver does with <c>axiam_opaque_ffi</c>.</summary>
+    /// <param name="AbsolutePath">Load exactly this file, or <c>null</c>.</param>
+    /// <param name="DefaultProbing">Hand the request back to .NET's default probing.</param>
+    /// <remarks>Neither set: refuse; nothing may be loaded.</remarks>
+    internal readonly record struct LibraryChoice(string? AbsolutePath, bool DefaultProbing);
+
+    /// <summary>The host's <see cref="LoaderOs"/>.</summary>
+    internal static LoaderOs HostOs() =>
+        OperatingSystem.IsWindows() ? LoaderOs.Windows
+        : OperatingSystem.IsMacOS() || OperatingSystem.IsMacCatalyst() || OperatingSystem.IsIOS()
+            || OperatingSystem.IsTvOS() ? LoaderOs.MacOS
+        : LoaderOs.Linux;
+
+    /// <summary>
+    /// The resolver's rule, with the platform injectable (SB-31, audit lead N26).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <c>AXIAM_OPAQUE_LIBRARY</c> wins when set, but only as an absolute path: a relative one
+    /// resolves against the working directory, and is refused.
+    /// </para>
+    /// <para>
+    /// Without it, Linux keeps .NET's default probing: the application directory by absolute
+    /// path, then the system loader, whose search never includes the working directory there.
+    /// macOS and Windows never get default probing, whose last step hands the bare name to
+    /// <c>dlopen</c> / <c>LoadLibraryEx</c> — the search that may consult the working directory.
+    /// They load only the library in <paramref name="baseDirectory"/> (the application's
+    /// directory, <see cref="AppContext.BaseDirectory"/>), by absolute path, or nothing.
+    /// </para>
+    /// </remarks>
+    internal static LibraryChoice Choose(LoaderOs os, string? overridePath, string? baseDirectory)
+    {
+        if (!string.IsNullOrWhiteSpace(overridePath))
+        {
+            return IsAbsolute(overridePath, os) ? new LibraryChoice(overridePath, false) : default;
+        }
+
+        if (os == LoaderOs.Linux)
+        {
+            return new LibraryChoice(null, true);
+        }
+
+        if (string.IsNullOrEmpty(baseDirectory) || !IsAbsolute(baseDirectory, os))
+        {
+            return default;
+        }
+
+        string separator = os == LoaderOs.Windows ? "\\" : "/";
+        string file = os == LoaderOs.Windows ? "axiam_opaque_ffi.dll" : "libaxiam_opaque_ffi.dylib";
+        string directory = baseDirectory.TrimEnd('/', '\\');
+        return new LibraryChoice(
+            (directory.Length == 0 ? baseDirectory[..1] : directory + separator) + file, false);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="path"/> is absolute on <paramref name="os"/>, judged without
+    /// touching the host. On Windows only a drive-qualified (<c>C:\…</c>, <c>C:/…</c>) or UNC
+    /// (<c>\\server\share</c>) path counts.
+    /// </summary>
+    private static bool IsAbsolute(string path, LoaderOs os)
+    {
+        if (os != LoaderOs.Windows)
+        {
+            return path.StartsWith('/');
+        }
+
+        bool drive = path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':'
+            && (path[2] == '\\' || path[2] == '/');
+        bool unc = path.Length >= 2 && (path[0] == '\\' || path[0] == '/')
+            && (path[1] == '\\' || path[1] == '/');
+        return drive || unc;
+    }
 
     /// <summary>The library, or <c>null</c> when it is not present.</summary>
     internal static IOpaqueNative? Load()
@@ -93,8 +179,9 @@ internal static class OpaqueLibrary
         Load() ?? throw NetworkError.FromMessage(
             "OPAQUE is not available: the shared library `libaxiam_opaque_ffi` could not be " +
             "loaded. Download the asset for your platform from the axiam release page, then " +
-            "put it where the runtime probes for native libraries or set " +
-            PathEnvironmentVariable + " to its full path.");
+            "set " + PathEnvironmentVariable + " to its absolute path (on macOS and Windows the " +
+            "only other place looked in is the application directory; on Linux .NET's default " +
+            "native-library probing also works).");
 
     /// <summary>Installs a binding, bypassing the loader. Test-only.</summary>
     internal static void SetForTests(IOpaqueNative? stub)
