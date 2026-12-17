@@ -103,10 +103,12 @@ public class ReactorConnectionsTests
     }
 
     [Fact]
-    public void OnlyTls12AndTls13AreOffered()
+    public void OnlyTls13IsOffered()
     {
+        // CONTRACT.md §6.3 (contract 1.72): TLS 1.3 floor.
         ConnectionFactory factory = ReactorConnections.CreateConnectionFactory(Amqps);
-        Assert.Equal(SslProtocols.Tls12 | SslProtocols.Tls13, factory.Ssl.Version);
+        Assert.Equal(SslProtocols.Tls13, factory.Ssl.Version);
+        Assert.False(factory.Ssl.Version.HasFlag(SslProtocols.Tls12));
         // Nothing older may sneak in through the flags.
 #pragma warning disable SYSLIB0039, CS0618 // deliberately naming obsolete protocols to assert absence
         Assert.False(factory.Ssl.Version.HasFlag(SslProtocols.Tls));

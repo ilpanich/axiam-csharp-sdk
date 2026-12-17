@@ -67,18 +67,20 @@ public static class PostQuantumKex
         // The three shapes the SDK's transports hand to SslStream. Groups are not configurable per connection in
         // .NET, so they are expected to agree; each is probed anyway so a runtime where they differ is reported
         // per transport rather than assumed.
+        // Every transport is TLS 1.3 only (§6.3), so each probe is too.
         bool rest = OffersHybridFirst(OfferedGroups(new SslClientAuthenticationOptions
         {
             ApplicationProtocols = [SslApplicationProtocol.Http11],
+            EnabledSslProtocols = SslProtocols.Tls13,
         }));
         bool grpc = OffersHybridFirst(OfferedGroups(new SslClientAuthenticationOptions
         {
             ApplicationProtocols = [SslApplicationProtocol.Http2],
+            EnabledSslProtocols = SslProtocols.Tls13,
         }));
         bool amqp = OffersHybridFirst(OfferedGroups(new SslClientAuthenticationOptions
         {
-            // ReactorConnections.CreateConnectionFactory's floor and ceiling.
-            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+            EnabledSslProtocols = SslProtocols.Tls13,
         }));
         return new PostQuantumKexAvailability(rest, grpc, amqp);
     }

@@ -3,13 +3,16 @@
 // built with the Go toolchain at test time (Go >= 1.24, for tls.X25519MLKEM768).
 //
 // It accepts exactly ONE key-exchange group (-group mlkem | x25519), so a handshake
-// succeeds only if the client offered that group. The certificate and key are minted
+// succeeds only if the client offered that group. With -tls 1.2 it is instead a TLS
+// 1.2-only server (X25519 ECDHE), for the CONTRACT.md §6.3 (contract 1.72) TLS 1.3
+// floor tests in Contract172Tls13FloorTests. The certificate and key are minted
 // by the test at run time and passed as files; nothing here holds key material.
 //
 // Protocol on stdout (one line each, unbuffered):
 //
 //	LISTEN <port>          once, when ready
 //	HANDSHAKE_OK           per connection whose handshake completed
+//	FAIL_REASON <error>    per failed handshake, just before its HANDSHAKE_FAIL
 //	HANDSHAKE_FAIL         per connection whose handshake failed
 //
 // -mode http answers every request after the handshake: a gRPC request (content-type
@@ -46,6 +49,7 @@ func (l handshakeListener) Accept() (net.Conn, error) {
 		err = tc.HandshakeContext(ctx)
 		cancel()
 		if err != nil {
+			fmt.Printf("FAIL_REASON %s\n", strings.ReplaceAll(err.Error(), "\n", " "))
 			fmt.Println("HANDSHAKE_FAIL")
 			_ = tc.Close()
 			continue
@@ -64,6 +68,7 @@ func main() {
 	keyFile := flag.String("key", "", "PEM private key")
 	group := flag.String("group", "mlkem", "mlkem | x25519")
 	mode := flag.String("mode", "http", "http | close")
+	version := flag.String("tls", "1.3", "1.3 | 1.2 (a TLS 1.2-only server)")
 	flag.Parse()
 
 	cert, err := tls.LoadX509KeyPair(*certFile, *keyFile)
@@ -88,6 +93,16 @@ func main() {
 		CurvePreferences: []tls.CurveID{curve},
 		Certificates:     []tls.Certificate{cert},
 		NextProtos:       []string{"h2", "http/1.1"},
+	}
+	switch *version {
+	case "1.3":
+	case "1.2":
+		cfg.MinVersion = tls.VersionTLS12
+		cfg.MaxVersion = tls.VersionTLS12
+		cfg.CurvePreferences = []tls.CurveID{tls.X25519}
+	default:
+		fmt.Fprintln(os.Stderr, "unknown -tls", *version)
+		os.Exit(2)
 	}
 
 	inner, err := tls.Listen("tcp", "127.0.0.1:0", cfg)

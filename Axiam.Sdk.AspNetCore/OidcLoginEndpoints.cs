@@ -279,6 +279,6 @@ public static class OidcLoginEndpointExtensions
     private static Task WriteOidcErrorAsync(HttpContext context, int statusCode, string error, string message)
     {
         context.Response.StatusCode = statusCode;
-        return context.Response.WriteAsJsonAsync(new { error, message });
+        return context.Response.WriteAsJsonAsync(new { error, message }, context.RequestAborted);
     }
 }
