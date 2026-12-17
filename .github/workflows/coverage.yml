@@ -4,13 +4,15 @@ name: Coverage
 #
 # coverlet (bundled with every test project via the Microsoft.NET.Test.Sdk /
 # `--collect:"XPlat Code Coverage"` data collector) emits Cobertura by default;
-# Coveralls' action consumes lcov, so the format is switched explicitly via the
-# DataCollectionRunSettings knob below. Both test projects write their own
+# Coveralls' action consumes lcov and SonarScanner for .NET imports only OpenCover,
+# so both formats are requested explicitly via the DataCollectionRunSettings knob
+# below (lcov gates and feeds Coveralls; opencover goes to sonarqube.yml). Both test projects write their own
 # lcov.info under TestResults/, and coverallsapp/github-action globs them.
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
 
@@ -59,7 +61,7 @@ jobs:
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger "console;verbosity=normal"
-          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=lcov
+          -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=lcov,opencover
           DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.ExcludeByFile="**/obj/**/*.cs"
 
       # Each test project writes its own lcov.info into a GUID-named subdirectory
@@ -109,9 +111,31 @@ jobs:
             echo "::error::coverage ${total}% is below the 96% floor"; exit 1;
           }
 
+      # OpenCover reports (one per test project and target framework) for
+      # sonarqube.yml. They carry absolute runner paths (/home/runner/work/...),
+      # which resolve in the sonarqube job's checkout (same runner image, same
+      # repository path). Both jobs run on ubuntu-latest, no containers.
+      - name: Upload coverage for SonarQube
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sonar-coverage
+          path: TestResults/**/coverage.opencover.xml
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Upload coverage to Coveralls
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           file: ./lcov.info
           format: lcov
+
+  sonarqube:
+    name: SonarQube
+    needs: [coverage]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    uses: ./.github/workflows/sonarqube.yml
