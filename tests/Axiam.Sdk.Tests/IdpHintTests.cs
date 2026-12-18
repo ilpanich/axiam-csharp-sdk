@@ -17,6 +17,10 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class IdpHintTests
 {
+    private static readonly string[] ArrOther = new[] { "other" };
+    private static readonly string[] ArrCorpOkta = new[] { "corp-okta" };
+    private static readonly string[] ArrClientIdRequestUri = new[] { "client_id", "request_uri" };
+
     private const string Redirect = "https://app.example.com/callback";
     private const string RequestUri = "urn:ietf:params:oauth:request_uri:abc123";
 
@@ -180,17 +184,17 @@ public class IdpHintTests
         Assert.Single(HttpUtility.ParseQueryString(raw).GetValues("axiam_idp_hint")!); // exactly once
         Assert.DoesNotContain("kc_idp_hint", raw);
         // The redirect URL is exactly client_id and request_uri: the hint cannot leak into it.
-        Assert.Equal(new[] { "client_id", "request_uri" },
+        Assert.Equal(ArrClientIdRequestUri,
             Params(pushed.Url).Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal));
 
         // Without a hint the field is absent from the push, and the redirect is the same shape.
         (PushedAuthorizationRequest plain, Dictionary<string, string> plainForm, _) = await PushAsync(null);
         Assert.DoesNotContain("axiam_idp_hint", plainForm.Keys);
-        Assert.Equal(new[] { "client_id", "request_uri" },
+        Assert.Equal(ArrClientIdRequestUri,
             Params(plain.Url).Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal));
     }
 
-    private async Task<(PushedAuthorizationRequest Pushed, string Raw)> PushFromBeginAsync(string? beginHint, string? argHint)
+    private static async Task<(PushedAuthorizationRequest Pushed, string Raw)> PushFromBeginAsync(string? beginHint, string? argHint)
     {
         string? raw = null;
         using var handler = new RoutingHandler();
@@ -217,8 +221,8 @@ public class IdpHintTests
     {
         (PushedAuthorizationRequest pushed, string raw) = await PushFromBeginAsync("corp-okta", null);
 
-        Assert.Equal(new[] { "corp-okta" }, HttpUtility.ParseQueryString(raw).GetValues("axiam_idp_hint"));
-        Assert.Equal(new[] { "client_id", "request_uri" },
+        Assert.Equal(ArrCorpOkta, HttpUtility.ParseQueryString(raw).GetValues("axiam_idp_hint"));
+        Assert.Equal(ArrClientIdRequestUri,
             Params(pushed.Url).Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal));
     }
 
@@ -227,7 +231,7 @@ public class IdpHintTests
     {
         (_, string raw) = await PushFromBeginAsync("corp-okta", "other");
 
-        Assert.Equal(new[] { "other" }, HttpUtility.ParseQueryString(raw).GetValues("axiam_idp_hint"));
+        Assert.Equal(ArrOther, HttpUtility.ParseQueryString(raw).GetValues("axiam_idp_hint"));
         Assert.DoesNotContain("corp-okta", raw);
     }
 

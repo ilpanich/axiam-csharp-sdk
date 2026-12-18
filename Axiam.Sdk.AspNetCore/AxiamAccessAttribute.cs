@@ -16,7 +16,7 @@ namespace Axiam.Sdk.AspNetCore;
 /// be placed directly on a controller/action (<c>[AxiamAccess("read", "documents")]</c>)
 /// or passed to <c>RequireAuthorization(IAuthorizeData)</c> for minimal APIs — ASP.NET
 /// Core's own authorization pipeline combines it into a policy via
-/// <see cref="Policy"/> exactly like any other <see cref="AuthorizeAttribute"/>.
+/// <see cref="AuthorizeAttribute.Policy"/> exactly like any other <see cref="AuthorizeAttribute"/>.
 /// </summary>
 /// <remarks>
 /// This attribute never calls the AXIAM server itself — it only computes a policy name.

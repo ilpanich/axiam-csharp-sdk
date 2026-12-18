@@ -109,7 +109,7 @@ public static class McpEndpointExtensions
             // header to exactly "application/json".
             context.Response.ContentType = "application/json";
             context.Response.Headers.CacheControl = "public, max-age=3600";
-            context.Response.Headers["Access-Control-Allow-Origin"] = "*";
+            context.Response.Headers.AccessControlAllowOrigin = "*";
             await context.Response.WriteAsync(body, context.RequestAborted).ConfigureAwait(false);
         }).AllowAnonymous();
 

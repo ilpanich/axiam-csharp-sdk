@@ -21,6 +21,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class TokenGrpcClientTests
 {
+    private static readonly string[] ArrReadWrite = new[] { "read", "write" };
+
     private const string CallerToken = "caller-access-token";
 
     // ---- §1.1.1 rule 2: no caller token, no wire call ----------------------------------
@@ -192,7 +194,7 @@ public class TokenGrpcClientTests
         Assert.Equal("https://foreign-idp.test", result.ExtExchangeIss);
         Assert.Single(result.Permissions);
         Assert.Equal("res-1", result.Permissions[0].ResourceId);
-        Assert.Equal(new[] { "read", "write" }, result.Permissions[0].ResourceScopes);
+        Assert.Equal(ArrReadWrite, result.Permissions[0].ResourceScopes);
         Assert.Equal(3000, result.Permissions[0].Exp);
         // §10.3 rule 2: TokenIntrospection.Status()/VerifyPossession share the same
         // rule TokenValidation's do — an unbound (no Cnf) active token is Bearer.

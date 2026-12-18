@@ -215,7 +215,7 @@ public sealed class WriteConnectionTests
         request.CertificateExtensions.Add(san.Build());
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         using X509Certificate2 created = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        using var serverCertificate = new X509Certificate2(created.Export(X509ContentType.Pfx));
+        using var serverCertificate = X509CertificateLoader.LoadPkcs12(created.Export(X509ContentType.Pfx), null);
         byte[] caPem = Encoding.ASCII.GetBytes(created.ExportCertificatePem());
 
         using var server = new DroppingServer(serverCertificate);

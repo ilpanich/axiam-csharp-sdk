@@ -228,7 +228,7 @@ internal static class IdTokenValidator
 
     /// <summary>Constant-time string comparison, used for the nonce check &#167;12.4 rule 6
     /// requires. A length mismatch short-circuits to false via
-    /// <see cref="CryptographicOperations.FixedTimeEquals"/>'s equal-length requirement.</summary>
+    /// <see cref="CryptographicOperations.FixedTimeEquals(ReadOnlySpan{byte}, ReadOnlySpan{byte})"/>'s equal-length requirement.</summary>
     private static bool ConstantTimeEquals(string a, string b)
     {
         byte[] left = Encoding.UTF8.GetBytes(a);
@@ -290,7 +290,7 @@ internal static class IdTokenValidator
     /// <summary>Decodes payload into an open map and strips every modeled claim, returning
     /// <c>null</c> rather than an empty map when nothing is left (&#167;12.1 open-map
     /// preservation requirement).</summary>
-    private static IReadOnlyDictionary<string, JsonElement>? ExtractExtraClaims(JsonElement payload)
+    private static Dictionary<string, JsonElement>? ExtractExtraClaims(JsonElement payload)
     {
         if (payload.ValueKind != JsonValueKind.Object)
         {

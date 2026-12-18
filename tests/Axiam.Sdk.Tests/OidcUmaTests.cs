@@ -30,6 +30,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class OidcUmaTests
 {
+    private static readonly string[] ArrView = new[] { "view" };
+
     private const string TokenPath = "/oauth2/token";
     private const string PermPath = "/uma2/perm";
     private const string RregPath = "/uma2/rreg/resource_set";
@@ -216,13 +218,13 @@ public class OidcUmaTests
 
         ResourceSet registered = await client.UmaRegisterResourceAsync(
             Sensitive<string>.Wrap(Pat),
-            new ResourceSet("invoice-7", Type: "document", ResourceScopes: new[] { "view" }));
+            new ResourceSet("invoice-7", Type: "document", ResourceScopes: ArrView));
 
         Assert.Equal(ResourceId, registered.Id);
 
         Sensitive<string> ticket = await client.UmaRequestTicketAsync(
             Sensitive<string>.Wrap(Pat),
-            new[] { new RequestedPermission(registered.Id!.Value, new[] { "view" }) });
+            new[] { new RequestedPermission(registered.Id!.Value, ArrView) });
 
         Assert.Equal(Ticket, ticket.Reveal());
         Assert.Contains(ResourceId.ToString(), permBody!, StringComparison.Ordinal);
@@ -243,7 +245,7 @@ public class OidcUmaTests
 
         await client.UmaRequestTicketAsync(
             Sensitive<string>.Wrap(Pat),
-            new[] { new RequestedPermission(ResourceId, new[] { "view" }) });
+            new[] { new RequestedPermission(ResourceId, ArrView) });
 
         Assert.Equal($"Bearer {Pat}", auth);
     }
@@ -268,7 +270,7 @@ public class OidcUmaTests
         await client.UmaUpdateResourceAsync(
             Sensitive<string>.Wrap(Pat),
             ResourceId,
-            new ResourceSet("invoice-7", Type: "document", ResourceScopes: new[] { "view" }));
+            new ResourceSet("invoice-7", Type: "document", ResourceScopes: ArrView));
 
         Assert.Equal(1, handler.CountFor($"{RregPath}/{ResourceId}"));
         Assert.Contains("\"view\"", body!, StringComparison.Ordinal);
@@ -308,7 +310,7 @@ public class OidcUmaTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => client.UmaRequestTicketAsync(
             Sensitive<string>.Wrap("not-a-pat"),
-            new[] { new RequestedPermission(ResourceId, new[] { "view" }) }));
+            new[] { new RequestedPermission(ResourceId, ArrView) }));
 
         Assert.Equal(1, handler.CountFor(PermPath));
     }

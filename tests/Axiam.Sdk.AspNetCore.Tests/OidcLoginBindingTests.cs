@@ -25,8 +25,11 @@ namespace Axiam.Sdk.AspNetCore.Tests;
 /// <c>return_to</c> is followed only when it is a same-origin relative path.
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed class OidcLoginBindingTests
+public sealed partial class OidcLoginBindingTests
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"max-age=(\d+)")]
+    private static partial System.Text.RegularExpressions.Regex MaxAge();
+
     private const string TenantId = "22222222-2222-2222-2222-222222222222";
     private const string ClientId = "test-relying-party";
     private const string CallbackUrl = "https://app.example/login/axiam/callback";
@@ -55,7 +58,7 @@ public sealed class OidcLoginBindingTests
         Assert.Contains("samesite=lax", lower);
         Assert.Contains("path=/", lower);
         Assert.DoesNotContain("domain=", lower);
-        int maxAge = int.Parse(System.Text.RegularExpressions.Regex.Match(lower, @"max-age=(\d+)").Groups[1].Value);
+        int maxAge = int.Parse(MaxAge().Match(lower).Groups[1].Value);
         Assert.InRange(maxAge, 1, 600);
     }
 
@@ -223,17 +226,17 @@ public sealed class OidcLoginBindingTests
 
     // ---- C6: return_to -----------------------------------------------------------------
 
-    public static IEnumerable<object[]> UnsafeReturnTo() => new[]
+    public static TheoryData<string> UnsafeReturnTo() => new()
     {
-        new object[] { "https://evil.example/x" },
-        new object[] { "//evil.example/x" },
-        new object[] { "/\\evil.example" },
-        new object[] { "/a\\b" },
-        new object[] { "/a\r" },
-        new object[] { "/a\0" },
-        new object[] { "/a\u007f" },
-        new object[] { "javascript:alert(1)" },
-        new object[] { "dashboard" },
+        "https://evil.example/x",
+        "//evil.example/x",
+        "/\\evil.example",
+        "/a\\b",
+        "/a\r",
+        "/a\0",
+        "/a\u007f",
+        "javascript:alert(1)",
+        "dashboard",
     };
 
     [Theory]
@@ -260,7 +263,7 @@ public sealed class OidcLoginBindingTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Null(response.Headers.Location);
-        JsonElement body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement body = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.True(body.GetProperty("authenticated").GetBoolean());
     }
 
@@ -542,7 +545,7 @@ public sealed class OidcLoginBindingTests
         }
 
         await middlewareDone.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.IsAssignableFrom<OperationCanceledException>(seenByMiddleware);
+        Assert.IsType<OperationCanceledException>(seenByMiddleware, exactMatch: false);
         Assert.NotEqual(StatusCodes.Status500InternalServerError, statusAfterNext);
     }
 
@@ -615,7 +618,7 @@ public sealed class OidcLoginBindingTests
     private static async Task AssertUniform401Async(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        JsonElement body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement body = JsonElement.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("authentication_failed", body.GetProperty("error").GetString());
         Assert.Equal(UniformBody, body.GetProperty("message").GetString());
     }
@@ -733,6 +736,14 @@ public sealed class OidcLoginBindingTests
 
     private sealed class FakeOidcServerHandler : HttpMessageHandler
     {
+        private static readonly string[] ArrAuthorizationCode = new[] { "authorization_code" };
+        private static readonly string[] ArrClientSecretPost = new[] { "client_secret_post" };
+        private static readonly string[] ArrCode = new[] { "code" };
+        private static readonly string[] ArrPublic = new[] { "public" };
+        private static readonly string[] ArrSub = new[] { "sub" };
+        private static readonly string[] ArrEddsa = new[] { "EdDSA" };
+        private static readonly string[] ArrOpenid = new[] { "openid" };
+
         private readonly JwksFixture _fixture;
         private int _tokenRequests;
 
@@ -756,13 +767,13 @@ public sealed class OidcLoginBindingTests
                     jwks_uri = $"{origin}/oauth2/jwks",
                     revocation_endpoint = $"{origin}/oauth2/revoke",
                     introspection_endpoint = $"{origin}/oauth2/introspect",
-                    response_types_supported = new[] { "code" },
-                    subject_types_supported = new[] { "public" },
-                    id_token_signing_alg_values_supported = new[] { "EdDSA" },
-                    scopes_supported = new[] { "openid" },
-                    token_endpoint_auth_methods_supported = new[] { "client_secret_post" },
-                    claims_supported = new[] { "sub" },
-                    grant_types_supported = new[] { "authorization_code" },
+                    response_types_supported = ArrCode,
+                    subject_types_supported = ArrPublic,
+                    id_token_signing_alg_values_supported = ArrEddsa,
+                    scopes_supported = ArrOpenid,
+                    token_endpoint_auth_methods_supported = ArrClientSecretPost,
+                    claims_supported = ArrSub,
+                    grant_types_supported = ArrAuthorizationCode,
                 })));
             }
             if (path == "/oauth2/jwks")

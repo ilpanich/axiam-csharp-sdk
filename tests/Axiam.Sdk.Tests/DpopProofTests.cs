@@ -142,7 +142,7 @@ public class DpopProofTests
     private static DpopVerifier.DpopRequest Request() => new(Method, Uri, Token);
 
     private static JsonElement Json(object value) =>
-        JsonDocument.Parse(JsonSerializer.Serialize(value)).RootElement.Clone();
+        JsonElement.Parse(JsonSerializer.Serialize(value));
 
     // -----------------------------------------------------------------------
     // The happy path
@@ -489,9 +489,9 @@ public class DpopProofTests
     [Fact]
     public void ThumbprintMatchesRfc7638AppendixA()
     {
-        JsonElement rsa = JsonDocument.Parse("""
+        JsonElement rsa = JsonElement.Parse("""
             {"kty":"RSA","n":"0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw","e":"AQAB"}
-            """).RootElement;
+            """);
 
         Assert.Equal("NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs", DpopVerifier.ThumbprintS256(rsa));
     }
@@ -500,9 +500,9 @@ public class DpopProofTests
     [Fact]
     public void ThumbprintMatchesRfc8037Ed25519Vector()
     {
-        JsonElement okp = JsonDocument.Parse("""
+        JsonElement okp = JsonElement.Parse("""
             {"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}
-            """).RootElement;
+            """);
 
         Assert.Equal("kPrK_qmxVWaYVA9wwBF6Iuo3vVzz7TxHCTwXBygrS4k", DpopVerifier.ThumbprintS256(okp));
     }

@@ -12,6 +12,8 @@ namespace Axiam.Sdk.Tests.Management;
 /// <summary>The <c>saml</c> namespace — CONTRACT.md &#167;29.8's eight required tests.</summary>
 public sealed class SamlTests : ManagementTestBase
 {
+    private static readonly string[] ArrMetadataXml = new[] { "metadata_xml" };
+
     private static string Saml => $"/api/v1/tenants/{TenantId}/saml";
 
     private static JsonObject SpBody(Action<JsonObject>? edit = null)
@@ -145,7 +147,7 @@ public sealed class SamlTests : ManagementTestBase
 
         Assert.Equal(2, parse.Calls);
         Assert.Equal("""{"metadata_url":"https://imported.example/metadata"}""", parse.Requests[0].Body);
-        Assert.Equal(new[] { "metadata_xml" }, parse.Requests[1].Keys());
+        Assert.Equal(ArrMetadataXml, parse.Requests[1].Keys());
         Assert.Equal("<EntityDescriptor/>", parse.Requests[1].Json().GetProperty("metadata_xml").GetString());
         Assert.Single(fromUrl.Warnings);
 

@@ -243,7 +243,7 @@ public class AxiamHttpClientFactoryTests
         AxiamHttpClientFactory.ConfigureFactoryHandler(handler, certPem, keyPem);
 
         Assert.NotNull(handler.SslOptions.ClientCertificates);
-        Assert.Equal(1, handler.SslOptions.ClientCertificates!.Count);
+        Assert.Single(handler.SslOptions.ClientCertificates!);
         Assert.Equal(thumbprint, ((X509Certificate2)handler.SslOptions.ClientCertificates[0]!).Thumbprint);
         // §6.1 rule 2: no server-validation delegate is set on the alt path either.
         Assert.Null(handler.SslOptions.RemoteCertificateValidationCallback);

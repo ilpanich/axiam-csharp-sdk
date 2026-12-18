@@ -33,6 +33,11 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class ManifestAdditionsTests
 {
+    private static readonly string[] ArrDescription = new[] { "description" };
+    private static readonly string[] ArrMetadataResourceType = new[] { "metadata", "resource_type" };
+    private static readonly string[] ArrGroupIdResourceId = new[] { "group_id", "resource_id" };
+    private static readonly int[] ArrN = new[] { 204, 409 };
+
     private static readonly Uri Base = new("https://axiam.test");
     private const string TenantSlug = "acme";
     private static readonly Guid TenantId = Guid.Parse("55555555-5555-4555-8555-555555555555");
@@ -90,19 +95,19 @@ public sealed class ManifestAdditionsTests
 
     private sealed record RecordedRequest(string Method, string Path, string Query, string Body);
 
-    private static IReadOnlyList<RecordedRequest> Writes(TenantFake fake) =>
+    private static List<RecordedRequest> Writes(TenantFake fake) =>
         fake.Requests
             .Where(r => r.Method != "GET" && !r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal))
             .ToList();
 
     private static int Mark(TenantFake fake) => fake.Requests.Count;
 
-    private static IReadOnlyList<RecordedRequest> RequestsSince(TenantFake fake, int mark) =>
+    private static List<RecordedRequest> RequestsSince(TenantFake fake, int mark) =>
         fake.Requests.Skip(mark).ToList();
 
     private static JsonNode? BodyOf(RecordedRequest r) => r.Body.Length == 0 ? null : JsonNode.Parse(r.Body);
 
-    private static IReadOnlyList<string> Keys(JsonNode? node) =>
+    private static List<string> Keys(JsonNode? node) =>
         node!.AsObject().Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
 
     /// <summary>
@@ -159,7 +164,7 @@ public sealed class ManifestAdditionsTests
     {
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
-        JsonElement first = JsonDocument.Parse("""{"region":"eu","floor":3}""").RootElement;
+        JsonElement first = JsonElement.Parse("""{"region":"eu","floor":3}""");
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("site", "site-1", "site", first)
             .Build();
@@ -170,7 +175,7 @@ public sealed class ManifestAdditionsTests
         Assert.True(JsonEquivalent(BodyOf(created)!["metadata"], first), "sent on Create");
         Assert.True((await client.Management.Manifest.PlanAsync(manifest)).IsConverged, "§27.6 rule 6");
 
-        JsonElement second = JsonDocument.Parse("""{"region":"eu","floor":4}""").RootElement;
+        JsonElement second = JsonElement.Parse("""{"region":"eu","floor":4}""");
         ManagementManifest changed = ManagementManifest.Builder()
             .Resource("site", "site-1", "site", second)
             .Build();
@@ -181,7 +186,7 @@ public sealed class ManifestAdditionsTests
         await client.Management.Manifest.ApplyAsync(changed);
         RecordedRequest update = RequestsSince(fake, mark).Single(r => r.Method == "PUT");
         JsonNode? sent = BodyOf(update);
-        Assert.Equal(new[] { "metadata", "resource_type" }, Keys(sent));
+        Assert.Equal(ArrMetadataResourceType, Keys(sent));
         Assert.True(JsonEquivalent(sent!["metadata"], second), "the whole object, never a merge");
         Assert.True((await client.Management.Manifest.PlanAsync(changed)).IsConverged);
     }
@@ -217,17 +222,17 @@ public sealed class ManifestAdditionsTests
 
         ManagementPlan plan = await client.Management.Manifest.PlanAsync(ManagementManifest.Builder()
             // Value-kind mismatch: server has a STRING "1", manifest states a NUMBER 1.
-            .Resource("km", "kind-mismatch", "site", JsonDocument.Parse("""{"v":1}""").RootElement)
+            .Resource("km", "kind-mismatch", "site", JsonElement.Parse("""{"v":1}"""))
             // Same key count is not required for a match to matter — this one differs by
             // an extra key already covered by ManagementManifestTests; here we check the
             // narrower "same value, extra key" shape sends as Update too.
-            .Resource("ek", "extra-key", "site", JsonDocument.Parse("""{"a":1,"b":2}""").RootElement)
+            .Resource("ek", "extra-key", "site", JsonElement.Parse("""{"a":1,"b":2}"""))
             // Arrays: identical order compares equal.
-            .Resource("sa", "same-array", "site", JsonDocument.Parse("""{"tags":["a","b"]}""").RootElement)
+            .Resource("sa", "same-array", "site", JsonElement.Parse("""{"tags":["a","b"]}"""))
             // Arrays: same elements, different order is DRIFT (order-sensitive).
-            .Resource("ra", "reordered-array", "site", JsonDocument.Parse("""{"tags":["b","a"]}""").RootElement)
+            .Resource("ra", "reordered-array", "site", JsonElement.Parse("""{"tags":["b","a"]}"""))
             // Scalars: true/false/null round-trip as equal via the default arm.
-            .Resource("ss", "same-scalars", "site", JsonDocument.Parse("""{"on":true,"off":false,"nothing":null}""").RootElement)
+            .Resource("ss", "same-scalars", "site", JsonElement.Parse("""{"on":true,"off":false,"nothing":null}"""))
             .Build());
 
         Dictionary<string, PlanChange> byKey = plan.Actions
@@ -250,7 +255,7 @@ public sealed class ManifestAdditionsTests
         fake.SeedResource("bare", new JsonObject());
         fake.SeedResource("rich", new JsonObject { ["hand"] = JsonValue.Create("made") });
 
-        JsonElement emptyMeta = JsonDocument.Parse("{}").RootElement;
+        JsonElement emptyMeta = JsonElement.Parse("{}");
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("a", "bare", "site", emptyMeta)
             .Resource("b", "rich", "site")
@@ -296,7 +301,7 @@ public sealed class ManifestAdditionsTests
         Assert.Equal(2, assigns.Count);
         Assert.False(assigns[0]!["inherit"]!.GetValue<bool>());
         Assert.NotNull(assigns[0]!["resource_id"]);
-        Assert.Equal(new[] { "group_id", "resource_id" }, Keys(assigns[1]));
+        Assert.Equal(ArrGroupIdResourceId, Keys(assigns[1]));
         Assert.True((await client.Management.Manifest.PlanAsync(manifest)).IsConverged);
     }
 
@@ -698,7 +703,7 @@ public sealed class ManifestAdditionsTests
         await client.Management.Manifest.ApplyAsync(stated);
 
         RecordedRequest update = Writes(fake).Single(r => r.Method == "PUT");
-        Assert.Equal(new[] { "description" }, Keys(BodyOf(update)));
+        Assert.Equal(ArrDescription, Keys(BodyOf(update)));
         Assert.True((await client.Management.Manifest.PlanAsync(stated)).IsConverged);
     }
 
@@ -709,7 +714,7 @@ public sealed class ManifestAdditionsTests
     {
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
-        JsonElement metadata = JsonDocument.Parse("""{"k":1}""").RootElement;
+        JsonElement metadata = JsonElement.Parse("""{"k":1}""");
 
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("site", "site-1", "site", metadata)
@@ -752,7 +757,7 @@ public sealed class ManifestAdditionsTests
             statuses.Add((int)response.StatusCode);
         }
 
-        Assert.Equal(new[] { 204, 409 }, statuses);
+        Assert.Equal(ArrN, statuses);
     }
 
     // ================================================================================
@@ -788,15 +793,15 @@ public sealed class ManifestAdditionsTests
         /// restore-also-fails branch of a rebind (RestoreSucceeded: false).</summary>
         internal bool RefuseAllAssigns;
 
-        private static JsonNode Str(string s) => JsonValue.Create(s)!;
+        private static JsonValue Str(string s) => JsonValue.Create(s)!;
 
-        private static JsonNode? StrOrNull(string? s) => s is null ? null : JsonValue.Create(s);
+        private static JsonValue? StrOrNull(string? s) => s is null ? null : JsonValue.Create(s);
 
-        private static JsonNode Bool(bool b) => JsonValue.Create(b)!;
+        private static JsonValue Bool(bool b) => JsonValue.Create(b)!;
 
-        private static JsonNode GuidNode(Guid g) => JsonValue.Create(g.ToString())!;
+        private static JsonValue GuidNode(Guid g) => JsonValue.Create(g.ToString())!;
 
-        private static JsonNode? GuidOrNull(Guid? g) => g is null ? null : JsonValue.Create(g.Value.ToString());
+        private static JsonValue? GuidOrNull(Guid? g) => g is null ? null : JsonValue.Create(g.Value.ToString());
 
         private static Guid? NodeGuid(JsonNode? node) => node is null ? null : Guid.Parse(node.GetValue<string>());
 
@@ -894,7 +899,7 @@ public sealed class ManifestAdditionsTests
             ["updated_at"] = Str(Now),
         };
 
-        private static JsonNode Page(IEnumerable<JsonObject> items)
+        private static JsonObject Page(IEnumerable<JsonObject> items)
         {
             List<JsonObject> list = items.ToList();
             return new JsonObject

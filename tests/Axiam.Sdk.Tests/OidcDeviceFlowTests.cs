@@ -18,6 +18,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class OidcDeviceFlowTests
 {
+    private static readonly string[] ArrUsercodePoll = new[] { "userCode", "poll" };
+
     private const string DeviceAuthPath = "/oauth2/device_authorization";
     private const string TokenPath = "/oauth2/token";
 
@@ -270,7 +272,7 @@ public class OidcDeviceFlowTests
             seen = authorization.UserCode;
         }));
 
-        Assert.Equal(new[] { "userCode", "poll" }, order);
+        Assert.Equal(ArrUsercodePoll, order);
         Assert.Equal(OidcTestKit.UserCode, seen);
     }
 

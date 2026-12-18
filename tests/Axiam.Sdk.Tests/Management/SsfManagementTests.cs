@@ -13,6 +13,12 @@ namespace Axiam.Sdk.Tests.Management;
 /// <summary>The <c>ssf</c> management namespace — CONTRACT.md &#167;32.8's six management tests.</summary>
 public sealed class SsfManagementTests : ManagementTestBase
 {
+    private static readonly string[] ArrAudienceClearAuthorizationHeader = new[]
+            {
+                "audience", "clear_authorization_header", "delivery_method", "description", "endpoint_url",
+                "events_allowed", "events_requested", "receiver_client_id", "status", "status_reason", "subject_format",
+            };
+
     private static string Streams => $"/api/v1/tenants/{TenantId}/ssf/streams";
 
     private static JsonObject StreamBody(Action<JsonObject>? edit = null)
@@ -61,11 +67,7 @@ public sealed class SsfManagementTests : ManagementTestBase
 
         Assert.Equal("PUT", put.Last.Method);
         Assert.Equal(
-            new[]
-            {
-                "audience", "clear_authorization_header", "delivery_method", "description", "endpoint_url",
-                "events_allowed", "events_requested", "receiver_client_id", "status", "status_reason", "subject_format",
-            },
+            ArrAudienceClearAuthorizationHeader,
             put.Last.Keys());
         Assert.Equal(SsfEventTypes.AccountDisabled, put.Last.Json().GetProperty("events_allowed")[1].GetString());
         Assert.Equal(SsfDeliveryMethod.Push, updated.DeliveryMethod);
@@ -185,7 +187,7 @@ public sealed class SsfManagementTests : ManagementTestBase
     [Fact]
     public void AReadConvertsIntoTheReplacementBodyWithoutTheHeader()
     {
-        SsfStream stream = ManagementSupport.Decode<SsfStream>("test", JsonDocument.Parse(StreamBody().ToJsonString()).RootElement);
+        SsfStream stream = ManagementSupport.Decode<SsfStream>("test", JsonElement.Parse(StreamBody().ToJsonString()));
         SsfStreamInput body = stream.ToInput();
         Assert.Null(body.AuthorizationHeader);
         Assert.Null(body.ClearAuthorizationHeader);

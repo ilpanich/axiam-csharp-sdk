@@ -18,6 +18,10 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class OidcTokenExchangeTests
 {
+    private static readonly string[] ArrReadOrders = new[] { "read:orders" };
+    private static readonly string[] ArrOrdersReadOrdersWrite = new[] { "orders:read", "orders:write" };
+    private static readonly string[] ArrOrdersReadOrdersAdmin = new[] { "orders:read", "orders:admin" };
+
     private const string TokenPath = "/oauth2/token";
     private const string SubjectToken = "subject-token-value";
     private const string ActorToken = "actor-token-value";
@@ -54,7 +58,7 @@ public class OidcTokenExchangeTests
         ExchangedToken result = await client.TokenExchangeAsync(new TokenExchangeParams(
             Sensitive<string>.Wrap(SubjectToken),
             AxiamClient.AccessTokenType,
-            Scopes: new[] { "orders:read", "orders:write" },
+            Scopes: ArrOrdersReadOrdersWrite,
             Audience: "orders-service"));
 
         Dictionary<string, string> sent = form()!;
@@ -142,7 +146,7 @@ public class OidcTokenExchangeTests
             () => client.TokenExchangeAsync(new TokenExchangeParams(
                 Sensitive<string>.Wrap(SubjectToken),
                 AxiamClient.AccessTokenType,
-                Scopes: new[] { "orders:read", "orders:admin" })));
+                Scopes: ArrOrdersReadOrdersAdmin)));
 
         Assert.Equal(code, error.Error);
         // §15.2 rules 2-3: no retry, no downgrade, no auto-narrowing. The server refuses rather
@@ -174,7 +178,7 @@ public class OidcTokenExchangeTests
         ExchangedToken result = await client.TokenExchangeAsync(new TokenExchangeParams(
             Sensitive<string>.Wrap(SubjectToken),
             AxiamClient.AccessTokenType,
-            Scopes: new[] { "orders:read", "orders:write" }));
+            Scopes: ArrOrdersReadOrdersWrite));
 
         // §15.2 rule 7: the response scope is the GRANTED set and may be narrower than requested
         // even on success.
@@ -276,7 +280,7 @@ public class OidcTokenExchangeTests
         ExchangedToken result = await client.TokenExchangeAsync(new TokenExchangeParams(
             Sensitive<string>.Wrap(ExternalSubjectToken),
             SubjectTokenType: AxiamClient.JwtTokenType,
-            Scopes: new[] { "read:orders" },
+            Scopes: ArrReadOrders,
             Audience: "https://orders.internal"));
 
         Dictionary<string, string> sent = form()!;

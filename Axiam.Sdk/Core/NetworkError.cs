@@ -27,7 +27,7 @@ namespace Axiam.Sdk.Core;
 /// <c>sanitizeAxiosError</c>) and mirrored across every later sibling SDK.
 /// </para>
 /// </remarks>
-public class NetworkError : Exception
+public partial class NetworkError : Exception
 {
     /// <summary>
     /// X-3: ALLOWLIST of response headers whose <em>values</em> are known to be safe to
@@ -222,8 +222,8 @@ public class NetworkError : Exception
     /// (e.g. embedded in a lower-level transport exception's own message text).
     /// </summary>
     internal static string SanitizeMessage(string raw) =>
-        System.Text.RegularExpressions.Regex.Replace(
-            raw,
-            @"(?i)(set-cookie|authorization|cookie)\s*:\s*[^\r\n]+",
-            "$1: [SENSITIVE]");
+        SensitiveHeaderFragment().Replace(raw, "$1: [SENSITIVE]");
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"(?i)(set-cookie|authorization|cookie)\s*:\s*[^\r\n]+")]
+    private static partial System.Text.RegularExpressions.Regex SensitiveHeaderFragment();
 }

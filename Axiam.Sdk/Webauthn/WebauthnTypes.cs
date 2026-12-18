@@ -150,7 +150,7 @@ public enum WebauthnFailure
 /// <summary>Classification and user-facing copy for <see cref="WebauthnFailure"/>.</summary>
 public static class WebauthnFailures
 {
-    private static readonly IReadOnlyDictionary<string, WebauthnFailure> ByName =
+    private static readonly Dictionary<string, WebauthnFailure> ByName =
         new Dictionary<string, WebauthnFailure>(StringComparer.OrdinalIgnoreCase)
         {
             ["notallowederror"] = WebauthnFailure.Cancelled,

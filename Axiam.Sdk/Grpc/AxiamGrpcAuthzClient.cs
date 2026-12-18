@@ -280,10 +280,10 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         }
         else if (!response.Allowed)
         {
-#pragma warning disable CS0618 // DenyReason is [deprecated = true] on the wire (SDK-Q10) — this
+#pragma warning disable CS0612 // DenyReason is [deprecated = true] on the wire (SDK-Q10) — this
                                // is precisely the sanctioned fallback read, retained until AXIAM 2.0.
             reason = response.DenyReason.Length == 0 ? null : response.DenyReason;
-#pragma warning restore CS0618
+#pragma warning restore CS0612
         }
         else
         {

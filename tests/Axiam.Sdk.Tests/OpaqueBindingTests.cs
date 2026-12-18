@@ -45,11 +45,11 @@ public sealed class OpaqueBindingTests : IDisposable
         _lib.Dispose();
     }
 
-    private static KsfParams Argon2id() => KsfParams.FromWire(JsonDocument.Parse(
-        """{"ksf":"argon2id","memory_kib":19456,"iterations":2,"parallelism":1}""").RootElement);
+    private static KsfParams Argon2id() => KsfParams.FromWire(JsonElement.Parse(
+        """{"ksf":"argon2id","memory_kib":19456,"iterations":2,"parallelism":1}"""));
 
-    private static KsfParams Scrypt() => KsfParams.FromWire(JsonDocument.Parse(
-        """{"ksf":"scrypt","log_n":15,"r":8,"p":1}""").RootElement);
+    private static KsfParams Scrypt() => KsfParams.FromWire(JsonElement.Parse(
+        """{"ksf":"scrypt","log_n":15,"r":8,"p":1}"""));
 
     // -----------------------------------------------------------------
     // Availability (§23.2) -- reporting, never throwing
@@ -253,8 +253,8 @@ public sealed class OpaqueBindingTests : IDisposable
     [Fact]
     public void ANumericStringIsCoerced()
     {
-        KsfParams p = KsfParams.FromWire(JsonDocument.Parse(
-            """{"ksf":"scrypt","log_n":"15","r":"8","p":"1"}""").RootElement);
+        KsfParams p = KsfParams.FromWire(JsonElement.Parse(
+            """{"ksf":"scrypt","log_n":"15","r":"8","p":"1"}"""));
         Assert.Equal(15, p.LogN);
         Assert.Equal(8, p.R);
         Assert.Equal(1, p.P);
@@ -263,8 +263,8 @@ public sealed class OpaqueBindingTests : IDisposable
     [Fact]
     public void ACostTheNamedFunctionNeedsButTheServerOmittedIsRefused()
     {
-        KsfParams p = KsfParams.FromWire(JsonDocument.Parse(
-            """{"ksf":"argon2id","iterations":2,"parallelism":1}""").RootElement);
+        KsfParams p = KsfParams.FromWire(JsonElement.Parse(
+            """{"ksf":"argon2id","iterations":2,"parallelism":1}"""));
         NetworkError error = Assert.Throws<NetworkError>(() => p.Build(_lib));
         Assert.Contains("without `memory_kib`", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, _lib.KsfAlive);
@@ -288,7 +288,7 @@ public sealed class OpaqueBindingTests : IDisposable
             ? "\"ksf\":\"argon2id\",\"memory_kib\":19456,\"iterations\":2,\"parallelism\":1"
             : "\"ksf\":\"scrypt\",\"log_n\":15,\"r\":8,\"p\":1";
         string json = "{" + baseline + ",\"" + field + "\":" + value + "}";
-        KsfParams p = KsfParams.FromWire(JsonDocument.Parse(json).RootElement);
+        KsfParams p = KsfParams.FromWire(JsonElement.Parse(json));
 
         NetworkError error = Assert.Throws<NetworkError>(() => p.Build(_lib));
         Assert.Contains(field, error.Message, StringComparison.Ordinal);
@@ -304,7 +304,7 @@ public sealed class OpaqueBindingTests : IDisposable
         // Substituting produces a well-formed randomized password no AXIAM
         // server agrees with, which surfaces to the user as a wrong password.
         KsfParams p = KsfParams.FromWire(
-            JsonDocument.Parse("{\"ksf\":\"" + ksf + "\"}").RootElement);
+            JsonElement.Parse("{\"ksf\":\"" + ksf + "\"}"));
         Assert.Throws<NetworkError>(() => p.Build(_lib));
         Assert.Equal(0, _lib.KsfAlive);
     }
@@ -449,7 +449,7 @@ public sealed class OpaqueBindingTests : IDisposable
         // finalizer -- a leaked Rust allocation per refused attempt, which is
         // once per login against a misconfigured tenant.
         using RegistrationExchange exchange = OpaqueProtocol.StartRegistration(Correct);
-        KsfParams unknown = KsfParams.FromWire(JsonDocument.Parse("""{"ksf":"bcrypt"}""").RootElement);
+        KsfParams unknown = KsfParams.FromWire(JsonElement.Parse("""{"ksf":"bcrypt"}"""));
 
         Assert.Throws<NetworkError>(() => exchange.Finish(Correct, RegistrationResponse, unknown));
 
@@ -466,8 +466,8 @@ public sealed class OpaqueBindingTests : IDisposable
     public void AnOutOfBandCostAlsoLeavesTheExchangeIntact()
     {
         using LoginExchange exchange = OpaqueProtocol.StartLogin(Correct);
-        KsfParams tooSmall = KsfParams.FromWire(JsonDocument.Parse(
-            """{"ksf":"argon2id","memory_kib":4096,"iterations":2,"parallelism":1}""").RootElement);
+        KsfParams tooSmall = KsfParams.FromWire(JsonElement.Parse(
+            """{"ksf":"argon2id","memory_kib":4096,"iterations":2,"parallelism":1}"""));
 
         Assert.Throws<NetworkError>(() => exchange.Finish(Correct, Ke2, tooSmall));
 

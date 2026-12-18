@@ -56,7 +56,7 @@ public sealed class Contract171KeyAlgorithmTests : ManagementTestBase
             CertType = CertificateType.Device, IssuerCaId = ExampleId, KeyAlgorithm = value,
             Subject = "example", ValidityDays = 365,
         });
-        Assert.Equal(wire, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("key_algorithm").GetString());
+        Assert.Equal(wire, System.Text.Json.JsonElement.Parse(json).GetProperty("key_algorithm").GetString());
     }
 
     /// <summary>Clause (f): a single <c>Certificate</c> with each new value, and an unknown one, decodes.</summary>
@@ -139,7 +139,7 @@ public sealed class Contract171KeyAlgorithmTests : ManagementTestBase
             CertType = CertificateType.Device, IssuerCaId = ExampleId, KeyAlgorithm = KeyAlgorithm.Unknown,
             Subject = "example", ValidityDays = 365,
         });
-        string? sent = System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("key_algorithm").GetString();
+        string? sent = System.Text.Json.JsonElement.Parse(json).GetProperty("key_algorithm").GetString();
         Assert.Equal(string.Empty, sent);
         Assert.DoesNotContain("SomethingNewer", json, StringComparison.Ordinal);
     }

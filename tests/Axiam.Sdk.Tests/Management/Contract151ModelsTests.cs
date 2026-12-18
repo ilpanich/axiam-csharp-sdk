@@ -60,8 +60,8 @@ public sealed class Contract151ModelsTests
         Assert.Equal("10.0.0.5", sans[1].GetProperty("ip").GetString());
         // Neither entry serialized as an empty object -- the defect this test exists to
         // catch produces exactly `{}` for every arm.
-        Assert.NotEqual(0, sans[0].EnumerateObject().Count());
-        Assert.NotEqual(0, sans[1].EnumerateObject().Count());
+        Assert.NotEmpty(sans[0].EnumerateObject());
+        Assert.NotEmpty(sans[1].EnumerateObject());
 
         CreateCertificateRequest? decoded = JsonSerializer.Deserialize<CreateCertificateRequest>(json, ManagementJson.Wire);
         Assert.NotNull(decoded);
@@ -94,7 +94,7 @@ public sealed class Contract151ModelsTests
         TenantId = Guid.NewGuid(),
         CreatedAt = DateTimeOffset.UtcNow,
         UpdatedAt = DateTimeOffset.UtcNow,
-        Metadata = JsonDocument.Parse("{}").RootElement,
+        Metadata = JsonElement.Parse("{}"),
     };
 
     private static Role SampleRole() => new()

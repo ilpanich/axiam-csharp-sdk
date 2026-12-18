@@ -114,30 +114,6 @@ internal static class RetryPolicy
     }
 
     /// <summary>
-    /// Runs <paramref name="operation"/> under the &#167;16 policy.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The callback receives the 1-based attempt number so it can label its &#167;19
-    /// request pair — &#167;19.2 rule 5 requires one pair per attempt so a caller can
-    /// count real wire calls, and passing 1 every time would make a retried call
-    /// indistinguishable from a single slow one.
-    /// </para>
-    /// <para>
-    /// The callback MUST be side-effect-free. This helper — like every retry helper
-    /// — cannot tell the difference, so routing a mutation through it would silently
-    /// duplicate a side effect, or replay a single-use credential (an authorization
-    /// code, a device code at redemption, a rotating refresh token) into a hard
-    /// <c>invalid_grant</c>.
-    /// </para>
-    /// <para>
-    /// Only <see cref="NetworkError"/> is retried. The &#167;2 taxonomy folds
-    /// <c>408</c>/<c>429</c>/<c>5xx</c>/transport into that one type, so this
-    /// implements the whole &#167;16.3 table: auth and authz failures are decisive
-    /// answers from the server, not transport failures.
-    /// </para>
-    /// </remarks>
-    /// <summary>
     /// Emits one <see cref="ConfigClampedEvent"/> per setting this policy clamped
     /// (CONTRACT.md &#167;19.2 rule 6).
     /// </summary>
@@ -195,6 +171,30 @@ internal static class RetryPolicy
         error is not Management.ValidationError
         && error.HttpStatus is null or 408 or 429 or >= 500;
 
+    /// <summary>
+    /// Runs <paramref name="operation"/> under the &#167;16 policy.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The callback receives the 1-based attempt number so it can label its &#167;19
+    /// request pair — &#167;19.2 rule 5 requires one pair per attempt so a caller can
+    /// count real wire calls, and passing 1 every time would make a retried call
+    /// indistinguishable from a single slow one.
+    /// </para>
+    /// <para>
+    /// The callback MUST be side-effect-free. This helper — like every retry helper
+    /// — cannot tell the difference, so routing a mutation through it would silently
+    /// duplicate a side effect, or replay a single-use credential (an authorization
+    /// code, a device code at redemption, a rotating refresh token) into a hard
+    /// <c>invalid_grant</c>.
+    /// </para>
+    /// <para>
+    /// Only <see cref="NetworkError"/> is retried. The &#167;2 taxonomy folds
+    /// <c>408</c>/<c>429</c>/<c>5xx</c>/transport into that one type, so this
+    /// implements the whole &#167;16.3 table: auth and authz failures are decisive
+    /// answers from the server, not transport failures.
+    /// </para>
+    /// </remarks>
     internal static async Task<T> ExecuteAsync<T>(
         string operationName,
         AxiamClientOptions options,

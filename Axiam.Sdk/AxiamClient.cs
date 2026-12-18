@@ -1416,7 +1416,7 @@ public sealed partial class AxiamClient : IDisposable
     private static bool IsBlank(char[] password) =>
         password.Length == 0 || Array.TrueForAll(password, char.IsWhiteSpace);
 
-    private void ApplyTenantAndOrgFields(IDictionary<string, object?> body)
+    private void ApplyTenantAndOrgFields(Dictionary<string, object?> body)
     {
         if (Guid.TryParse(_tenant.TenantId, out Guid tenantGuid))
         {

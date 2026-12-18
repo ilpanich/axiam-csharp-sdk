@@ -16,6 +16,12 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class ManagementManifestTests : ManagementTestBase
 {
+    private static readonly string[] ArrDescription = new[] { "description" };
+    private static readonly string[] ArrResourceType = new[] { "resource_type" };
+    private static readonly string[] ArrDocsArchive = new[] { "docs", "archive" };
+    private static readonly string[] ArrDescriptionIsGlobal = new[] { "description", "is_global" };
+    private static readonly string[] ArrEmail = new[] { "email" };
+
     private static readonly Guid RoleId = Guid.Parse("66666666-6666-4666-8666-666666666666");
     private static readonly Guid ResourceId = Guid.Parse("77777777-7777-4777-8777-777777777777");
     private static readonly Guid ArchiveId = Guid.Parse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
@@ -90,7 +96,7 @@ public sealed class ManagementManifestTests : ManagementTestBase
         });
 
         Assert.Equal(
-            new[] { "docs", "archive" },
+            ArrDocsArchive,
             plan.Actions.Where(a => a.Target == PlanTarget.Resource).Select(a => a.Key));
     }
 
@@ -529,10 +535,10 @@ public sealed class ManagementManifestTests : ManagementTestBase
 
         // §27.4 rule 5 end to end: an update carries the field that drifted and nothing
         // else, so reconciling a description cannot clear an email.
-        Assert.Equal(new[] { "resource_type" }, resource.Last.Keys());
-        Assert.Equal(new[] { "description" }, permission.Last.Keys());
-        Assert.Equal(new[] { "description", "is_global" }, role.Last.Keys());
-        Assert.Equal(new[] { "description" }, group.Last.Keys());
-        Assert.Equal(new[] { "email" }, user.Last.Keys());
+        Assert.Equal(ArrResourceType, resource.Last.Keys());
+        Assert.Equal(ArrDescription, permission.Last.Keys());
+        Assert.Equal(ArrDescriptionIsGlobal, role.Last.Keys());
+        Assert.Equal(ArrDescription, group.Last.Keys());
+        Assert.Equal(ArrEmail, user.Last.Keys());
     }
 }

@@ -48,7 +48,7 @@ public class OidcErrorMappingTests
         Assert.Equal("authorization code is invalid or expired", ex.ErrorDescription);
         Assert.Equal("invalid_grant: authorization code is invalid or expired", ex.Message);
         // It IS an AuthError (backward-compatible sub-type — §12 port addendum item 17).
-        Assert.IsAssignableFrom<AuthError>(ex);
+        Assert.IsType<AuthError>(ex, exactMatch: false);
         // Its ID-token Reason must stay null — that field is reserved for §12.4 failures.
         Assert.Null(ex.Reason);
     }

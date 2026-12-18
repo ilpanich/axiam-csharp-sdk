@@ -940,7 +940,6 @@ public sealed record UmaChallenge(string? Realm, string? AsUri, Sensitive<string
     /// <returns>The header value.</returns>
     public static string Header(string realm, string asUri, Sensitive<string> ticket)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
         return $"UMA realm=\"{realm}\", as_uri=\"{asUri}\", ticket=\"{ticket.Reveal()}\"";
     }
 }

@@ -33,7 +33,7 @@ namespace Axiam.Sdk.Mcp;
 /// decision, unchanged and unreachable from here.
 /// </para>
 /// </remarks>
-public static class AxiamMcp
+public static partial class AxiamMcp
 {
     /// <summary>
     /// RFC 9728 &#167;3.1's well-known prefix &#8212; the segment inserted between a
@@ -72,9 +72,10 @@ public static class AxiamMcp
     /// pass, and &#167;28.3 derives the document's own path from this string, so what is
     /// validated must be what was written.
     /// </remarks>
-    private static readonly Regex AbsoluteUriRegex = new(
+    [GeneratedRegex(
         @"^([A-Za-z][A-Za-z0-9+.\-]*):\/\/([^/?#]*)([^?#]*)(\?[^#]*)?(#[\s\S]*)?$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        RegexOptions.CultureInvariant)]
+    private static partial Regex AbsoluteUriRegex();
 
     /// <summary>The pieces of an absolute URI, sliced out of the caller's string without
     /// normalisation.</summary>
@@ -355,7 +356,7 @@ public static class AxiamMcp
 
     private static ParsedUri? ParseAbsoluteUri(string raw)
     {
-        Match match = AbsoluteUriRegex.Match(raw);
+        Match match = AbsoluteUriRegex().Match(raw);
         if (!match.Success)
         {
             return null;

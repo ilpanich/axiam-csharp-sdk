@@ -15,6 +15,10 @@ using Grpc.Core.Interceptors;
 using Moq;
 using Xunit;
 
+// CheckAccessResponse.DenyReason is [deprecated = true] on the wire (SDK-Q10); these tests exist
+// to pin the sanctioned fallback read and that Reason wins over it, so they set it on purpose.
+#pragma warning disable CS0612
+
 namespace Axiam.Sdk.Tests;
 
 /// <summary>
@@ -42,6 +46,9 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class GrpcAuthzClientTests
 {
+    private static readonly bool[] ArrTrueFalseTrue = new[] { true, false, true };
+    private static readonly string[] ArrMember = new[] { "member" };
+
     [Fact]
     public async Task CheckAccessAsync_Allowed_ReturnsTrue()
     {
@@ -368,11 +375,10 @@ public class GrpcAuthzClientTests
     {
         var invoker = new FakeCallInvoker(handleBatch: req =>
         {
-            bool[] pattern = { true, false, true };
             var response = new BatchCheckAccessResponse();
             for (int i = 0; i < req.Requests.Count; i++)
             {
-                response.Results.Add(new CheckAccessResponse { Allowed = pattern[i % pattern.Length] });
+                response.Results.Add(new CheckAccessResponse { Allowed = ArrTrueFalseTrue[i % ArrTrueFalseTrue.Length] });
             }
             return response;
         });
@@ -390,7 +396,7 @@ public class GrpcAuthzClientTests
 
         IReadOnlyList<bool> results = await client.BatchCheckAsync(checks);
 
-        Assert.Equal(new[] { true, false, true }, results);
+        Assert.Equal(ArrTrueFalseTrue, results);
     }
 
     [Fact]
@@ -432,7 +438,7 @@ public class GrpcAuthzClientTests
         var fixture = new JwksFixture();
         const string tenantId = "66666666-6666-6666-6666-666666666666";
         const string subjectId = "77777777-7777-7777-7777-777777777777";
-        string jwt = fixture.SignJwt(subjectId, tenantId, roles: new[] { "member" }, expiresAt: DateTimeOffset.UtcNow.AddMinutes(15));
+        string jwt = fixture.SignJwt(subjectId, tenantId, roles: ArrMember, expiresAt: DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var jwksHttpClient = new HttpClient(new FakeJwksHandler(fixture.BuildJwksDocument())) { BaseAddress = new Uri("https://axiam.test") };
         var jwksVerifier = new JwksVerifier(jwksHttpClient, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5));

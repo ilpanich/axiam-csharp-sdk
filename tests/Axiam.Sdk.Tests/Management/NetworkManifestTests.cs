@@ -28,6 +28,18 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class NetworkManifestTests
 {
+    private static readonly string[] ArrLabInLabOut = new[] { "lab-in", "lab-out" };
+    private static readonly string[] ArrZAM = new[] { "z", "a", "m" };
+    private static readonly string[] ArrSessionTimeoutMaxSecsVersion = new[] { "session_timeout_max_secs", "version" };
+    private static readonly string[] ArrEnabledFilterIdsRank = new[] { "enabled", "filter_ids", "rank", "version", "vlan_id" };
+    private static readonly string[] ArrDictionaryServiceTypeSessionTime = new[] { "dictionary", "service_type", "session_timeout_secs", "termination_action" };
+    private static readonly string[] ArrLabOutLabIn = new[] { "lab-out", "lab-in" };
+    private static readonly string[] ArrXYX = new[] { "x", "y", "x" };
+    private static readonly string[] ArrProfileSegmentVersionVersion = new[] { "profile", "segment_version", "version" };
+    private static readonly string[] ArrLabIn = new[] { "lab-in" };
+    private static readonly string[] ArrPostApiV1NetworkSegmentsPostApiV = new[] { "POST /api/v1/network/segments", "POST /api/v1/network/profiles" };
+    private static readonly string[] ArrNetworkPolicyBSegASeg = new[] { "network.policy", "b-seg", "a-seg", "b-seg", "a-seg" };
+
     private static readonly Uri Base = new("https://axiam.test");
     private const string TenantSlug = "acme";
     private static readonly Guid TenantId = Guid.Parse("55555555-5555-4555-8555-555555555555");
@@ -56,14 +68,14 @@ public sealed class NetworkManifestTests
     {
         internal JsonObject Json() => JsonNode.Parse(Body)!.AsObject();
 
-        internal IReadOnlyList<string> Keys() => Json().Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
+        internal List<string> Keys() => Json().Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToList();
     }
 
     private static ManifestApi Manifest(AxiamClient client) => client.Management.Manifest;
 
     private static ManagementManifest.NetworkSegmentSpec Lab(
         string key = "lab", int vlan = 20, params string[] filters) =>
-        new(key, "hq", NetworkSegmentKind.Access, "lab", vlan, 1, filters.Length == 0 ? new[] { "lab-in", "lab-out" } : filters);
+        new(key, "hq", NetworkSegmentKind.Access, "lab", vlan, 1, filters.Length == 0 ? ArrLabInLabOut : filters);
 
     private static ManagementManifest Full(int cap = 3600, int timeout = 1800) => new()
     {
@@ -115,7 +127,7 @@ public sealed class NetworkManifestTests
         ManagementPlan plan = await Manifest(client).PlanAsync(manifest);
 
         Assert.Equal(
-            new[] { "network.policy", "b-seg", "a-seg", "b-seg", "a-seg" },
+            ArrNetworkPolicyBSegASeg,
             plan.Actions.Select(a => a.Key).ToArray());   // profiles follow their segments' order
         Assert.Equal(
             new[] { PlanTarget.NetworkPolicy, PlanTarget.NetworkSegment, PlanTarget.NetworkSegment, PlanTarget.NetworkProfile, PlanTarget.NetworkProfile },
@@ -142,7 +154,7 @@ public sealed class NetworkManifestTests
 
         Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
         Recorded[] writes = fake.Requests.Where(r => r.Method != "GET").ToArray();
-        Assert.Equal(new[] { "POST /api/v1/network/segments", "POST /api/v1/network/profiles" }, writes.Select(w => $"{w.Method} {w.Path}").ToArray());
+        Assert.Equal(ArrPostApiV1NetworkSegmentsPostApiV, writes.Select(w => $"{w.Method} {w.Path}").ToArray());
         JsonObject segment = fake.Segments.Single();
         JsonObject profile = writes[1].Json();
         Assert.Equal(segment["id"]!.GetValue<string>(), profile["segment_id"]!.GetValue<string>());
@@ -156,7 +168,7 @@ public sealed class NetworkManifestTests
     public async Task ASegmentUpdateSendsTheFullReplacementBodyCarriedFromTheRead()
     {
         var fake = new NetworkFake();
-        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 3, filters: new[] { "lab-in", "lab-out" }, enabled: false);
+        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 3, filters: ArrLabInLabOut, enabled: false);
         long read = fake.Segments.Single()["version"]!.GetValue<long>();
         using AxiamClient client = BuildClient(fake);
         // States only the VLAN: rank, filter_ids and enabled are silent and are carried.
@@ -171,12 +183,12 @@ public sealed class NetworkManifestTests
 
         Recorded put = fake.Requests.Single(r => r.Method == "PUT");
         Assert.Equal($"/api/v1/network/segments/{id}", put.Path);
-        Assert.Equal(new[] { "enabled", "filter_ids", "rank", "version", "vlan_id" }, put.Keys());   // no kind, site_key, name
+        Assert.Equal(ArrEnabledFilterIdsRank, put.Keys());   // no kind, site_key, name
         Assert.Equal(read, put.Json()["version"]!.GetValue<long>());
         Assert.Equal(30, put.Json()["vlan_id"]!.GetValue<int>());
         Assert.Equal(3, put.Json()["rank"]!.GetValue<int>());
         Assert.False(put.Json()["enabled"]!.GetValue<bool>());
-        Assert.Equal(new[] { "lab-in", "lab-out" }, put.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
+        Assert.Equal(ArrLabInLabOut, put.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
     }
 
     /// <summary>A stated null on an optional member leaves its key out of the body (and clears it); an unstated one is carried.</summary>
@@ -184,7 +196,7 @@ public sealed class NetworkManifestTests
     public async Task AStatedNullOnAnOptionalProfileMemberLeavesTheKeyOutAndAnUnstatedOneIsCarried()
     {
         var fake = new NetworkFake();
-        Guid id = fake.SeedSegment("hq", "access", "lab", filters: new[] { "lab-in" });
+        Guid id = fake.SeedSegment("hq", "access", "lab", filters: ArrLabIn);
         fake.SeedProfile(id, timeout: 1800, idle: 600, filter: "lab-in", service: "framed_user");
         using AxiamClient client = BuildClient(fake);
         var manifest = new ManagementManifest
@@ -202,9 +214,9 @@ public sealed class NetworkManifestTests
         await Manifest(client).ApplyAsync(manifest);
 
         Recorded put = fake.Requests.Single(r => r.Method == "PUT" && r.Path.Contains("/profiles/", StringComparison.Ordinal));
-        Assert.Equal(new[] { "profile", "segment_version", "version" }, put.Keys());
+        Assert.Equal(ArrProfileSegmentVersionVersion, put.Keys());
         JsonObject profile = put.Json()["profile"]!.AsObject();
-        Assert.Equal(new[] { "dictionary", "service_type", "session_timeout_secs", "termination_action" },
+        Assert.Equal(ArrDictionaryServiceTypeSessionTime,
             profile.Select(p => p.Key).OrderBy(k => k, StringComparer.Ordinal).ToArray());   // idle_timeout_secs and filter_id absent
         Assert.Equal("framed_user", profile["service_type"]!.GetValue<string>());
         Assert.DoesNotContain("null", put.Body, StringComparison.Ordinal);
@@ -216,7 +228,7 @@ public sealed class NetworkManifestTests
     public async Task AProfileFollowingAChangedSegmentSendsTheReplaceResponsesVersion()
     {
         var fake = new NetworkFake();
-        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, filters: new[] { "lab-in", "lab-out" });
+        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, filters: ArrLabInLabOut);
         fake.SeedProfile(id, timeout: 600, filter: "lab-in");
         long readSegmentVersion = fake.Segments.Single()["version"]!.GetValue<long>();
         using AxiamClient client = BuildClient(fake);
@@ -257,7 +269,7 @@ public sealed class NetworkManifestTests
         Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
         Recorded[] writes = fake.Requests.Where(r => r.Method != "GET").ToArray();
         Assert.Equal("PUT /api/v1/network/policy", $"{writes[0].Method} {writes[0].Path}");
-        Assert.Equal(new[] { "session_timeout_max_secs", "version" }, writes[0].Keys());
+        Assert.Equal(ArrSessionTimeoutMaxSecsVersion, writes[0].Keys());
         Assert.Equal(5, writes[0].Json()["version"]!.GetValue<long>());
         Assert.Equal(7200, fake.Cap);
         Assert.True((await Manifest(client).PlanAsync(manifest)).IsConverged);
@@ -339,7 +351,7 @@ public sealed class NetworkManifestTests
                 NetworkSegments = new[] { Lab() },
                 NetworkProfiles = new[] { new ManagementManifest.NetworkProfileSpec("lab", 600), new ManagementManifest.NetworkProfileSpec("lab", 900) },
             },
-            ["repeated-filter"] = new() { NetworkSegments = new[] { Lab(filters: new[] { "x", "y", "x" }) } },
+            ["repeated-filter"] = new() { NetworkSegments = new[] { Lab(filters: ArrXYX) } },
             ["unknown-kind"] = new()
             {
                 NetworkSegments = new[] { new ManagementManifest.NetworkSegmentSpec("u", "hq", NetworkSegmentKind.Unknown, "u", 5) },
@@ -367,7 +379,7 @@ public sealed class NetworkManifestTests
     public async Task TheKindIsTheWireSpellingAndThereIsNoZones()
     {
         var fake = new NetworkFake();
-        fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: new[] { "lab-in", "lab-out" });
+        fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: ArrLabInLabOut);
         using AxiamClient client = BuildClient(fake);
 
         ManagementPlan same = await Manifest(client).PlanAsync(new ManagementManifest { NetworkSegments = new[] { Lab() } });
@@ -386,26 +398,26 @@ public sealed class NetworkManifestTests
     public async Task FilterIdsAreComparedAsASetAndWrittenInTheStatedOrder()
     {
         var fake = new NetworkFake();
-        fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: new[] { "lab-in", "lab-out" });
+        fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: ArrLabInLabOut);
         using AxiamClient client = BuildClient(fake);
 
-        var reordered = new ManagementManifest { NetworkSegments = new[] { Lab(filters: new[] { "lab-out", "lab-in" }) } };
+        var reordered = new ManagementManifest { NetworkSegments = new[] { Lab(filters: ArrLabOutLabIn) } };
         ManagementPlan plan = await Manifest(client).PlanAsync(reordered);
         Assert.Equal(PlanChange.NoChange, plan.Actions.Single().Change);
         await Manifest(client).ApplyAsync(reordered);
         Assert.DoesNotContain(fake.Requests, r => r.Method != "GET");
 
         // Another member differs: the Update sends filter_ids in the order stated (not the read's).
-        var changed = new ManagementManifest { NetworkSegments = new[] { Lab(vlan: 21, filters: new[] { "lab-out", "lab-in" }) } };
+        var changed = new ManagementManifest { NetworkSegments = new[] { Lab(vlan: 21, filters: ArrLabOutLabIn) } };
         await Manifest(client).ApplyAsync(changed);
         Recorded put = fake.Requests.Single(r => r.Method == "PUT");
-        Assert.Equal(new[] { "lab-out", "lab-in" }, put.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
+        Assert.Equal(ArrLabOutLabIn, put.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
 
         // And a Create does the same.
-        var created = new ManagementManifest.NetworkSegmentSpec("n", "hq", NetworkSegmentKind.Access, "fresh", 77, 5, new[] { "z", "a", "m" });
+        var created = new ManagementManifest.NetworkSegmentSpec("n", "hq", NetworkSegmentKind.Access, "fresh", 77, 5, ArrZAM);
         await Manifest(client).ApplyAsync(new ManagementManifest { NetworkSegments = new[] { created } });
         Recorded post = fake.Requests.Single(r => r.Method == "POST");
-        Assert.Equal(new[] { "z", "a", "m" }, post.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
+        Assert.Equal(ArrZAM, post.Json()["filter_ids"]!.AsArray().Select(n => n!.GetValue<string>()).ToArray());
     }
 
     /// <summary>&#167;27.6.2 item 4 (C162-06): an <c>Update</c> that would carry an unknown open-enum value of the read is refused at <c>plan</c>, with no write; stating the member resolves it; a <c>NoChange</c> is not refused.</summary>
@@ -415,7 +427,7 @@ public sealed class NetworkManifestTests
     public async Task APlanRefusesAnUpdateThatWouldCarryAnUnknownOpenEnumValueTheManifestDoesNotState(string member)
     {
         var fake = new NetworkFake();
-        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: new[] { "lab-in", "lab-out" });
+        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: ArrLabInLabOut);
         if (member == "termination_action")
         {
             fake.SeedProfile(id, timeout: 600, filter: "lab-in", termination: "future");
@@ -514,7 +526,7 @@ public sealed class NetworkManifestTests
     public async Task AnUnknownOpenEnumValueIsNotRefusedWhenNothingDiffers(string member)
     {
         var fake = new NetworkFake();
-        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: new[] { "lab-in", "lab-out" });
+        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: ArrLabInLabOut);
         if (member == "termination_action")
         {
             fake.SeedProfile(id, timeout: 600, filter: "lab-in", termination: "future");
@@ -542,7 +554,7 @@ public sealed class NetworkManifestTests
     public async Task AClampedProfileIsJudgedOnTheReadAndAValueAboveTheCapIsTheActionsFailure()
     {
         var fake = new NetworkFake { Cap = 900 };
-        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: new[] { "lab-in", "lab-out" });
+        Guid id = fake.SeedSegment("hq", "access", "lab", vlan: 20, rank: 1, filters: ArrLabInLabOut);
         fake.SeedProfile(id, timeout: 3600, filter: "lab-in");   // stored above the lowered cap: it reads as 900, clamped
         fake.SeedSegment("hq", "access", "later", vlan: 21, rank: 2);
         using AxiamClient client = BuildClient(fake);
@@ -726,7 +738,7 @@ public sealed class NetworkManifestTests
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         }
 
-        private JsonNode PolicyNode() => new JsonObject
+        private JsonObject PolicyNode() => new JsonObject
         {
             ["tenant_id"] = TenantId.ToString(),
             ["session_timeout_max_secs"] = Cap,

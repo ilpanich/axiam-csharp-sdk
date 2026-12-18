@@ -40,6 +40,8 @@ namespace Axiam.Sdk.AspNetCore.Tests;
 [Trait("Category", "Integration")]
 public sealed class UmaChallengeTests
 {
+    private static readonly string[] ArrReader = new[] { "reader" };
+
     private const string TenantId = "acme-tenant";
     private const string Pat = "pat-token-value";
     private const string Ticket = "ticket-value";
@@ -50,9 +52,9 @@ public sealed class UmaChallengeTests
     {
         var fixture = new JwksFixture();
         var server = new UmaServerHandler(fixture.BuildJwksDocument()) { AllowAccess = false };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(1, server.PermCalls);
@@ -72,9 +74,9 @@ public sealed class UmaChallengeTests
     {
         var fixture = new JwksFixture();
         var server = new UmaServerHandler(fixture.BuildJwksDocument()) { AllowAccess = false };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        await GetDocumentAsync(host, fixture);
 
         // §20.2: the UMA scope is the AXIAM *action*. Asking for anything else would
         // mint a ticket for authority other than the one just refused — and would step
@@ -90,9 +92,9 @@ public sealed class UmaChallengeTests
     {
         var fixture = new JwksFixture();
         var server = new UmaServerHandler(fixture.BuildJwksDocument()) { AllowAccess = true };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         // Minting on the happy path would put a Protection API call — and a live
@@ -110,9 +112,9 @@ public sealed class UmaChallengeTests
             AllowAccess = false,
             PermStatusCode = HttpStatusCode.InternalServerError,
         };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         // Failure is not escalation: the caller was going to be refused, and a
         // Protection API outage must not turn that into a 503 — nor, far worse, into
@@ -127,9 +129,9 @@ public sealed class UmaChallengeTests
     {
         var fixture = new JwksFixture();
         var server = new UmaServerHandler(fixture.BuildJwksDocument()) { AllowAccess = false };
-        using IHost host = await CreateHostAsync(server, _ => { }).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, _ => { });
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         // Opt-in means opt-in: an application that never asked for UMA semantics gets
         // no Protection API traffic from its guards.
@@ -160,9 +162,9 @@ public sealed class UmaChallengeTests
         {
             CheckStatusCode = HttpStatusCode.Forbidden,
         };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(1, server.PermCalls);
@@ -180,9 +182,9 @@ public sealed class UmaChallengeTests
             AllowAccess = false,
             PermStatusCode = HttpStatusCode.Unauthorized,
         };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
@@ -199,9 +201,9 @@ public sealed class UmaChallengeTests
             AllowAccess = false,
             PermStatusCode = HttpStatusCode.Forbidden,
         };
-        using IHost host = await CreateHostAsync(server, WithChallenger).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(server, WithChallenger);
 
-        HttpResponseMessage response = await GetDocumentAsync(host, fixture).ConfigureAwait(false);
+        HttpResponseMessage response = await GetDocumentAsync(host, fixture);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
@@ -219,7 +221,7 @@ public sealed class UmaChallengeTests
     {
         HttpClient client = host.GetTestClient();
         string token = fixture.SignJwt(
-            Guid.NewGuid().ToString(), TenantId, new[] { "reader" }, DateTimeOffset.UtcNow.AddMinutes(15));
+            Guid.NewGuid().ToString(), TenantId, ArrReader, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await client.GetAsync($"/documents/{DocumentId}").ConfigureAwait(false);
     }

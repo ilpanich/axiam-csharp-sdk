@@ -59,14 +59,11 @@ public static class AxiamHttpClientFactory
         X509Certificate2? customCa = null;
         if (customCaPem is not null && customCaPem.Length > 0)
         {
-            // `new X509Certificate2(byte[])` is marked obsolete (SYSLIB0057) from the
-            // .NET 9 reference assemblies on, so the net10.0 build warns here. It is
-            // kept deliberately: it was chosen while net8.0 was the floor (D-01), and
-            // moving to `X509CertificateLoader.LoadCertificate` is left to a separate,
-            // behaviour-reviewed change rather than folded into the floor raise.
+            // `new X509Certificate2(byte[])` is obsolete (SYSLIB0057); the net10.0 floor
+            // has `X509CertificateLoader`, which takes the same single PEM/DER certificate.
             try
             {
-                customCa = new X509Certificate2(customCaPem);
+                customCa = X509CertificateLoader.LoadCertificate(customCaPem);
             }
             catch (CryptographicException ex)
             {

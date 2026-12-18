@@ -19,6 +19,13 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class NativeLoginTests
 {
+    private static readonly string[] ArrOpenidProfile = new[] { "openid", "profile" };
+    private static readonly string[] ArrOpenidAddress = new[] { "openid", "address" };
+    private static readonly string[] ArrClientIdGrantTypeIdToken = new[] { "client_id", "grant_type", "id_token", "nonce", "provider", "resource", "scope" };
+    private static readonly string[] ArrClientIdGrantTypeIdToken2 = new[] { "client_id", "grant_type", "id_token", "nonce", "provider" };
+    private static readonly string[] ArrOpenidWide = new[] { "openid", "wide" };
+    private static readonly string[] ArrOpenid = new[] { "openid" };
+
     private const string TokenPath = "/oauth2/token";
     private const string Grant = "urn:axiam:params:oauth:grant-type:provider-id-token";
     private const string FixtureNonce = "n-0S6_WzA2Mj";
@@ -85,7 +92,7 @@ public class NativeLoginTests
 
         await client.LoginWithProviderIdTokenAsync(
             "corp-okta", S("the.id.token"), S("raw-nonce"),
-            scopes: new[] { "openid", "profile" }, resource: "https://api.example/", configuration: Config);
+            scopes: ArrOpenidProfile, resource: "https://api.example/", configuration: Config);
 
         HttpRequestMessage request = TheTokenRequest(handler);
         Assert.Equal(HttpMethod.Post, request.Method);
@@ -97,7 +104,7 @@ public class NativeLoginTests
 
         Dictionary<string, string> form = OidcTestKit.ReadForm(request);
         Assert.Equal(
-            new[] { "client_id", "grant_type", "id_token", "nonce", "provider", "resource", "scope" },
+            ArrClientIdGrantTypeIdToken,
             form.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.Equal(Grant, form["grant_type"]);
         Assert.Equal(OidcTestKit.ClientId, form["client_id"]);
@@ -120,7 +127,7 @@ public class NativeLoginTests
         string body = OidcTestKit.ReadRawBody(TheTokenRequest(handler));
         Dictionary<string, string> form = OidcTestKit.ReadForm(TheTokenRequest(handler));
         Assert.Equal(
-            new[] { "client_id", "grant_type", "id_token", "nonce", "provider" },
+            ArrClientIdGrantTypeIdToken2,
             form.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain("openid", body);
         Assert.DoesNotContain("scope", body);
@@ -294,7 +301,7 @@ public class NativeLoginTests
         using AxiamClient client = PublicClient(handler);
 
         OAuthProtocolError ex = await Assert.ThrowsAsync<OAuthProtocolError>(() =>
-            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S("n"), scopes: new[] { "openid", "address" }, configuration: Config));
+            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S("n"), scopes: ArrOpenidAddress, configuration: Config));
 
         Assert.Equal("consent_required", ex.Error);
         Assert.Single(handler.Requests); // nothing falls back to another grant
@@ -324,7 +331,7 @@ public class NativeLoginTests
         using AxiamClient client = PublicClient(handler);
 
         OAuthProtocolError ex = await Assert.ThrowsAsync<OAuthProtocolError>(() =>
-            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S("n"), scopes: new[] { "openid", "wide" }, configuration: Config));
+            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S("n"), scopes: ArrOpenidWide, configuration: Config));
 
         Assert.Equal(error, ex.Error);
         // One request each: invalid_scope is not narrowed and re-sent; the 401 does not enter §9.
@@ -438,7 +445,7 @@ public class NativeLoginTests
         string? accessBefore = ReadAccessCookie(client);
 
         OidcTokenSet result = await client.LoginWithProviderIdTokenAsync(
-            "corp-okta", S("t"), S(FixtureNonce), scopes: new[] { "openid", "profile" });
+            "corp-okta", S("t"), S(FixtureNonce), scopes: ArrOpenidProfile);
 
         Assert.Equal("native-access", result.AccessToken.Reveal());
         Assert.Equal("DPoP", result.TokenType); // read, not assumed
@@ -467,7 +474,7 @@ public class NativeLoginTests
         using AxiamClient client = PublicClient(handler);
 
         AuthError ex = await Assert.ThrowsAsync<AuthError>(() =>
-            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S(FixtureNonce), scopes: new[] { "openid" }));
+            client.LoginWithProviderIdTokenAsync("corp-okta", S("t"), S(FixtureNonce), scopes: ArrOpenid));
         Assert.Equal(IdTokenFailureReasons.NonceMismatch, ex.Reason);
     }
 

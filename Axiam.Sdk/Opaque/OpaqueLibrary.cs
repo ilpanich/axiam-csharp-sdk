@@ -159,7 +159,7 @@ internal static class OpaqueLibrary
     /// <see cref="EntryPointNotFoundException"/> and must be treated as absent rather than
     /// called into.
     /// </remarks>
-    private static IOpaqueNative? Probe()
+    private static NativeOpaqueBinding? Probe()
     {
         try
         {

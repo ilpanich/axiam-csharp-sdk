@@ -325,7 +325,6 @@ public sealed partial class AxiamClient
         object? body,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(pat);
         var request = new HttpRequestMessage(method, path);
         request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {pat.Reveal()}");
         if (body is not null)

@@ -14,6 +14,8 @@ namespace Axiam.Sdk.Tests.Management;
 /// </summary>
 public sealed class DirectoryTests : ManagementTestBase
 {
+    private static readonly string[] ArrBindSecretUrl = new[] { "bind_secret", "url" };
+
     private static string Directory => $"/api/v1/tenants/{TenantId}/directory";
 
     private static string ConfigBody(string? extraMember = null) =>
@@ -98,7 +100,7 @@ public sealed class DirectoryTests : ManagementTestBase
             Url = "ldaps://dc2.corp.example",
             BindSecret = Sensitive<string>.Wrap(secret),
         });
-        Assert.Equal(new[] { "bind_secret", "url" }, route.Last.Keys());
+        Assert.Equal(ArrBindSecretUrl, route.Last.Keys());
         Assert.Equal(secret, route.Last.Json().GetProperty("bind_secret").GetString());
 
         await Client.Directory.UpdateAsync(new UpdateDirectoryConfig { GroupFilter = JsonNullable<string>.Null });
@@ -219,7 +221,7 @@ public sealed class DirectoryTests : ManagementTestBase
     [Fact]
     public void AReadConvertsIntoTheReplacementBodyWithoutASecret()
     {
-        DirectoryConfig config = ManagementSupport.Decode<DirectoryConfig>("test", JsonDocument.Parse(ConfigBody()).RootElement);
+        DirectoryConfig config = ManagementSupport.Decode<DirectoryConfig>("test", JsonElement.Parse(ConfigBody()));
         SetDirectoryConfig body = config.ToInput();
         Assert.Null(body.BindSecret);
         Assert.Equal(config.Url, body.Url);

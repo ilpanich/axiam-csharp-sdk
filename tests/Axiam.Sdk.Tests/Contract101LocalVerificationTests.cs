@@ -26,6 +26,9 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class Contract101LocalVerificationTests
 {
+    private static readonly string[] ArrSomeOtherApiAxiamUser = new[] { "some-other-api", "axiam:user" };
+    private static readonly string[] ArrAxiamService = new[] { "axiam:service" };
+
     private const string Tenant = "acme";
 
     private sealed class JwksHandler : HttpMessageHandler
@@ -348,7 +351,7 @@ public class Contract101LocalVerificationTests
             sub = "u",
             tenant_id = Tenant,
             exp = Unix(TimeSpan.FromMinutes(15)),
-            aud = new[] { "some-other-api", "axiam:user" },
+            aud = ArrSomeOtherApiAxiamUser,
         });
 
         Assert.NotNull(await verifier.VerifyAsync(token, Tenant));
@@ -363,7 +366,7 @@ public class Contract101LocalVerificationTests
             sub = "u",
             tenant_id = Tenant,
             exp = Unix(TimeSpan.FromMinutes(15)),
-            aud = new[] { "axiam:service" },
+            aud = ArrAxiamService,
         });
 
         Assert.Null(await verifier.VerifyAsync(token, Tenant));

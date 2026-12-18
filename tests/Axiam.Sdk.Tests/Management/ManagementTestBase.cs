@@ -135,11 +135,11 @@ public abstract class ManagementTestBase : IDisposable
     {
         /// <summary>The request body's key set, sorted.</summary>
         public IReadOnlyList<string> Keys() =>
-            JsonDocument.Parse(Body).RootElement.EnumerateObject()
+            JsonElement.Parse(Body).EnumerateObject()
                 .Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList();
 
         /// <summary>The request body as a JSON element.</summary>
-        public JsonElement Json() => JsonDocument.Parse(Body).RootElement.Clone();
+        public JsonElement Json() => JsonElement.Parse(Body);
     }
 
     /// <summary>
@@ -270,11 +270,11 @@ public abstract class ManagementTestBase : IDisposable
     /// <typeparam name="T">The model type.</typeparam>
     protected static void AssertDecodedEveryField<T>(T value, string sent)
     {
-        var expected = JsonDocument.Parse(sent).RootElement.EnumerateObject()
+        var expected = JsonElement.Parse(sent).EnumerateObject()
             .Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
         string reEncoded = JsonSerializer.Serialize(
             value, ManagementJsonForTests());
-        var actual = JsonDocument.Parse(reEncoded).RootElement.EnumerateObject()
+        var actual = JsonElement.Parse(reEncoded).EnumerateObject()
             .Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
         expected.ExceptWith(actual);
         Assert.True(

@@ -17,8 +17,8 @@ public static class AxiamWebhooks
 {
     /// <summary>
     /// The default freshness window (CONTRACT.md &#167;13.2): a signature whose <c>t=</c> is
-    /// more than this far in the past OR the future (relative to <paramref
-    /// name="timeProvider"/>'s clock — see <see cref="Verify"/>) is rejected.
+    /// more than this far in the past OR the future (relative to the
+    /// <c>timeProvider</c> clock — see <see cref="Verify"/>) is rejected.
     /// </summary>
     public static readonly TimeSpan DefaultTolerance = TimeSpan.FromSeconds(300);
 

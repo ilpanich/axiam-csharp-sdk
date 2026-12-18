@@ -18,6 +18,14 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class Contract162ModelsTests : ManagementTestBase
 {
+    private static readonly string[] ArrKindNameSiteKey = new[] { "kind", "name", "site_key", "vlan_id" };
+    private static readonly string[] ArrSessionTimeoutSecs = new[] { "session_timeout_secs" };
+    private static readonly string[] ArrQ = new[] { "q" };
+    private static readonly string[] ArrSessionTimeoutMaxSecsVersion = new[] { "session_timeout_max_secs", "version" };
+    private static readonly string[] ArrProfileSegmentIdSegmentVersion = new[] { "profile", "segment_id", "segment_version" };
+    private static readonly string[] ArrEnabledFilterIdsKind = new[] { "enabled", "filter_ids", "kind", "name", "site_key", "vlan_id" };
+    private static readonly string[] ArrEnabledFilterIdsVersion = new[] { "enabled", "filter_ids", "version", "vlan_id" };
+
     private static readonly Guid SegmentId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
 
     private static string Segments => "/api/v1/network/segments";
@@ -216,7 +224,7 @@ public sealed class Contract162ModelsTests : ManagementTestBase
             ConflictError error = await Assert.ThrowsAsync<ConflictError>(call);
             Assert.Equal(1, route.Calls);
             Assert.Equal("stale_version", error.ReasonCode);
-            Assert.IsAssignableFrom<AuthzError>(error);   // §27.9: catchable as AuthzError
+            Assert.IsType<AuthzError>(error, exactMatch: false);   // §27.9: catchable as AuthzError
         }
 
         // `already_exists` is the other slug, and maps the same way.
@@ -247,32 +255,32 @@ public sealed class Contract162ModelsTests : ManagementTestBase
         Route replacePolicy = Mount("PUT", Policy, 200, PolicyBody().ToJsonString());
 
         await Client.Network.CreateSegmentAsync(NewSegment());
-        Assert.Equal(new[] { "kind", "name", "site_key", "vlan_id" }, createSegment.Last.Keys());
+        Assert.Equal(ArrKindNameSiteKey, createSegment.Last.Keys());
         Assert.Equal("access", createSegment.Last.Json().GetProperty("kind").GetString());   // the wire spelling
 
         await Client.Network.CreateSegmentAsync(NewSegment() with
         {
-            Kind = NetworkSegmentKind.Quarantine, Rank = null, FilterIds = new[] { "q" }, Enabled = false,
+            Kind = NetworkSegmentKind.Quarantine, Rank = null, FilterIds = ArrQ, Enabled = false,
         });
-        Assert.Equal(new[] { "enabled", "filter_ids", "kind", "name", "site_key", "vlan_id" }, createSegment.Last.Keys());
+        Assert.Equal(ArrEnabledFilterIdsKind, createSegment.Last.Keys());
         Assert.Equal("quarantine", createSegment.Last.Json().GetProperty("kind").GetString());
 
         await Client.Network.ReplaceSegmentAsync(SegmentId, new ReplaceNetworkSegmentRequest
         {
             Version = 1, VlanId = 20, FilterIds = Array.Empty<string>(), Enabled = true,
         });
-        Assert.Equal(new[] { "enabled", "filter_ids", "version", "vlan_id" }, replaceSegment.Last.Keys());   // no kind, site_key, name; rank unset: absent
+        Assert.Equal(ArrEnabledFilterIdsVersion, replaceSegment.Last.Keys());   // no kind, site_key, name; rank unset: absent
 
         await Client.Network.CreateProfileAsync(new CreateNetworkReplyProfileRequest
         {
             SegmentId = SegmentId, SegmentVersion = 4, Profile = new NetworkReplyProfileInput { SessionTimeoutSecs = 600 },
         });
-        Assert.Equal(new[] { "profile", "segment_id", "segment_version" }, createProfile.Last.Keys());
+        Assert.Equal(ArrProfileSegmentIdSegmentVersion, createProfile.Last.Keys());
         JsonElement profile = createProfile.Last.Json().GetProperty("profile");
-        Assert.Equal(new[] { "session_timeout_secs" }, profile.EnumerateObject().Select(p => p.Name).ToArray());   // no idle, filter_id, service_type, vlan
+        Assert.Equal(ArrSessionTimeoutSecs, profile.EnumerateObject().Select(p => p.Name).ToArray());   // no idle, filter_id, service_type, vlan
 
         await Client.Network.ReplacePolicyAsync(new ReplaceNetworkPolicyRequest { SessionTimeoutMaxSecs = 600, Version = 0 });
-        Assert.Equal(new[] { "session_timeout_max_secs", "version" }, replacePolicy.Last.Keys());
+        Assert.Equal(ArrSessionTimeoutMaxSecsVersion, replacePolicy.Last.Keys());
 
         // A NetworkReplyProfileInput has no VLAN member, and the replace types are not constructible without their required members.
         Assert.DoesNotContain(typeof(NetworkReplyProfileInput).GetProperties(), p => p.Name.Contains("Vlan", StringComparison.OrdinalIgnoreCase));

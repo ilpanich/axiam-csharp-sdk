@@ -12,8 +12,7 @@ public class TokenBindingTests
     private const string OtherJkt = "sBjflhaR2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
     private static JsonElement Claims(string? json) =>
-        JsonDocument.Parse(json is null ? """{"sub":"u"}""" : $$"""{"sub":"u","cnf":{{json}}}""")
-            .RootElement.Clone();
+        JsonElement.Parse(json is null ? """{"sub":"u"}""" : $$"""{"sub":"u","cnf":{{json}}}""");
 
     /// <summary>
     /// THE POSITIVE REGRESSION TEST, and the one this change is most likely to break: an

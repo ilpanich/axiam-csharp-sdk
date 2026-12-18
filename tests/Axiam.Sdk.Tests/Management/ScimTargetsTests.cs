@@ -15,6 +15,9 @@ namespace Axiam.Sdk.Tests.Management;
 /// </summary>
 public sealed class ScimTargetsTests : ManagementTestBase
 {
+    private static readonly string[] ArrClientIdScopeTokenUrl = new[] { "client_id", "scope", "token_url", "type" };
+    private static readonly string[] ArrGroupIdsType = new[] { "group_ids", "type" };
+
     private const string Targets = "/api/v1/scim-targets";
 
     private static JsonObject TargetBody(Action<JsonObject>? edit = null)
@@ -109,11 +112,11 @@ public sealed class ScimTargetsTests : ManagementTestBase
         sent = put.Last.Json();
         Assert.Equal(credential, sent.GetProperty("credential").GetString());
         Assert.Equal(
-            new[] { "client_id", "scope", "token_url", "type" },
+            ArrClientIdScopeTokenUrl,
             sent.GetProperty("auth").EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal("oauth2_client_credentials", sent.GetProperty("auth").GetProperty("type").GetString());
         Assert.Equal(
-            new[] { "group_ids", "type" },
+            ArrGroupIdsType,
             sent.GetProperty("scope").EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(group, sent.GetProperty("scope").GetProperty("group_ids")[0].GetGuid());
 
@@ -299,13 +302,13 @@ public sealed class ScimTargetsTests : ManagementTestBase
     public void AReadConvertsIntoTheReplacementBodyWithoutACredential()
     {
         ScimTargetResponse target = ManagementSupport.Decode<ScimTargetResponse>(
-            "test", JsonDocument.Parse(TargetBody().ToJsonString()).RootElement);
+            "test", JsonElement.Parse(TargetBody().ToJsonString()));
         ScimTargetInput body = target.ToInput();
         Assert.Null(body.Credential);
         Assert.Equal(target.BaseUrl, body.BaseUrl);
         Assert.Equal(UserNameSource.Email, body.UserNameFrom);
         Assert.True(body.PushGroups);
-        JsonElement encoded = JsonDocument.Parse(ManagementSupport.EncodeBody("test", body)).RootElement;
+        JsonElement encoded = JsonElement.Parse(ManagementSupport.EncodeBody("test", body));
         Assert.False(encoded.TryGetProperty("credential", out _));
         Assert.Equal("groups", encoded.GetProperty("scope").GetProperty("type").GetString());
     }

@@ -24,6 +24,10 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class ManagementSemanticsTests : ManagementTestBase
 {
+    private static readonly string[] ArrAdAd = new[] { "ad", "ad" };
+    private static readonly string[] ArrEmail = new[] { "email" };
+    private static readonly string[] ArrEnabled = new[] { "enabled" };
+
     /// <summary>&#167;27.4 rule 1: a management call with no session fails locally.</summary>
     [Fact]
     public async Task NoSessionMakesNoWireCall()
@@ -145,7 +149,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
             await Client.Management.Users.ListAllAsync(PageRequest.Matching(1, "ad"));
 
         Assert.Equal(2, all.Count);
-        Assert.Equal(new[] { "ad", "ad" }, route.Requests.Select(r => r.Query["search"]));
+        Assert.Equal(ArrAdAd, route.Requests.Select(r => r.Query["search"]));
     }
 
     /// <summary>
@@ -302,7 +306,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
         await Client.Management.Users.UpdateAsync(
             ExampleId, new UpdateUserRequest { Email = "new@example.test" });
 
-        Assert.Equal(new[] { "email" }, route.Last.Keys());
+        Assert.Equal(ArrEmail, route.Last.Keys());
     }
 
     /// <summary>&#167;27.4 rule 5: a replacement body's initializer requires every field.</summary>
@@ -323,7 +327,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
         await Client.Management.CaCertificates.SetMtlsTrustAnchorAsync(
             ExampleId, new SetMtlsTrustAnchor { Enabled = true });
 
-        Assert.Equal(new[] { "enabled" }, route.Last.Keys());
+        Assert.Equal(ArrEnabled, route.Last.Keys());
     }
 
     /// <summary>&#167;27.4 rule 7: 404 is a NotFoundError, and still an AuthzError.</summary>
@@ -335,7 +339,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
         NotFoundError thrown = await Assert.ThrowsAsync<NotFoundError>(
             () => Client.Management.Users.GetAsync(ExampleId));
 
-        Assert.IsAssignableFrom<AuthzError>(thrown);
+        Assert.IsType<AuthzError>(thrown, exactMatch: false);
         Assert.Contains("no such user", thrown.Message, StringComparison.Ordinal);
     }
 
@@ -349,7 +353,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
             () => Client.Management.Roles.CreateAsync(
                 new CreateRoleRequest { Description = "Edits", IsGlobal = false, Name = "Editor" }));
 
-        Assert.IsAssignableFrom<AuthzError>(thrown);
+        Assert.IsType<AuthzError>(thrown, exactMatch: false);
         Assert.Equal(1, route.Calls);
     }
 
@@ -368,7 +372,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
                 Username = "someone",
             }));
 
-        Assert.IsAssignableFrom<NetworkError>(thrown);
+        Assert.IsType<NetworkError>(thrown, exactMatch: false);
         Assert.Single(thrown.Fields);
         Assert.Equal("email", thrown.Fields[0].Field);
     }

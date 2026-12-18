@@ -18,8 +18,14 @@ namespace Axiam.Sdk.Tests;
 /// code as written; the contract's four test vectors are verified byte for byte over the RECEIVED bytes.
 /// </summary>
 [Trait("Category", "Fast")]
-public sealed class AxiamAuthzRequesterTests
+public sealed partial class AxiamAuthzRequesterTests
 {
+    [System.Text.RegularExpressions.GeneratedRegex("[0-9a-fA-F]{62,64}")]
+    private static partial System.Text.RegularExpressions.Regex HexRun();
+
+    private static readonly string[] ArrNack11Norequeue = new[] { "nack:11:norequeue" };
+    private static readonly string[] ArrNack11NorequeueAck12 = new[] { "nack:11:norequeue", "ack:12" };
+
     // Contract 1.68 §8 test vectors.
     private const string MasterKeyHex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
     private const string SubkeyHex = "919e125ec83799c1e113a27707cac5008a2608d0557e00dfe1b3a316abed4b89";
@@ -51,7 +57,7 @@ public sealed class AxiamAuthzRequesterTests
             "5194142df4bf66b07e9e8d516caf6be099af025219ab12deb26fea39e93490ff", false, "no permission grants action 'docs:a&b</\"c\">/é€'", "no_grant"),
     ];
 
-    public static IEnumerable<object[]> VectorNames() => Vectors.Select(v => new object[] { v.Name });
+    public static TheoryData<string> VectorNames() => new(Vectors.Select(v => v.Name));
 
     private static byte[] Subkey => Convert.FromHexString(SubkeyHex);
 
@@ -206,40 +212,39 @@ public sealed class AxiamAuthzRequesterTests
 
     // ---- discarded, never an allow, never a completed request ----------------------------
 
-    public static IEnumerable<object[]> Discarded()
+    public static TheoryData<string, byte[]> Discarded()
     {
+        var data = new TheoryData<string, byte[]>();
         Vector v1 = Vectors[0], v2 = Vectors[1];
         byte[] good = Subkey;
         byte[] Flip(Vector v, string from, string to) => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v.Wire()).Replace(from, to));
         byte[] Re(byte[] key, string canonical) => SignWith(key, canonical);
 
-        yield return new object[] { "vector 1 under another tenant's subkey", Re(SubkeyFor(OtherTenant, 2), v1.Canonical) };
-        yield return new object[] { "vector 1 under key_version 3", Re(SubkeyFor(Tenant, 3), v1.Canonical) };
-        yield return new object[] { "tampered decision: allowed flipped to false, signature kept", Flip(v1, "\"allowed\":true", "\"allowed\":false") };
-        yield return new object[] { "tampered decision: vector 2 flipped to true, signature kept", Flip(v2, "\"allowed\":false", "\"allowed\":true") };
-        yield return new object[] { "tampered reason_code", Flip(v2, "no_grant", "allowed") };
-        yield return new object[] { "response for another nonce", Re(good, v1.Canonical.Replace(Nonce, "66666666-6666-6666-6666-666666666666")) };
-        yield return new object[] { "response for another correlation_id", Re(good, v1.Canonical.Replace(Correlation, "77777777-7777-7777-7777-777777777777")) };
-        yield return new object[] { "response for another tenant, validly signed with our key", Re(good, v1.Canonical.Replace(Tenant, OtherTenant)) };
-        yield return new object[]
-        {
-            "no allowed: a signed AuthzRequest on the response queue",
-            Re(good, $$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","subject_id":"{{Subject}}","action":"documents:read","resource_id":"{{Resource}}","key_version":2,"nonce":"{{Nonce}}","issued_at":"2026-07-10T12:00:00Z"}"""),
-        };
-        yield return new object[] { "allowed not a boolean", Re(good, v1.Canonical.Replace("\"allowed\":true", "\"allowed\":\"true\"")) };
-        yield return new object[] { "no tenant_id", Re(good, v1.Canonical.Replace($"\"tenant_id\":\"{Tenant}\",", string.Empty)) };
-        yield return new object[] { "no nonce", Re(good, v1.Canonical.Replace($",\"nonce\":\"{Nonce}\"", string.Empty)) };
-        yield return new object[] { "signature not the trailing member", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace("\"allowed\":true", "\"allowed\":true,\"x\":1")) };
-        yield return new object[] { "duplicate allowed keys, validly signed", Re(good, v1.Canonical.Replace("\"allowed\":true", "\"allowed\":false,\"allowed\":true")) };
-        yield return new object[] { "case-variant allowed key, validly signed", Re(good, v1.Canonical.Replace("\"reason_code\"", "\"ALLOWED\":false,\"reason_code\"")) };
-        yield return new object[] { "trailing whitespace after the closing brace", v1.Wire().Append((byte)'\n').ToArray() };
-        yield return new object[] { "non-hex signature", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, new string('z', 64))) };
-        yield return new object[] { "short signature", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, v1.Signature[..62])) };
-        yield return new object[] { "null signature member", Encoding.UTF8.GetBytes(v1.Canonical[..^1] + ",\"hmac_signature\":null}") };
-        yield return new object[] { "case-variant signature member", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace("hmac_signature", "HMAC_signature")) };
-        yield return new object[] { "not JSON", Encoding.UTF8.GetBytes("not json") };
-        yield return new object[] { "a JSON array", Encoding.UTF8.GetBytes("[true]") };
-        yield return new object[] { "invalid UTF-8", v1.Wire().Concat(new byte[] { 0xff }).ToArray() };
+        data.Add("vector 1 under another tenant's subkey", Re(SubkeyFor(OtherTenant, 2), v1.Canonical));
+        data.Add("vector 1 under key_version 3", Re(SubkeyFor(Tenant, 3), v1.Canonical));
+        data.Add("tampered decision: allowed flipped to false, signature kept", Flip(v1, "\"allowed\":true", "\"allowed\":false"));
+        data.Add("tampered decision: vector 2 flipped to true, signature kept", Flip(v2, "\"allowed\":false", "\"allowed\":true"));
+        data.Add("tampered reason_code", Flip(v2, "no_grant", "allowed"));
+        data.Add("response for another nonce", Re(good, v1.Canonical.Replace(Nonce, "66666666-6666-6666-6666-666666666666")));
+        data.Add("response for another correlation_id", Re(good, v1.Canonical.Replace(Correlation, "77777777-7777-7777-7777-777777777777")));
+        data.Add("response for another tenant, validly signed with our key", Re(good, v1.Canonical.Replace(Tenant, OtherTenant)));
+        data.Add("no allowed: a signed AuthzRequest on the response queue",
+            Re(good, $$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","subject_id":"{{Subject}}","action":"documents:read","resource_id":"{{Resource}}","key_version":2,"nonce":"{{Nonce}}","issued_at":"2026-07-10T12:00:00Z"}"""));
+        data.Add("allowed not a boolean", Re(good, v1.Canonical.Replace("\"allowed\":true", "\"allowed\":\"true\"")));
+        data.Add("no tenant_id", Re(good, v1.Canonical.Replace($"\"tenant_id\":\"{Tenant}\",", string.Empty)));
+        data.Add("no nonce", Re(good, v1.Canonical.Replace($",\"nonce\":\"{Nonce}\"", string.Empty)));
+        data.Add("signature not the trailing member", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace("\"allowed\":true", "\"allowed\":true,\"x\":1")));
+        data.Add("duplicate allowed keys, validly signed", Re(good, v1.Canonical.Replace("\"allowed\":true", "\"allowed\":false,\"allowed\":true")));
+        data.Add("case-variant allowed key, validly signed", Re(good, v1.Canonical.Replace("\"reason_code\"", "\"ALLOWED\":false,\"reason_code\"")));
+        data.Add("trailing whitespace after the closing brace", v1.Wire().Append((byte)'\n').ToArray());
+        data.Add("non-hex signature", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, new string('z', 64))));
+        data.Add("short signature", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, v1.Signature[..62])));
+        data.Add("null signature member", Encoding.UTF8.GetBytes(v1.Canonical[..^1] + ",\"hmac_signature\":null}"));
+        data.Add("case-variant signature member", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace("hmac_signature", "HMAC_signature")));
+        data.Add("not JSON", Encoding.UTF8.GetBytes("not json"));
+        data.Add("a JSON array", Encoding.UTF8.GetBytes("[true]"));
+        data.Add("invalid UTF-8", v1.Wire().Concat(new byte[] { 0xff }).ToArray());
+        return data;
     }
 
     [Theory]
@@ -360,18 +365,20 @@ public sealed class AxiamAuthzRequesterTests
 
     private static byte[] Resign(string canonical) => SignWith(Subkey, canonical);
 
-    public static IEnumerable<object[]> DiscardPaths()
+    public static TheoryData<string, byte[]> DiscardPaths()
     {
+        var data = new TheoryData<string, byte[]>();
         Vector v1 = Vectors[0];
-        yield return new object[] { "signature", SignWith(SubkeyFor(OtherTenant, 2), v1.Canonical) };
-        yield return new object[] { "tenant", Resign(v1.Canonical.Replace(Tenant, OtherTenant)) };
-        yield return new object[] { "unsigned", Unsigned };
-        yield return new object[] { "unknown_request", Resign(v1.Canonical.Replace(Correlation, "77777777-7777-7777-7777-777777777777")) };
-        yield return new object[] { "unknown_request", Resign(v1.Canonical.Replace(Nonce, "66666666-6666-6666-6666-666666666666")) };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes("not json") };
-        yield return new object[] { "malformed", Resign(v1.Canonical.Replace("\"allowed\":true", "\"allowed\":\"true\"")) };
-        yield return new object[] { "malformed", Resign(v1.Canonical.Replace($",\"nonce\":\"{Nonce}\"", string.Empty)) };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, v1.Signature[..62])) };
+        data.Add("signature", SignWith(SubkeyFor(OtherTenant, 2), v1.Canonical));
+        data.Add("tenant", Resign(v1.Canonical.Replace(Tenant, OtherTenant)));
+        data.Add("unsigned", Unsigned);
+        data.Add("unknown_request", Resign(v1.Canonical.Replace(Correlation, "77777777-7777-7777-7777-777777777777")));
+        data.Add("unknown_request", Resign(v1.Canonical.Replace(Nonce, "66666666-6666-6666-6666-666666666666")));
+        data.Add("malformed", Encoding.UTF8.GetBytes("not json"));
+        data.Add("malformed", Resign(v1.Canonical.Replace("\"allowed\":true", "\"allowed\":\"true\"")));
+        data.Add("malformed", Resign(v1.Canonical.Replace($",\"nonce\":\"{Nonce}\"", string.Empty)));
+        data.Add("malformed", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(v1.Wire()).Replace(v1.Signature, v1.Signature[..62])));
+        return data;
     }
 
     [Theory]
@@ -406,7 +413,7 @@ public sealed class AxiamAuthzRequesterTests
             Nonce, "66666666-6666-6666-6666-666666666666", Correlation, "77777777-7777-7777-7777-777777777777", OtherTenant, SubkeyHex, MasterKeyHex,
             Vectors[0].Signature, Convert.ToHexString(HMACSHA256.HashData(Subkey, Encoding.UTF8.GetBytes(Vectors[0].Canonical))).ToLowerInvariant(),
         };
-        foreach (string hex in System.Text.RegularExpressions.Regex.Matches(bodyText, "[0-9a-fA-F]{62,64}").Select(m => m.Value))
+        foreach (string hex in HexRun().Matches(bodyText).Select(m => m.Value))
         {
             secrets.Add(hex);
         }
@@ -448,21 +455,23 @@ public sealed class AxiamAuthzRequesterTests
 
     // ---- contract 1.69 §8 normative reason order (OI-13) --------------------------------
 
-    public static IEnumerable<object[]> ReasonOrder()
+    public static TheoryData<string, byte[]> ReasonOrder()
     {
+        var data = new TheoryData<string, byte[]>();
         // (2) no hmac_signature member: unsigned, whatever else is missing (allowed absent, ill-typed, ...).
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes("""{"correlation_id":"22222222-2222-2222-2222-222222222222"}""") };
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes("""{"allowed":"yes"}""") };
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes("{}") };
+        data.Add("unsigned", Encoding.UTF8.GetBytes("""{"correlation_id":"22222222-2222-2222-2222-222222222222"}"""));
+        data.Add("unsigned", Encoding.UTF8.GetBytes("""{"allowed":"yes"}"""));
+        data.Add("unsigned", Encoding.UTF8.GetBytes("{}"));
         // (1) not one JSON object: malformed.
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes("[]") };
+        data.Add("malformed", Encoding.UTF8.GetBytes("[]"));
         // (3) a bad signature member, or a missing/ill-typed required member: malformed, even though the HMAC is wrong too.
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes($$"""{"allowed":true,"hmac_signature":"{{new string('a', 64)}}"}""") };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","allowed":true,"hmac_signature":"{{new string('a', 64)}}"}""") };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","nonce":"{{Nonce}}","allowed":"true","hmac_signature":"{{new string('a', 64)}}"}""") };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","nonce":"{{Nonce}}","allowed":true,"hmac_signature":"{{new string('a', 63)}}"}""") };
+        data.Add("malformed", Encoding.UTF8.GetBytes($$"""{"allowed":true,"hmac_signature":"{{new string('a', 64)}}"}"""));
+        data.Add("malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","allowed":true,"hmac_signature":"{{new string('a', 64)}}"}"""));
+        data.Add("malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","nonce":"{{Nonce}}","allowed":"true","hmac_signature":"{{new string('a', 64)}}"}"""));
+        data.Add("malformed", Encoding.UTF8.GetBytes($$"""{"correlation_id":"{{Correlation}}","tenant_id":"{{Tenant}}","nonce":"{{Nonce}}","allowed":true,"hmac_signature":"{{new string('a', 63)}}"}"""));
         // (4) HMAC fails with every required member present: signature.
-        yield return new object[] { "signature", Encoding.UTF8.GetBytes(Vectors[0].Canonical[..^1] + $$""","hmac_signature":"{{new string('a', 64)}}"}""") };
+        data.Add("signature", Encoding.UTF8.GetBytes(Vectors[0].Canonical[..^1] + $$""","hmac_signature":"{{new string('a', 64)}}"}"""));
+        return data;
     }
 
     [Theory]
@@ -540,13 +549,13 @@ public sealed class AxiamAuthzRequesterTests
         string answer = $$"""{"correlation_id":"{{pub.CorrelationId}}","allowed":true,"reason_code":"allowed","tenant_id":"{{Tenant}}","nonce":"{{nonce}}"}""";
         await broker.DeliverAsync(11, SignWith(SubkeyFor(OtherTenant, 2), answer));
         Assert.False(check.IsCompleted);
-        Assert.Equal(new[] { "nack:11:norequeue" }, broker.Settled);
+        Assert.Equal(ArrNack11Norequeue, broker.Settled);
 
         await broker.DeliverAsync(12, SignWith(Subkey, answer));
         AmqpAuthzDecision decision = await check;
         Assert.True(decision.Allowed);
         Assert.Equal("allowed", decision.ReasonCode);
-        Assert.Equal(new[] { "nack:11:norequeue", "ack:12" }, broker.Settled);
+        Assert.Equal(ArrNack11NorequeueAck12, broker.Settled);
 
         // Fresh, distinct ids per request.
         Task<AmqpAuthzDecision> second = requester.CheckAsync(Subject, "documents:read", Resource);

@@ -37,10 +37,10 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/login/axiam?return_to=/dashboard", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/login/axiam?return_to=/dashboard", HttpCompletionOption.ResponseHeadersRead);
 
         Assert.Equal(HttpStatusCode.Found, response.StatusCode);
         Uri location = response.Headers.Location!;
@@ -55,11 +55,11 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture) { DiscoveryUnavailable = true };
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/login/axiam").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/login/axiam");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("oidc_unavailable", body);
@@ -71,11 +71,11 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?error=access_denied&error_description=user+cancelled").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?error=access_denied&error_description=user+cancelled");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
@@ -87,11 +87,11 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?state=only-state").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?state=only-state");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("invalid_request", body);
@@ -103,11 +103,11 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?state=never-issued&code=abc").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/login/axiam/callback?state=never-issued&code=abc");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
@@ -119,10 +119,10 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
         string authorizeUrl = loginResponse.Headers.Location!.ToString();
         string state = ExtractQueryParam(authorizeUrl, "state");
         string nonce = ExtractQueryParam(authorizeUrl, "nonce");
@@ -130,14 +130,14 @@ public sealed class OidcLoginEndpointsTests
 
         string cookie = BindingCookieOf(loginResponse);
 
-        HttpResponseMessage callbackResponse = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", cookie).ConfigureAwait(false);
-        JsonElement body = JsonDocument.Parse(await callbackResponse.Content.ReadAsStringAsync()).RootElement;
+        HttpResponseMessage callbackResponse = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", cookie);
+        JsonElement body = JsonElement.Parse(await callbackResponse.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, callbackResponse.StatusCode);
         Assert.True(body.GetProperty("authenticated").GetBoolean());
         Assert.Equal("user-1", body.GetProperty("sub").GetString());
         // Single-use: a replay of the same callback must now fail.
-        HttpResponseMessage replay = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", cookie).ConfigureAwait(false);
+        HttpResponseMessage replay = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", cookie);
         Assert.Equal(HttpStatusCode.Unauthorized, replay.StatusCode);
     }
 
@@ -147,10 +147,10 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam?return_to=/dashboard", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam?return_to=/dashboard", HttpCompletionOption.ResponseHeadersRead);
         string authorizeUrl = loginResponse.Headers.Location!.ToString();
         string state = ExtractQueryParam(authorizeUrl, "state");
         serverHandler.NextIdTokenNonce = ExtractQueryParam(authorizeUrl, "nonce");
@@ -159,7 +159,7 @@ public sealed class OidcLoginEndpointsTests
             client,
             $"/login/axiam/callback?state={state}&code=auth-code-1",
             BindingCookieOf(loginResponse),
-            HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            HttpCompletionOption.ResponseHeadersRead);
 
         Assert.Equal(HttpStatusCode.Found, callbackResponse.StatusCode);
         Assert.Equal("/dashboard", callbackResponse.Headers.Location!.ToString());
@@ -181,15 +181,15 @@ public sealed class OidcLoginEndpointsTests
                 capturedEntry = entry;
                 return Task.CompletedTask;
             };
-        }).ConfigureAwait(false);
+        });
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
         string authorizeUrl = loginResponse.Headers.Location!.ToString();
         string state = ExtractQueryParam(authorizeUrl, "state");
         serverHandler.NextIdTokenNonce = ExtractQueryParam(authorizeUrl, "nonce");
 
-        await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse)).ConfigureAwait(false);
+        await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse));
 
         Assert.NotNull(capturedTokens);
         Assert.NotNull(capturedEntry);
@@ -202,15 +202,15 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
         string state = ExtractQueryParam(loginResponse.Headers.Location!.ToString(), "state");
         serverHandler.TokenEndpointThrowsNetworkError = true;
 
-        HttpResponseMessage response = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse)).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse));
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("oidc_unavailable", body);
@@ -222,15 +222,15 @@ public sealed class OidcLoginEndpointsTests
         var fixture = new JwksFixture();
         var serverHandler = new FakeOidcServerHandler(fixture);
         var store = new MemoryOidcStateStore();
-        using IHost host = await CreateHostAsync(serverHandler, store).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, store);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+        HttpResponseMessage loginResponse = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
         string state = ExtractQueryParam(loginResponse.Headers.Location!.ToString(), "state");
         serverHandler.TokenEndpointReturnsInvalidGrant = true;
 
-        HttpResponseMessage response = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse)).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=auth-code-1", BindingCookieOf(loginResponse));
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
@@ -316,6 +316,14 @@ public sealed class OidcLoginEndpointsTests
     /// </summary>
     private sealed class FakeOidcServerHandler : HttpMessageHandler
     {
+        private static readonly string[] ArrPublic = new[] { "public" };
+        private static readonly string[] ArrSub = new[] { "sub" };
+        private static readonly string[] ArrOpenid = new[] { "openid" };
+        private static readonly string[] ArrClientSecretPost = new[] { "client_secret_post" };
+        private static readonly string[] ArrCode = new[] { "code" };
+        private static readonly string[] ArrEddsa = new[] { "EdDSA" };
+        private static readonly string[] ArrAuthorizationCode = new[] { "authorization_code" };
+
         private readonly JwksFixture _fixture;
 
         public bool DiscoveryUnavailable { get; set; }
@@ -390,13 +398,13 @@ public sealed class OidcLoginEndpointsTests
                 jwks_uri = $"{origin}/oauth2/jwks",
                 revocation_endpoint = $"{origin}/oauth2/revoke",
                 introspection_endpoint = $"{origin}/oauth2/introspect",
-                response_types_supported = new[] { "code" },
-                subject_types_supported = new[] { "public" },
-                id_token_signing_alg_values_supported = new[] { "EdDSA" },
-                scopes_supported = new[] { "openid" },
-                token_endpoint_auth_methods_supported = new[] { "client_secret_post" },
-                claims_supported = new[] { "sub" },
-                grant_types_supported = new[] { "authorization_code" },
+                response_types_supported = ArrCode,
+                subject_types_supported = ArrPublic,
+                id_token_signing_alg_values_supported = ArrEddsa,
+                scopes_supported = ArrOpenid,
+                token_endpoint_auth_methods_supported = ArrClientSecretPost,
+                claims_supported = ArrSub,
+                grant_types_supported = ArrAuthorizationCode,
             });
         }
 

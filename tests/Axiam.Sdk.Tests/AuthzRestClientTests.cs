@@ -19,6 +19,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class AuthzRestClientTests
 {
+    private static readonly bool[] ArrTrueFalseTrue = new[] { true, false, true };
+
     private static readonly Uri BaseUrl = new("https://axiam.test");
 
     [Fact]
@@ -95,7 +97,7 @@ public class AuthzRestClientTests
 
         IReadOnlyList<bool> results = await client.BatchCheckAsync(checks);
 
-        Assert.Equal(new[] { true, false, true }, results);
+        Assert.Equal(ArrTrueFalseTrue, results);
     }
 
     [Fact]
@@ -125,7 +127,7 @@ public class AuthzRestClientTests
         Assert.Equal(3, handler.RequestCount);
     }
 
-    private static HttpContent JsonBody(string json) => new StringContent(json, Encoding.UTF8, "application/json");
+    private static StringContent JsonBody(string json) => new StringContent(json, Encoding.UTF8, "application/json");
 
     // AuthzRestClient's constructor is `internal` (only AxiamClient is meant to build
     // one, exposed via AxiamClient.Authz) — visible here via the project-wide

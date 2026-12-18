@@ -31,6 +31,10 @@ namespace Axiam.Sdk.AspNetCore.Tests.Mcp;
 [Trait("Category", "Integration")]
 public sealed class McpResourceServerTests
 {
+    private static readonly string[] ArrMcpReadMcpTools = new[] { "mcp:read", "mcp:tools" };
+    private static readonly string[] ArrHttpsAxiamExampleCom = new[] { "https://axiam.example.com" };
+    private static readonly string[] ArrAdmin = new[] { "admin" };
+
     private const string TenantId = "acme-tenant";
     private const string Resource = "https://mcp.example.com/mcp";
     private const string OtherResource = "https://other.example.com/mcp";
@@ -47,11 +51,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal($"Bearer resource_metadata=\"{MetadataUrl}\"", response.Headers.WwwAuthenticate.ToString());
@@ -64,7 +68,7 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         string token = fixture.SignIdToken(new
         {
@@ -75,8 +79,8 @@ public sealed class McpResourceServerTests
         });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal($"Bearer error=\"invalid_token\", resource_metadata=\"{MetadataUrl}\"", response.Headers.WwwAuthenticate.ToString());
@@ -89,11 +93,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync(MetadataPath).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync(MetadataPath);
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
@@ -110,11 +114,11 @@ public sealed class McpResourceServerTests
         // stale/garbage bearer token while probing the document must not be 401ed by it.
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-real-token");
 
-        HttpResponseMessage response = await client.GetAsync(MetadataPath).ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync(MetadataPath);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -128,12 +132,12 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ReasonCode = AxiamReasonCode.NoGrant };
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(fixture));
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal(
@@ -149,11 +153,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ReasonCode = AxiamReasonCode.DeniedByRule };
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(fixture));
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
@@ -164,11 +168,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ReasonCode = null };
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(fixture));
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
@@ -179,11 +183,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ReasonCode = AxiamReasonCode.NoGrant };
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(fixture));
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-noscope/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-noscope/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
@@ -201,7 +205,7 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         string token = fixture.SignIdToken(new
         {
@@ -212,7 +216,7 @@ public sealed class McpResourceServerTests
         });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal($"Bearer error=\"invalid_token\", resource_metadata=\"{MetadataUrl}\"", response.Headers.WwwAuthenticate.ToString());
@@ -223,11 +227,11 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: true);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(fixture));
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -244,7 +248,7 @@ public sealed class McpResourceServerTests
         await Assert.ThrowsAsync<ValidationError>(() => CreateHostAsync(
             serverHandler,
             mcpEnabled: true,
-            configureExtra: options => options.ExpectedAudience = null)).ConfigureAwait(false);
+            configureExtra: options => options.ExpectedAudience = null));
     }
 
     // ------------------------------------------------------------------
@@ -259,26 +263,26 @@ public sealed class McpResourceServerTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ReasonCode = AxiamReasonCode.NoGrant };
-        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: false).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler, mcpEnabled: false);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage noCredential = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage noCredential = await client.GetAsync("/protected");
         Assert.Equal(HttpStatusCode.Unauthorized, noCredential.StatusCode);
         Assert.False(noCredential.Headers.Contains("WWW-Authenticate"));
 
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "garbage");
-        HttpResponseMessage invalidToken = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage invalidToken = await client.GetAsync("/protected");
         Assert.Equal(HttpStatusCode.Unauthorized, invalidToken.StatusCode);
         Assert.False(invalidToken.Headers.Contains("WWW-Authenticate"));
 
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15)));
-        HttpResponseMessage deniedWithScope = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}").ConfigureAwait(false);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15)));
+        HttpResponseMessage deniedWithScope = await client.GetAsync($"/attr-scoped/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.Forbidden, deniedWithScope.StatusCode);
         Assert.False(deniedWithScope.Headers.Contains("WWW-Authenticate"));
 
         // The would-be metadata path is not exempted or specially handled at all when
         // §28 is off — it is an ordinary, unregistered route.
-        HttpResponseMessage metadataPath = await client.GetAsync(MetadataPath).ConfigureAwait(false);
+        HttpResponseMessage metadataPath = await client.GetAsync(MetadataPath);
         Assert.Equal(HttpStatusCode.NotFound, metadataPath.StatusCode);
     }
 
@@ -317,8 +321,8 @@ public sealed class McpResourceServerTests
             ? AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
             {
                 Resource = Resource,
-                AuthorizationServers = new[] { "https://axiam.example.com" },
-                ScopesSupported = new[] { "mcp:read", "mcp:tools" },
+                AuthorizationServers = ArrHttpsAxiamExampleCom,
+                ScopesSupported = ArrMcpReadMcpTools,
             })
             : null;
 

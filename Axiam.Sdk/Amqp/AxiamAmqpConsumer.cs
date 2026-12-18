@@ -132,7 +132,7 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         var replayGuard = new ReplayGuard(replaySkew);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
-        consumer.ReceivedAsync += CreateReceivedHandler(_channel, eventType, tenantId, queue, signingKey, handler, logger, replayGuard, cancellationToken);
+        consumer.ReceivedAsync += CreateReceivedHandler(_channel, eventType, tenantId, queue, signingKey, handler, logger, replayGuard, cancellationToken: cancellationToken);
 
         await _channel.BasicConsumeAsync(queue, autoAck: false, consumerTag: string.Empty, noLocal: false,
             exclusive: false, arguments: null, consumer, cancellationToken).ConfigureAwait(false);
@@ -145,14 +145,20 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     /// <see cref="BasicDeliverEventArgs"/> and a fake <see cref="IChannel"/>,
     /// proving every matrix branch without a live broker.
     /// </summary>
+    /// <param name="channel">The channel the delivery arrived on, acked or nacked per the §8 matrix.</param>
     /// <param name="eventType">The one signed type consumed (§8 step 2c).</param>
     /// <param name="tenantId">The consumer's own tenant, the <c>tenant_id</c> of every discard event.</param>
     /// <param name="queue">The queue consumed from: the routing key reported when the delivery carries none.</param>
+    /// <param name="signingKey">The HMAC key every delivery is verified against.</param>
+    /// <param name="handler">Invoked with the verified body, only after verification and the replay gate.</param>
+    /// <param name="logger">Receives the discard and ack/nack diagnostics; never body content.</param>
     /// <param name="replayGuard">The NEW-4 replay-protection gate, evaluated
     /// immediately after <see cref="Hmac.Verify"/> succeeds and BEFORE
     /// <paramref name="handler"/> is invoked. Callers MUST share one instance
     /// across every delivery on a given consumer — a fresh instance per
     /// delivery makes nonce dedup a no-op.</param>
+    /// <param name="clock">The time source for the freshness window; <see cref="TimeProvider.System"/> when <c>null</c>.</param>
+    /// <param name="cancellationToken">Cancels in-flight handling of a delivery.</param>
     internal static AsyncEventHandler<BasicDeliverEventArgs> CreateReceivedHandler(
         IChannel channel,
         AmqpEventType eventType,
@@ -162,8 +168,8 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         Func<byte[], CancellationToken, Task> handler,
         ILogger logger,
         ReplayGuard replayGuard,
-        CancellationToken cancellationToken = default,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        CancellationToken cancellationToken = default)
     {
         clock ??= TimeProvider.System;
         return async (_, ea) =>

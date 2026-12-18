@@ -16,6 +16,8 @@ namespace Axiam.Sdk.Tests.Management;
 /// </summary>
 public sealed class Contract160ModelsTests : ManagementTestBase
 {
+    private static readonly string[] ArrButtonIconEnabledMetadataUrl = new[] { "button_icon", "enabled", "metadata_url" };
+
     private const string Rules = "/api/v1/notification-rules";
     private const string Configs = "/api/v1/federation-configs";
 
@@ -187,7 +189,7 @@ public sealed class Contract160ModelsTests : ManagementTestBase
         });
         JsonElement sent = put.Last.Json();
         Assert.Equal(
-            new[] { "button_icon", "enabled", "metadata_url" },
+            ArrButtonIconEnabledMetadataUrl,
             sent.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(JsonValueKind.Null, sent.GetProperty("button_icon").ValueKind);
         Assert.Equal("https://idp.example/metadata-v2", sent.GetProperty("metadata_url").GetString());

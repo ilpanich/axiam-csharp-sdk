@@ -15,6 +15,12 @@ namespace Axiam.Sdk.Tests.Mcp;
 [Trait("Category", "Fast")]
 public sealed class AxiamMcpTests
 {
+    private static readonly string[] ArrHttpsAxiamExampleComTenantIdAcme = new[] { "https://axiam.example.com?tenant_id=acme" };
+    private static readonly string[] ArrHttpsAxiamExampleComX = new[] { "https://axiam.example.com#x" };
+    private static readonly string[] ArrHttpsAxiamExampleComHttpsAxiamEx = new[] { "https://axiam.example.com", "https://axiam.example.com" };
+    private static readonly string[] ArrHeader = new[] { "header" };
+    private static readonly string[] ArrMcpReadMcpRead = new[] { "mcp:read", "mcp:read" };
+
     // ------------------------------------------------------------------
     // §28.9's fixture, verbatim.
     // ------------------------------------------------------------------
@@ -45,7 +51,7 @@ public sealed class AxiamMcpTests
         Assert.Equal(Resource, metadata.Document.Resource);
         Assert.Equal(AuthorizationServers, metadata.Document.AuthorizationServers);
         Assert.Equal(ScopesSupported, metadata.Document.ScopesSupported);
-        Assert.Equal(new[] { "header" }, metadata.Document.BearerMethodsSupported);
+        Assert.Equal(ArrHeader, metadata.Document.BearerMethodsSupported);
         Assert.Equal(ResourceDocumentation, metadata.Document.ResourceDocumentation);
         Assert.Equal(MetadataPath, metadata.MetadataPath);
         Assert.Equal(MetadataUrl, metadata.MetadataUrl);
@@ -153,7 +159,7 @@ public sealed class AxiamMcpTests
         Assert.Throws<ValidationError>(() => AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
         {
             Resource = Resource,
-            AuthorizationServers = new[] { "https://axiam.example.com?tenant_id=acme" },
+            AuthorizationServers = ArrHttpsAxiamExampleComTenantIdAcme,
             ScopesSupported = ScopesSupported,
         }));
     }
@@ -164,7 +170,7 @@ public sealed class AxiamMcpTests
         Assert.Throws<ValidationError>(() => AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
         {
             Resource = Resource,
-            AuthorizationServers = new[] { "https://axiam.example.com#x" },
+            AuthorizationServers = ArrHttpsAxiamExampleComX,
             ScopesSupported = ScopesSupported,
         }));
     }
@@ -175,7 +181,7 @@ public sealed class AxiamMcpTests
         Assert.Throws<ValidationError>(() => AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
         {
             Resource = Resource,
-            AuthorizationServers = new[] { "https://axiam.example.com", "https://axiam.example.com" },
+            AuthorizationServers = ArrHttpsAxiamExampleComHttpsAxiamEx,
             ScopesSupported = ScopesSupported,
         }));
     }
@@ -187,7 +193,7 @@ public sealed class AxiamMcpTests
         {
             Resource = Resource,
             AuthorizationServers = AuthorizationServers,
-            ScopesSupported = new[] { "mcp:read", "mcp:read" },
+            ScopesSupported = ArrMcpReadMcpRead,
         }));
     }
 
