@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -96,6 +97,11 @@ public static class AxiamHttpClientFactory
             // SDK call path expects a transparent redirect — a 3xx surfaces to the caller
             // instead of being followed blindly.
             AllowAutoRedirect = false,
+            // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor on this handler only (never
+            // ServicePointManager or any other process-global setting). A peer that offers only
+            // TLS 1.2 or older fails the handshake. The gRPC channel and every REST client the SDK
+            // builds (JWKS/discovery included) go through this handler.
+            SslProtocols = SslProtocols.Tls13,
         };
 
         if (customCa is not null)
@@ -166,7 +172,8 @@ public static class AxiamHttpClientFactory
     /// <c>AddHttpClient</c> (D-09 alt path, wired up by a later plan) — even if the
     /// caller supplied their own handler instance, client-override safety means the
     /// cookie jar can never be silently dropped (breaking post-login). The only
-    /// <see cref="SocketsHttpHandler.SslOptions"/> this method ever writes is the
+    /// <see cref="SocketsHttpHandler.SslOptions"/> this method ever writes are the &#167;6.3 TLS 1.3 floor
+    /// (<see cref="SslClientAuthenticationOptions.EnabledSslProtocols"/>) and the
     /// &#167;6.1 mTLS client identity (<see cref="SslClientAuthenticationOptions.ClientCertificates"/>,
     /// what the client OFFERS) when a client certificate is configured — it never sets
     /// <see cref="SslClientAuthenticationOptions.RemoteCertificateValidationCallback"/> or
@@ -191,6 +198,9 @@ public static class AxiamHttpClientFactory
         // caller-supplied SocketsHttpHandler can never re-enable auto-redirect and leak the
         // SDK's custom X-Tenant-Id/X-CSRF-Token headers across a cross-origin 3xx.
         handler.AllowAutoRedirect = false;
+        // §6.3 (contract 1.73): the TLS 1.3 floor is re-applied on the alt path too, on this
+        // handler's own SslOptions.
+        handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls13;
         // Same rule as CreatePrimaryHandler's additive CustomTrustStore callback: never
         // set an unconditional-true validation callback here.
 

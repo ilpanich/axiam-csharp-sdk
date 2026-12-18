@@ -334,6 +334,6 @@ public sealed class AxiamAuthMiddleware
         context.Response.ContentType = "application/json";
         // JSON-injection-safe: WriteAsJsonAsync (System.Text.Json) — never manual string
         // concatenation (CONTRACT.md §10, PATTERNS.md "Standardized JSON error body").
-        return context.Response.WriteAsJsonAsync(new { error, message });
+        return context.Response.WriteAsJsonAsync(new { error, message }, context.RequestAborted);
     }
 }

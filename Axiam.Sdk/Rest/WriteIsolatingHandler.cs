@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using System.Net.Security;
+using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 
 namespace Axiam.Sdk.Rest;
@@ -153,6 +154,10 @@ internal sealed class WriteIsolatingHandler : HttpClientHandler
             AllowAutoRedirect = false, // SDK-17: never follow a redirect with the SDK's headers
             UseProxy = UseProxy,
         };
+
+        // CONTRACT.md §6.3: the same TLS 1.3 floor as the primary handler, set here rather than copied from
+        // SslProtocols so the write path can never be offered anything older.
+        handler.SslOptions.EnabledSslProtocols = SslProtocols.Tls13;
 
         if (fresh)
         {

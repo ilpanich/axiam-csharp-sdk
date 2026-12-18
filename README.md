@@ -24,7 +24,7 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), and to **contract 1.71 §34.15** (see below): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
+This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), and to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
 `validate_token`/`introspect_token` operations, contract 1.51, the §12 OIDC/SSO relying-party
@@ -718,6 +718,33 @@ through `CustomCaPem`: a hybrid-only server succeeds exactly when the query says
 when it says `false`; an X25519-only server succeeds everywhere; and `ServicePointManager` and the
 OpenSSL environment are unchanged afterwards. Without a Go toolchain only the server-backed parts
 are skipped, with a message; CI installs Go and makes that skip a failure.
+
+## TLS 1.3 minimum (CONTRACT.md §6.3, contract 1.73)
+
+Every TLS connection the SDK builds sets **TLS 1.3 as its minimum protocol version**, per client and
+never process-globally (no `ServicePointManager`, no `AppContext` switch). TLS 1.2 and older are never
+offered, and there is no option that lowers the floor: a server, load balancer, ingress or AMQP broker
+that offers only TLS 1.2 fails the handshake, surfaced as the transport's ordinary error
+(`HttpRequestException` for REST and JWKS/discovery, an `RpcException` for gRPC, a connection failure
+for AMQP).
+
+| Transport | Where the floor is set |
+|---|---|
+| REST, including JWKS and discovery fetches and §6.1 mTLS | `HttpClientHandler.SslProtocols` on the SDK's primary handler, and `SslOptions.EnabledSslProtocols` on its write and `/oauth2/*` handlers |
+| `IHttpClientFactory` alt path | `AxiamHttpClientFactory.ConfigureFactoryHandler` sets `SslOptions.EnabledSslProtocols` on the caller's `SocketsHttpHandler` |
+| gRPC (`AxiamGrpcChannel`, `AxiamGrpcAuthzClient`, `TokenGrpcClient`) | the same primary handler as REST |
+| AMQP (`AxiamAmqpConsumer`, `AxiamAuthzRequester`, `ReactorConnections.CreateConnectionFactory`) | `ConnectionFactory.Ssl.Version`; configure the broker with `ssl_options.versions.1 = tlsv1.3` |
+
+**Floor enforced by the caller (§6.3 rule 4).** An already-open channel handed to
+`ReactorServeOptions.Channel` was opened by the caller, and so was any `HttpClient` or handler the
+caller builds without `ConfigureFactoryHandler`; the SDK does not configure their TLS. Open them with
+TLS 1.3 as the minimum (for example through `ReactorConnections.CreateConnectionFactory`).
+
+**Tests.** `Contract173Tls13FloorTests` runs every transport above (REST on each of its three
+handlers, the factory alt path, gRPC and AMQP) against a local TLS 1.2-only server, which must refuse
+the handshake with an unsupported-version error, and against a TLS 1.3 server, which must accept it,
+trusting the server through `CustomCaPem`. They use the Go test server of the §6.2 tests and skip
+under the same conditions.
 
 ## mTLS / client certificates (CONTRACT.md §6.1)
 

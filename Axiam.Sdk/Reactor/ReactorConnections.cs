@@ -111,12 +111,11 @@ public static class ReactorConnections
         // verification exists to catch, and a blank ServerName is how that check
         // quietly turns into nothing.
         factory.Ssl.ServerName = uri.Host;
-        // TLS 1.2 floor, 1.3 preferred. AXIAM's stated standard is TLS 1.3, and
-        // the broker is where that floor is actually enforceable for this link
-        // (`ssl_options.versions.1 = tlsv1.3` in rabbitmq.conf) — pinning 1.3
-        // only on the client would fail against a broker that has not been
-        // configured yet, and fail in a way that reads as "TLS is broken".
-        factory.Ssl.Version = SslProtocols.Tls12 | SslProtocols.Tls13;
+        // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor, on this factory only. A
+        // broker (or a terminator in front of it) still on TLS 1.2 fails the
+        // handshake visibly rather than being silently downgraded to; configure
+        // the broker with `ssl_options.versions.1 = tlsv1.3` in rabbitmq.conf.
+        factory.Ssl.Version = SslProtocols.Tls13;
         // §8b rule 4: no policy error is tolerated. This is set explicitly rather
         // than left at its default so that a future edit relaxing it is a visible
         // change to this line, not a silent inheritance.

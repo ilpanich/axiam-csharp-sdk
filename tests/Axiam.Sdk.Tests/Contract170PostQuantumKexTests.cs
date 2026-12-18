@@ -361,7 +361,7 @@ public sealed class Contract170PostQuantumKexTests
     }
 
     /// <summary>A CA and a server leaf for 127.0.0.1, minted per test; written to a temp directory for the Go server.</summary>
-    private sealed class Pki : IDisposable
+    internal sealed class Pki : IDisposable
     {
         private Pki(string directory, byte[] caPem)
         {
@@ -422,7 +422,7 @@ public sealed class Contract170PostQuantumKexTests
     }
 
     /// <summary>The Go single-group TLS 1.3 server (Fixtures/PqTlsServer/main.go), built once per test run.</summary>
-    private sealed class GoTlsServer : IDisposable
+    internal sealed class GoTlsServer : IDisposable
     {
         private static readonly Lazy<Task<string?>> s_binary = new(BuildAsync);
         private static string? s_buildFailure;
@@ -431,6 +431,7 @@ public sealed class Contract170PostQuantumKexTests
         private readonly ConcurrentQueue<string> _handshakes = new();
         private readonly SemaphoreSlim _handshakeSignal = new(0);
         private int _handshakesOk;
+        private string? _lastFailReason;
 
         private GoTlsServer(Process process) => _process = process;
 
@@ -440,8 +441,14 @@ public sealed class Contract170PostQuantumKexTests
 
         public int HandshakesOk => Volatile.Read(ref _handshakesOk);
 
-        /// <summary>Starts the server, or returns <c>null</c> (after logging an explicit skip) when Go is unavailable.</summary>
-        public static async Task<GoTlsServer?> StartAsync(Pki pki, string group, string mode, ITestOutputHelper output)
+        /// <summary>The error of the most recent failed handshake, as the server reported it.</summary>
+        public string? LastFailReason => Volatile.Read(ref _lastFailReason);
+
+        /// <summary>
+        /// Starts the server, or returns <c>null</c> (after logging an explicit skip) when Go is unavailable. A
+        /// <c>tls</c> of <c>"1.2"</c> starts a TLS 1.2-only server (X25519 ECDHE; the group argument is ignored).
+        /// </summary>
+        public static async Task<GoTlsServer?> StartAsync(Pki pki, string group, string mode, ITestOutputHelper output, string tls = "1.3")
         {
             string? binary = await s_binary.Value;
             if (binary is null)
@@ -470,6 +477,8 @@ public sealed class Contract170PostQuantumKexTests
             psi.ArgumentList.Add(group);
             psi.ArgumentList.Add("-mode");
             psi.ArgumentList.Add(mode);
+            psi.ArgumentList.Add("-tls");
+            psi.ArgumentList.Add(tls);
 
             var process = Process.Start(psi) ?? throw new InvalidOperationException("could not start the Go TLS server");
             var server = new GoTlsServer(process);
@@ -496,6 +505,11 @@ public sealed class Contract170PostQuantumKexTests
                 if (e.Data.StartsWith("LISTEN ", StringComparison.Ordinal))
                 {
                     listening.TrySetResult(int.Parse(e.Data["LISTEN ".Length..], System.Globalization.CultureInfo.InvariantCulture));
+                }
+                else if (e.Data.StartsWith("FAIL_REASON ", StringComparison.Ordinal))
+                {
+                    // Printed before its HANDSHAKE_FAIL line on the same ordered stream.
+                    Volatile.Write(ref server._lastFailReason, e.Data["FAIL_REASON ".Length..]);
                 }
                 else if (e.Data.StartsWith("HANDSHAKE_", StringComparison.Ordinal))
                 {
