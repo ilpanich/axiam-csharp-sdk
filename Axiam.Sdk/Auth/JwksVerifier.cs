@@ -950,7 +950,7 @@ public sealed class JwksVerifier
                     Interlocked.Exchange(ref _lastUnknownKidRefetchTicks, CacheNow().UtcTicks);
                 }
                 Interlocked.Exchange(ref _lastRefreshStartTicks, CacheNow().UtcTicks);
-                refresh = _inFlight = Task.Run(RunRefreshAsync);
+                refresh = _inFlight = Task.Run(RunRefreshAsync, CancellationToken.None);
             }
         }
 

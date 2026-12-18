@@ -36,6 +36,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class RevocationFeedTests
 {
+    private static readonly string[] ArrAdmin = new[] { "admin" };
+
     private const string Tenant = "acme";
     private const string FeedPath = "/oauth2/revocations";
     private const string JwksPath = "/oauth2/jwks";
@@ -335,7 +337,7 @@ public class RevocationFeedTests
         {
             sub = "user-1",
             tenant_id = "some-other-tenant",
-            roles = new[] { "admin" },
+            roles = ArrAdmin,
             exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
             sid = PinnedSid,
         });
@@ -354,7 +356,7 @@ public class RevocationFeedTests
         {
             sub = "user-1",
             tenant_id = Tenant,
-            roles = new[] { "admin" },
+            roles = ArrAdmin,
             exp = DateTimeOffset.UtcNow.AddMinutes(-30).ToUnixTimeSeconds(),
             sid = PinnedSid,
         });

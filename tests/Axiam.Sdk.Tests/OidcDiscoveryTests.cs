@@ -16,6 +16,15 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class OidcDiscoveryTests
 {
+    private static readonly string[] ArrPs256Es256Eddsa = new[] { "PS256", "ES256", "EdDSA" };
+    private static readonly string[] ArrPublic = new[] { "public" };
+    private static readonly string[] ArrEddsa = new[] { "EdDSA" };
+    private static readonly string[] ArrS256 = new[] { "S256" };
+    private static readonly string[] ArrOpenid = new[] { "openid" };
+    private static readonly string[] ArrClientSecretPost = new[] { "client_secret_post" };
+    private static readonly string[] ArrSub = new[] { "sub" };
+    private static readonly string[] ArrCode = new[] { "code" };
+
     [Fact]
     public async Task OidcDiscoverAsync_FetchesAndReturnsDocument()
     {
@@ -60,8 +69,8 @@ public class OidcDiscoveryTests
         OidcConfiguration current = await OidcTestKit.Client(with).OidcDiscoverAsync();
         Assert.Equal("none", current.RevocationEndpointAuthMethodsSupported![^1]);
         Assert.DoesNotContain("none", current.IntrospectionEndpointAuthMethodsSupported!);
-        Assert.Equal(new[] { "PS256", "ES256", "EdDSA" }, current.RevocationEndpointAuthSigningAlgValuesSupported);
-        Assert.Equal(new[] { "PS256", "ES256", "EdDSA" }, current.IntrospectionEndpointAuthSigningAlgValuesSupported);
+        Assert.Equal(ArrPs256Es256Eddsa, current.RevocationEndpointAuthSigningAlgValuesSupported);
+        Assert.Equal(ArrPs256Es256Eddsa, current.IntrospectionEndpointAuthSigningAlgValuesSupported);
     }
 
     [Fact]
@@ -166,16 +175,16 @@ public class OidcDiscoveryTests
         Assert.Equal("https://axiam.test/oauth2/userinfo", configuration.UserinfoEndpoint);
         Assert.Equal("https://axiam.test/oauth2/revoke", configuration.RevocationEndpoint);
         Assert.Equal("https://axiam.test/oauth2/introspect", configuration.IntrospectionEndpoint);
-        Assert.Equal(new[] { "code" }, configuration.ResponseTypesSupported);
-        Assert.Equal(new[] { "public" }, configuration.SubjectTypesSupported);
-        Assert.Equal(new[] { "EdDSA" }, configuration.IdTokenSigningAlgValuesSupported);
-        Assert.Equal(new[] { "openid" }, configuration.ScopesSupported);
-        Assert.Equal(new[] { "client_secret_post" }, configuration.TokenEndpointAuthMethodsSupported);
-        Assert.Equal(new[] { "sub" }, configuration.ClaimsSupported);
+        Assert.Equal(ArrCode, configuration.ResponseTypesSupported);
+        Assert.Equal(ArrPublic, configuration.SubjectTypesSupported);
+        Assert.Equal(ArrEddsa, configuration.IdTokenSigningAlgValuesSupported);
+        Assert.Equal(ArrOpenid, configuration.ScopesSupported);
+        Assert.Equal(ArrClientSecretPost, configuration.TokenEndpointAuthMethodsSupported);
+        Assert.Equal(ArrSub, configuration.ClaimsSupported);
         Assert.Contains("authorization_code", configuration.GrantTypesSupported);
         // Contract 1.42, RFC 8414 / RFC 7636 §4.2.
-        Assert.Equal(new[] { "S256" }, configuration.CodeChallengeMethodsSupported);
-        Assert.Equal(new[] { "EdDSA" }, configuration.TokenEndpointAuthSigningAlgValuesSupported);
+        Assert.Equal(ArrS256, configuration.CodeChallengeMethodsSupported);
+        Assert.Equal(ArrEddsa, configuration.TokenEndpointAuthSigningAlgValuesSupported);
     }
 
     /// <summary>

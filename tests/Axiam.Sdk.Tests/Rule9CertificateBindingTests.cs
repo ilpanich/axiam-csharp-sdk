@@ -24,7 +24,7 @@ public class Rule9CertificateBindingTests
     private const string OtherThumbprint = "bWluZS1ub3QteW91cnMtdGhpcy1pcy00My1jaGFyc18";
 
     private static JsonElement Claims(string json) =>
-        JsonDocument.Parse(json).RootElement.Clone();
+        JsonElement.Parse(json);
 
     private static JsonElement Unbound() =>
         Claims("""{"sub":"u","tenant_id":"t","exp":9999999999}""");

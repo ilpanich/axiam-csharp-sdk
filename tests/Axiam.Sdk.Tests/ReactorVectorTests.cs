@@ -24,6 +24,22 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class ReactorVectorTests
 {
+    private static readonly string[] ArrCorrelationIdTenantIdEvent = new[]
+            {
+                "correlation_id", "tenant_id", "event", "decision", "patch", "key_version", "nonce",
+                "issued_at", "hmac_signature",
+            };
+    private static readonly string[] ArrCorrelationIdTenantIdEvent2 = new[]
+            {
+                "correlation_id", "tenant_id", "event", "decision", "reason", "patch", "require_mfa",
+                "key_version", "nonce", "issued_at", "hmac_signature",
+            };
+    private static readonly string[] ArrTenantIdEventCorrelationId = new[]
+            {
+                "tenant_id", "event", "correlation_id", "payload", "timeout_ms", "key_version",
+                "nonce", "issued_at", "hmac_signature",
+            };
+
     private static readonly DateTimeOffset VerifiedAt =
         DateTimeOffset.Parse("2026-07-10T12:00:00Z", CultureInfo.InvariantCulture);
 
@@ -335,29 +351,17 @@ public class ReactorVectorTests
         JsonObject order = root["field_order"]!.AsObject();
 
         Assert.Equal(
-            new[]
-            {
-                "tenant_id", "event", "correlation_id", "payload", "timeout_ms", "key_version",
-                "nonce", "issued_at", "hmac_signature",
-            },
+            ArrTenantIdEventCorrelationId,
             Names(order["reactor_event"]!.AsArray()));
         Assert.Equal(
-            new[]
-            {
-                "correlation_id", "tenant_id", "event", "decision", "reason", "patch", "require_mfa",
-                "key_version", "nonce", "issued_at", "hmac_signature",
-            },
+            ArrCorrelationIdTenantIdEvent2,
             Names(order["reactor_reply"]!.AsArray()));
 
         // The mutate vector exercises the longest reply: decision + patch, with reason and
         // require_mfa omitted. Its key order is the contract's, minus the omissions.
         JsonObject mutate = ReactorVectors.CanonicalObject(root["reactor_to_server"]!["mutate"]!.AsObject());
         Assert.Equal(
-            new[]
-            {
-                "correlation_id", "tenant_id", "event", "decision", "patch", "key_version", "nonce",
-                "issued_at", "hmac_signature",
-            },
+            ArrCorrelationIdTenantIdEvent,
             mutate.Select(kv => kv.Key).ToArray());
     }
 

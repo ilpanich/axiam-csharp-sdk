@@ -309,7 +309,7 @@ public sealed partial class AxiamClient
     /// <list type="number">
     ///   <item>Exactly one <c>Authorization</c> header (name matched case-insensitively): the scheme
     ///   <c>Bearer</c> in any case, one space, and <paramref name="expectedToken"/> — compared with
-    ///   <see cref="CryptographicOperations.FixedTimeEquals"/>. Anything else is an
+    ///   <see cref="CryptographicOperations.FixedTimeEquals(ReadOnlySpan{byte}, ReadOnlySpan{byte})"/>. Anything else is an
     ///   <see cref="AuthError"/> whose message names no value.</item>
     ///   <item>A JSON object with a non-empty string <c>auth_req_id</c>; other members are ignored.
     ///   Anything else is a <see cref="ValidationError"/>.</item>

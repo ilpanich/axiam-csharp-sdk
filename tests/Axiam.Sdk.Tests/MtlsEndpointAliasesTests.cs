@@ -35,6 +35,17 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class MtlsEndpointAliasesTests
 {
+    private static readonly string[] ArrBackchannelauthenticationendpoin = new[]
+            {
+                "BackchannelAuthenticationEndpoint",
+                "DeviceAuthorizationEndpoint",
+                "IntrospectionEndpoint",
+                "PushedAuthorizationRequestEndpoint",
+                "RevocationEndpoint",
+                "TokenEndpoint",
+                "UserinfoEndpoint",
+            };
+
     private static readonly Uri MtlsBaseUrl = new("https://mtls.axiam.test");
 
     private static string ConventionalOrigin => OidcTestKit.BaseUrl.ToString().TrimEnd('/');
@@ -281,16 +292,7 @@ public class MtlsEndpointAliasesTests
             .ToArray();
 
         Assert.Equal(
-            new[]
-            {
-                "BackchannelAuthenticationEndpoint",
-                "DeviceAuthorizationEndpoint",
-                "IntrospectionEndpoint",
-                "PushedAuthorizationRequestEndpoint",
-                "RevocationEndpoint",
-                "TokenEndpoint",
-                "UserinfoEndpoint",
-            },
+            ArrBackchannelauthenticationendpoin,
             properties);
     }
 

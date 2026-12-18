@@ -16,6 +16,13 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class Contract164DevicePollRateLimitTests
 {
+    private static readonly double[] ArrN = new[] { 5.0, 10.0, 10.0 };
+    private static readonly double[] ArrN2 = new[] { 5.0 };
+    private static readonly double[] ArrN3 = new[] { 5.0, 5.0 };
+    private static readonly double[] ArrN4 = new[] { 5.0, 5.0, 5.0 };
+    private static readonly double[] ArrN5 = new[] { 5.0, 5.0, 5.0, 5.0 };
+    private static readonly double[] ArrN6 = new[] { 5.0, 5.0, 20.0, 5.0 };
+
     private const string DeviceAuthPath = "/oauth2/device_authorization";
     private const string TokenPath = "/oauth2/token";
 
@@ -171,7 +178,7 @@ public class Contract164DevicePollRateLimitTests
         Assert.Equal("device-access-token", set.AccessToken.Reveal());
         Assert.Equal(4, polls());
         // 5 s (first poll), 5 s (after pending), 20 s (the 429's Retry-After, one interval), 5 s (the interval, unchanged).
-        Assert.Equal(new[] { 5.0, 5.0, 20.0, 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN6, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>A <c>Retry-After</c> shorter than the interval is a minimum, not a shortcut: the interval is still served.</summary>
@@ -182,7 +189,7 @@ public class Contract164DevicePollRateLimitTests
 
         await client.DeviceLoginAsync(Login());
 
-        Assert.Equal(new[] { 5.0, 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN3, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>A <c>429</c> without <c>Retry-After</c> is still not terminal and still counts as one interval.</summary>
@@ -193,7 +200,7 @@ public class Contract164DevicePollRateLimitTests
 
         await client.DeviceLoginAsync(Login());
 
-        Assert.Equal(new[] { 5.0, 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN3, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>
@@ -212,7 +219,7 @@ public class Contract164DevicePollRateLimitTests
 
         Assert.True(error.IsExpiredToken);
         Assert.Equal(1, polls());
-        Assert.Equal(new[] { 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN2, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>The single <c>DevicePollAsync</c> call still raises the &#167;2 <c>OAuthProtocolError</c> of rule 9's first paragraph.</summary>
@@ -238,7 +245,7 @@ public class Contract164DevicePollRateLimitTests
 
         await client.DeviceLoginAsync(Login());
 
-        Assert.Equal(new[] { 5.0, 5.0, 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN4, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>The control for the case above: the same body as a <c>400</c> raises the interval for good.</summary>
@@ -252,7 +259,7 @@ public class Contract164DevicePollRateLimitTests
 
         await client.DeviceLoginAsync(Login());
 
-        Assert.Equal(new[] { 5.0, 10.0, 10.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>
@@ -270,7 +277,7 @@ public class Contract164DevicePollRateLimitTests
 
         Assert.Equal("device-access-token", set.AccessToken.Reveal());
         Assert.Equal(4, polls());
-        Assert.Equal(new[] { 5.0, 5.0 }, Intervals(sleeps));
+        Assert.Equal(ArrN3, Intervals(sleeps));
     }
 
     /// <summary>The same with retry disabled: one request per poll, so the loop takes an interval per failure (still not terminal).</summary>
@@ -284,7 +291,7 @@ public class Contract164DevicePollRateLimitTests
         await client.DeviceLoginAsync(Login());
 
         Assert.Equal(4, polls());
-        Assert.Equal(new[] { 5.0, 5.0, 5.0, 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN5, sleeps.Select(s => s.TotalSeconds).ToArray());
     }
 
     /// <summary>
@@ -302,7 +309,7 @@ public class Contract164DevicePollRateLimitTests
         (AxiamClient client, List<TimeSpan> sleeps, Func<int> polls) = SetUp(expiresIn: 600, interval: 5, ServerError500, ServerError500, Tokens);
         await client.DeviceLoginAsync(Login());
         Assert.Equal(3, polls());
-        Assert.Equal(new[] { 5.0 }, Intervals(sleeps));
+        Assert.Equal(ArrN2, Intervals(sleeps));
 
         // C164-54: the loop's sleeper served the interval and the two in-poll §16 waits (a few ms each) - a poll that
         // slept on the real clock instead would record only the interval.
@@ -532,7 +539,7 @@ public class Contract164DevicePollRateLimitTests
 
         Assert.True(error.IsExpiredToken);
         Assert.Equal(1, polls());
-        Assert.Equal(new[] { 5.0 }, sleeps.Select(s => s.TotalSeconds).ToArray());
+        Assert.Equal(ArrN2, sleeps.Select(s => s.TotalSeconds).ToArray());
         Assert.All(pollStarts, t => Assert.True(t - start < TimeSpan.FromSeconds(30)));
         // C164-48: a retry the deadline refused is never announced (§16.5).
         Assert.DoesNotContain(events, e => e is RetryEvent);

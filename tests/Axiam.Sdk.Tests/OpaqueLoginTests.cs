@@ -193,7 +193,7 @@ public sealed class OpaqueLoginTests : IDisposable
         }
     }
 
-    private static JsonElement Parse(string body) => JsonDocument.Parse(body).RootElement;
+    private static JsonElement Parse(string body) => JsonElement.Parse(body);
 
     private static string? Field(string body, string name) =>
         Parse(body).TryGetProperty(name, out JsonElement value) ? value.GetString() : null;

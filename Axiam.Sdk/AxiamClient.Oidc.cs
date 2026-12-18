@@ -304,7 +304,7 @@ public sealed partial class AxiamClient
     }
 
     /// <summary>Percent-encodes a query key/value pair per RFC 3986, with spaces as
-    /// <c>%20</c> (<see cref="Uri.EscapeDataString"/>'s behavior) rather than <c>+</c>
+    /// <c>%20</c> (<see cref="Uri.EscapeDataString(string)"/>'s behavior) rather than <c>+</c>
     /// (&#167;12.1 rule 5, &#167;12 port addendum item 10).</summary>
     private static string EncodeQueryParam(string key, string value) =>
         $"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(value)}";
@@ -1233,7 +1233,7 @@ public sealed partial class AxiamClient
     /// <summary>Adds <c>client_secret</c> for a confidential client, and omits it entirely
     /// for a public client — &#167;12.1 forbids sending an empty/null value for an absent
     /// optional field.</summary>
-    private void AppendOidcClientSecretIfConfigured(IDictionary<string, string> form)
+    private void AppendOidcClientSecretIfConfigured(Dictionary<string, string> form)
     {
         if (_oidcClientSecret is { } secret)
         {
@@ -1324,15 +1324,6 @@ public sealed partial class AxiamClient
         return mark >= 0 && withoutFragment[(mark + 1)..].Split('&').Any(IsTenantIdPair);
     }
 
-    /// <summary>
-    /// POSTs an <c>application/x-www-form-urlencoded</c> body (&#167;12.1 note 1) to
-    /// <paramref name="endpointUrl"/> (an ABSOLUTE URL taken from the discovery document,
-    /// never hardcoded relative to this client's own base URL — &#167;12.3 rule 6) through
-    /// the SAME <c>_httpClient</c>/<c>AxiamHttpMessageHandler</c> choke point every other
-    /// REST call in this SDK uses, so &#167;5's X-Tenant-ID header, &#167;3's CSRF echo, and
-    /// the &#167;4 cookie jar / &#167;6 TLS transport all apply unconditionally, exactly as
-    /// CONTRACT.md &#167;12.1 note 2 requires.
-    /// </summary>
     /// <summary>
     /// Whether this client presents a &#167;6.1 mTLS client certificate, and so whether
     /// CONTRACT.md &#167;21.3 rule 2 applies to the calls it makes.
@@ -1455,6 +1446,15 @@ public sealed partial class AxiamClient
         string topLevel)
         => PreferredEndpoint(configuration, pick, topLevel) ?? topLevel;
 
+    /// <summary>
+    /// POSTs an <c>application/x-www-form-urlencoded</c> body (&#167;12.1 note 1) to
+    /// <paramref name="endpointUrl"/> (an ABSOLUTE URL taken from the discovery document,
+    /// never hardcoded relative to this client's own base URL — &#167;12.3 rule 6) through
+    /// the SAME <c>_httpClient</c>/<c>AxiamHttpMessageHandler</c> choke point every other
+    /// REST call in this SDK uses, so &#167;5's X-Tenant-ID header, &#167;3's CSRF echo, and
+    /// the &#167;4 cookie jar / &#167;6 TLS transport all apply unconditionally, exactly as
+    /// CONTRACT.md &#167;12.1 note 2 requires.
+    /// </summary>
     private async Task<HttpResponseMessage> PostOAuth2FormAsync(
         string endpointUrl, IDictionary<string, string> form, Guid tenantId, CancellationToken cancellationToken, bool retryEligible = false)
     {

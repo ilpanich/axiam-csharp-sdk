@@ -61,11 +61,11 @@ public sealed class Rule9BoundTokenMiddlewareTests
         var fixture = new JwksFixture();
         (X509Certificate2 cert, string thumbprint) = SelfSignedCert();
         string token = BoundToken(fixture, thumbprint);
-        using IHost host = await CreateHostAsync(fixture, presentedCertificate: cert).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(fixture, presentedCertificate: cert);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -77,11 +77,11 @@ public sealed class Rule9BoundTokenMiddlewareTests
         (X509Certificate2 _, string boundThumbprint) = SelfSignedCert();
         (X509Certificate2 differentCert, string _) = SelfSignedCert();
         string token = BoundToken(fixture, boundThumbprint);
-        using IHost host = await CreateHostAsync(fixture, presentedCertificate: differentCert).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(fixture, presentedCertificate: differentCert);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -92,11 +92,11 @@ public sealed class Rule9BoundTokenMiddlewareTests
         var fixture = new JwksFixture();
         (X509Certificate2 _, string boundThumbprint) = SelfSignedCert();
         string token = BoundToken(fixture, boundThumbprint);
-        using IHost host = await CreateHostAsync(fixture, presentedCertificate: null).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(fixture, presentedCertificate: null);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -110,15 +110,15 @@ public sealed class Rule9BoundTokenMiddlewareTests
         string unboundToken = fixture.SignJwt("user-1", TenantId, Array.Empty<string>(), DateTimeOffset.UtcNow.AddMinutes(5));
         (X509Certificate2 someCert, string _) = SelfSignedCert();
 
-        using IHost hostNoCert = await CreateHostAsync(fixture, presentedCertificate: null).ConfigureAwait(false);
+        using IHost hostNoCert = await CreateHostAsync(fixture, presentedCertificate: null);
         HttpClient clientNoCert = hostNoCert.GetTestClient();
         clientNoCert.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", unboundToken);
-        Assert.Equal(HttpStatusCode.OK, (await clientNoCert.GetAsync("/protected").ConfigureAwait(false)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clientNoCert.GetAsync("/protected")).StatusCode);
 
-        using IHost hostWithCert = await CreateHostAsync(fixture, presentedCertificate: someCert).ConfigureAwait(false);
+        using IHost hostWithCert = await CreateHostAsync(fixture, presentedCertificate: someCert);
         HttpClient clientWithCert = hostWithCert.GetTestClient();
         clientWithCert.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", unboundToken);
-        Assert.Equal(HttpStatusCode.OK, (await clientWithCert.GetAsync("/protected").ConfigureAwait(false)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await clientWithCert.GetAsync("/protected")).StatusCode);
     }
 
     [Fact]
@@ -134,11 +134,11 @@ public sealed class Rule9BoundTokenMiddlewareTests
             cnf = new { jkt = "some-dpop-key-thumbprint-xxxxxxxxxxxxxxxxx" },
         });
         (X509Certificate2 someCert, string _) = SelfSignedCert();
-        using IHost host = await CreateHostAsync(fixture, presentedCertificate: someCert).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(fixture, presentedCertificate: someCert);
         HttpClient client = host.GetTestClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

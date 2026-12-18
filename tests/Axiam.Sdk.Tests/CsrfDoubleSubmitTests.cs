@@ -118,7 +118,7 @@ public class CsrfDoubleSubmitTests
         Assert.Null(server.LastCsrfHeader);
     }
 
-    private static HttpContent JsonBody(string json) => new StringContent(json, Encoding.UTF8, "application/json");
+    private static StringContent JsonBody(string json) => new StringContent(json, Encoding.UTF8, "application/json");
 
     /// <summary>
     /// Fake AXIAM server enforcing cookie double-submit exactly as the real

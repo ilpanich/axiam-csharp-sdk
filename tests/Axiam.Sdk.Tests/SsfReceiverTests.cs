@@ -23,6 +23,8 @@ namespace Axiam.Sdk.Tests;
 /// </summary>
 public sealed class SsfReceiverTests : IDisposable
 {
+    private static readonly string[] ArrA1A2 = new[] { "a1", "a2" };
+
     private static readonly Uri Base = new("https://axiam.test");
     private const string Issuer = "https://axiam.test/t/7c1e";
     private const string Audience = "https://rp.example";
@@ -259,7 +261,7 @@ public sealed class SsfReceiverTests : IDisposable
         {
             MaxEvents = 10,
             ReturnImmediately = true,
-            Ack = new[] { "a1", "a2" },
+            Ack = ArrA1A2,
             SetErrs = new Dictionary<string, SetErr> { ["e1"] = SetErr.FromReason(SetFailureReason.InvalidIssuer), ["e2"] = new("invalid_key", "rotated") },
         });
 

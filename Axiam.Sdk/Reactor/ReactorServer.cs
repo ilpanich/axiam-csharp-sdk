@@ -207,9 +207,12 @@ public sealed class ReactorServer : IAsyncDisposable
                 // A channel already torn down by the broker cannot be cancelled, and
                 // failing shutdown over that would turn a clean stop into an exception on
                 // the way out. The exception TYPE only — never a key, never a URI.
-                _logger.LogDebug(
-                    "axiam_sdk_reactor: consumer cancel failed during shutdown ({Failure})",
-                    e.GetType().Name);
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug(
+                        "axiam_sdk_reactor: consumer cancel failed during shutdown ({Failure})",
+                        e.GetType().Name);
+                }
             }
         }
 
@@ -521,7 +524,10 @@ public sealed class ReactorServer : IAsyncDisposable
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             // §19.2 rule 2: telemetry is not permitted to fail the dispatch that fired it.
-            _logger.LogDebug("axiam_sdk_reactor: telemetry hook threw ({Failure})", e.GetType().Name);
+            if (_logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug("axiam_sdk_reactor: telemetry hook threw ({Failure})", e.GetType().Name);
+            }
         }
     }
 

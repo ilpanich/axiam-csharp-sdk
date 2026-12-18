@@ -17,6 +17,8 @@ namespace Axiam.Sdk.Tests;
 /// </summary>
 public sealed class ClientRegistrationTests
 {
+    private static readonly string[] ArrHttpsA = new[] { "https://a" };
+
     private static readonly Uri Base = new("https://axiam.test");
     private const string ClientId = "c-1f0e";
     private const string RefreshPath = "/api/v1/auth/refresh";
@@ -367,7 +369,7 @@ public sealed class ClientRegistrationTests
         Assert.Null(r.ClientIdIssuedAt);
         Assert.Null(r.GrantTypes);
         Assert.True(r.Extra.ContainsKey("grant_types"));
-        Assert.Equal(new[] { "https://a" }, r.RedirectUris);
+        Assert.Equal(ArrHttpsA, r.RedirectUris);
 
         using JsonDocument body = JsonDocument.Parse(r.ToUpdateBody());
         Assert.False(body.RootElement.TryGetProperty("client_id_issued_at", out _));

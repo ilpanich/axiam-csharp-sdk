@@ -20,6 +20,8 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class ReactorRegistryTests
 {
+    private static readonly string[] ArrAuthzCheck = new[] { "authz.check" };
+
     // ---- §22.5 the namespace-prefix rule -----------------------------------
 
     [Fact]
@@ -179,7 +181,7 @@ public class ReactorRegistryTests
         Assert.Equal(FailurePolicy.FailOpen, ReactorEvents.DefaultFailurePolicyFor(Array.Empty<string>()));
 
         // An event the server would refuse at registration must not be guessed a policy for.
-        Assert.Equal(FailurePolicy.FailOpen, ReactorEvents.DefaultFailurePolicyFor(new[] { "authz.check" }));
+        Assert.Equal(FailurePolicy.FailOpen, ReactorEvents.DefaultFailurePolicyFor(ArrAuthzCheck));
         Assert.Throws<ArgumentNullException>(() => ReactorEvents.DefaultFailurePolicyFor(null!));
     }
 

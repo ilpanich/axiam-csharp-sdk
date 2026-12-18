@@ -68,7 +68,7 @@ namespace Axiam.Sdk.AspNetCore;
 /// from the <c>axiam_access</c> COOKIE (not the <c>Authorization</c> header) and the
 /// request method is state-changing (anything other than GET/HEAD/OPTIONS), this
 /// middleware additionally requires the <c>X-CSRF-Token</c> request header to be
-/// present and equal (constant-time, <see cref="CryptographicOperations.FixedTimeEquals"/>)
+/// present and equal (constant-time, <see cref="CryptographicOperations.FixedTimeEquals(ReadOnlySpan{byte}, ReadOnlySpan{byte})"/>)
 /// to the <c>axiam_csrf</c> cookie value, rejecting with 403 on mismatch/absence.
 /// Bearer-header requests are CSRF-immune by construction — a cross-site attacker
 /// cannot set arbitrary request headers — but a cookie automatically attached by the
@@ -328,7 +328,7 @@ public sealed class AxiamAuthMiddleware
         // but the 401s this method is asked to attach one to.
         if (wwwAuthenticate is not null)
         {
-            context.Response.Headers["WWW-Authenticate"] = wwwAuthenticate;
+            context.Response.Headers.WWWAuthenticate = wwwAuthenticate;
         }
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/json";

@@ -18,6 +18,13 @@ namespace Axiam.Sdk.Tests.Management;
 [Trait("Category", "Fast")]
 public sealed class ManagementCoreTests : ManagementTestBase
 {
+    private static readonly string[] ArrAB = new[] { "a", "b" };
+    private static readonly string[] ArrGhost = new[] { "ghost" };
+    private static readonly string[] ArrE = new[] { "e" };
+    private static readonly string[] ArrEmail = new[] { "email" };
+    private static readonly string[] ArrGhostGroup = new[] { "ghost-group" };
+    private static readonly string[] ArrA = new[] { "a" };
+
     // ---- §27.4 rule 4: paging arithmetic --------------------------------
 
     /// <summary>A negative offset or a zero limit is a caller bug, caught at construction.</summary>
@@ -63,11 +70,11 @@ public sealed class ManagementCoreTests : ManagementTestBase
     [Fact]
     public void APageReportsWhereTheNextOneStarts()
     {
-        var middle = new Page<string>(new[] { "a", "b" }, total: 5, offset: 0, limit: 2);
+        var middle = new Page<string>(ArrAB, total: 5, offset: 0, limit: 2);
         Assert.False(middle.IsLast);
         Assert.Equal(2, middle.NextPage()!.Offset);
 
-        var last = new Page<string>(new[] { "e" }, total: 5, offset: 4, limit: 2);
+        var last = new Page<string>(ArrE, total: 5, offset: 4, limit: 2);
         Assert.True(last.IsLast);
         Assert.Null(last.NextPage());
 
@@ -79,7 +86,7 @@ public sealed class ManagementCoreTests : ManagementTestBase
 
         // A server that reported no limit must not produce a zero-limit next window,
         // which PageRequest would reject.
-        var noLimit = new Page<string>(new[] { "a" }, total: 5, offset: 0, limit: 0);
+        var noLimit = new Page<string>(ArrA, total: 5, offset: 0, limit: 0);
         Assert.Null(noLimit.NextPage()!.Limit);
 
         Assert.True(Page<string>.Empty().IsLast);
@@ -125,8 +132,8 @@ public sealed class ManagementCoreTests : ManagementTestBase
         string text = ManagementSupport.EncodeBody(
             "users.update", new UpdateUserRequest { Email = "x@example.test" });
 
-        JsonElement root = JsonDocument.Parse(text).RootElement;
-        Assert.Equal(new[] { "email" }, root.EnumerateObject().Select(p => p.Name));
+        JsonElement root = JsonElement.Parse(text);
+        Assert.Equal(ArrEmail, root.EnumerateObject().Select(p => p.Name));
         Assert.Equal("x@example.test", root.GetProperty("email").GetString());
     }
 
@@ -219,7 +226,7 @@ public sealed class ManagementCoreTests : ManagementTestBase
                 {
                     new ManagementManifest.RoleSpec(
                         "editor", "Editor", "Edits", false,
-                        new[] { new ManagementManifest.GrantSpec("read", null, new[] { "ghost" }) }),
+                        new[] { new ManagementManifest.GrantSpec("read", null, ArrGhost) }),
                 },
             }));
 
@@ -238,7 +245,7 @@ public sealed class ManagementCoreTests : ManagementTestBase
                 {
                     new ManagementManifest.UserSpec(
                         "alice", "alice", "a@example.test", null,
-                        Roles: new ManagementManifest.RoleBinding[] { "ghost-role" }, Groups: new[] { "ghost-group" }),
+                        Roles: new ManagementManifest.RoleBinding[] { "ghost-role" }, Groups: ArrGhostGroup),
                 },
             }));
 

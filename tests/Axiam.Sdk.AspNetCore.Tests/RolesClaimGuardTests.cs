@@ -25,6 +25,10 @@ namespace Axiam.Sdk.AspNetCore.Tests;
 [Trait("Category", "Integration")]
 public sealed class RolesClaimGuardTests
 {
+    private static readonly string[] ArrViewer = new[] { "viewer" };
+    private static readonly string[] ArrAdmin = new[] { "admin" };
+    private static readonly string[] ArrAdmin2 = new[] { "Admin" };
+
     private const string TenantId = "acme-tenant";
     private static readonly Uri BaseUrl = new("https://axiam.test");
 
@@ -54,10 +58,10 @@ public sealed class RolesClaimGuardTests
     private static string TokenFor(JwksFixture fixture, string recipe) => recipe switch
     {
         "scope-admin-no-roles" => Token(fixture, roles: null, scope: "openid admin"),
-        "roles-admin" => Token(fixture, roles: new[] { "admin" }, scope: "openid"),
+        "roles-admin" => Token(fixture, roles: ArrAdmin, scope: "openid"),
         "roles-empty-scope-admin" => Token(fixture, roles: Array.Empty<string>(), scope: "openid admin"),
-        "roles-other" => Token(fixture, roles: new[] { "viewer" }, scope: "admin"),
-        "roles-capital-admin" => Token(fixture, roles: new[] { "Admin" }, scope: "openid"),
+        "roles-other" => Token(fixture, roles: ArrViewer, scope: "admin"),
+        "roles-capital-admin" => Token(fixture, roles: ArrAdmin2, scope: "openid"),
         "roles-string" => Token(fixture, roles: "admin", scope: "openid"),
         _ => throw new ArgumentOutOfRangeException(nameof(recipe)),
     };

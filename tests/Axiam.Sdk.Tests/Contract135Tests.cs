@@ -267,7 +267,7 @@ public sealed class Contract135Tests : IDisposable
             await client.OpaqueEnrollmentForSelfAsync(Password, CancellationToken.None);
 
         Assert.NotNull(registerBody);
-        JsonElement body = JsonDocument.Parse(registerBody!).RootElement;
+        JsonElement body = JsonElement.Parse(registerBody!);
         Assert.Equal(PrincipalTenant, body.GetProperty("tenant_id").GetString());
         // A slug naming the acting tenant would out-vote the principal tenant id.
         Assert.False(body.TryGetProperty("tenant_slug", out _));
@@ -298,7 +298,7 @@ public sealed class Contract135Tests : IDisposable
         await client.OpaqueEnrollmentAsync(Password, CancellationToken.None);
 
         Assert.NotNull(registerBody);
-        JsonElement body = JsonDocument.Parse(registerBody!).RootElement;
+        JsonElement body = JsonElement.Parse(registerBody!);
         Assert.Equal(ActingTenantSlug, body.GetProperty("tenant_slug").GetString());
         Assert.False(body.TryGetProperty("tenant_id", out _));
     }
@@ -370,7 +370,7 @@ public sealed class Contract135Tests : IDisposable
                 ManagementJson.Wire),
         })
         {
-            JsonElement parsed = JsonDocument.Parse(body).RootElement;
+            JsonElement parsed = JsonElement.Parse(body);
             JsonElement sent = parsed.GetProperty("tenant_scope");
             Assert.Equal(1, sent.GetArrayLength());
             Assert.Equal(scoped, Guid.Parse(sent[0].GetString()!));

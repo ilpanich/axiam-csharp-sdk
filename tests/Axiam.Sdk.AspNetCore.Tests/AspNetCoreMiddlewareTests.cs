@@ -31,6 +31,9 @@ namespace Axiam.Sdk.AspNetCore.Tests;
 [Trait("Category", "Integration")]
 public sealed class AspNetCoreMiddlewareTests
 {
+    private static readonly string[] ArrViewer = new[] { "viewer" };
+    private static readonly string[] ArrAdmin = new[] { "admin" };
+
     private const string TenantId = "acme-tenant";
     private const string OtherTenantId = "other-tenant";
     private static readonly Uri BaseUrl = new("https://axiam.test");
@@ -40,10 +43,10 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -53,14 +56,14 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(userId, body); // proves a real ClaimsPrincipal (user_id claim) was injected
@@ -71,14 +74,14 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         // Signature-valid, but for a DIFFERENT tenant than the app is configured for —
         // proves the mandatory post-signature tenant_id check (Pitfall 3).
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), OtherTenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), OtherTenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -94,13 +97,13 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), OtherTenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), OtherTenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         client.DefaultRequestHeaders.Add("X-Tenant-ID", OtherTenantId);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -111,15 +114,15 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         client.DefaultRequestHeaders.Add("X-Tenant-ID", TenantId);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(userId, body);
@@ -138,12 +141,12 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string token = fixture.SignIdToken(new { sub = Guid.NewGuid().ToString(), tenant_id = TenantId });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -157,7 +160,7 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string token = fixture.SignIdToken(new
         {
@@ -168,7 +171,7 @@ public sealed class AspNetCoreMiddlewareTests
         });
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -178,12 +181,12 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { AllowAccess = false };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "viewer" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrViewer, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/documents/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/documents/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -193,12 +196,12 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { AllowAccess = true };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/documents/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/documents/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -211,13 +214,13 @@ public sealed class AspNetCoreMiddlewareTests
         // removal (CONTRACT.md §11.2.3) applies uniformly, not just to the new form.
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/documents-no-id").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/documents-no-id");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("invalid_request", body);
@@ -230,12 +233,12 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { AllowAccess = true };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -245,13 +248,13 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { AllowAccess = false };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "viewer" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrViewer, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Contains("authorization_denied", body);
@@ -264,10 +267,10 @@ public sealed class AspNetCoreMiddlewareTests
         // unauthenticated request 401s exactly like a bare [Authorize] endpoint.
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -277,13 +280,13 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/attr-documents-missing").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/attr-documents-missing");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("invalid_request", body);
@@ -294,13 +297,13 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync("/attr-documents-nonguid/not-a-guid").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/attr-documents-nonguid/not-a-guid");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("invalid_request", body);
@@ -311,14 +314,14 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { AllowAccess = true };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         Guid docId = Guid.NewGuid();
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{docId}").ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{docId}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(serverHandler.LastCheckAccessRequestBody);
@@ -337,13 +340,13 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { ThrowNetworkErrorOnCheckAccess = true };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("authz_unavailable", body);
@@ -358,13 +361,13 @@ public sealed class AspNetCoreMiddlewareTests
         // an unhandled 500.
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { StatusCodeOnCheckAccess = HttpStatusCode.Forbidden };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Contains("authorization_denied", body);
@@ -379,13 +382,13 @@ public sealed class AspNetCoreMiddlewareTests
         // CLOSED to 503 authz_unavailable per CONTRACT.md §11.2.5, never 401.
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument()) { StatusCodeOnCheckAccess = HttpStatusCode.Unauthorized };
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync($"/attr-documents/{Guid.NewGuid()}");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("authz_unavailable", body);
@@ -398,15 +401,15 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
-        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(Guid.NewGuid().ToString(), TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/protected");
         request.Headers.Add("Cookie", $"axiam_access={token}; axiam_csrf=csrf-abc");
         // No X-CSRF-Token header attached.
 
-        HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
+        HttpResponseMessage response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -416,17 +419,17 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/protected");
         request.Headers.Add("Cookie", $"axiam_access={token}; axiam_csrf=csrf-abc");
         request.Headers.Add("X-CSRF-Token", "csrf-abc");
 
-        HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(userId, body);
@@ -437,18 +440,18 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/protected");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         // No CSRF cookie/header at all — a Bearer-header request is CSRF-immune by
         // construction (a cross-site attacker cannot set custom headers).
 
-        HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(userId, body);
@@ -459,17 +462,17 @@ public sealed class AspNetCoreMiddlewareTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new FakeAxiamServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
         string userId = Guid.NewGuid().ToString();
-        string token = fixture.SignJwt(userId, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+        string token = fixture.SignJwt(userId, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var request = new HttpRequestMessage(HttpMethod.Get, "/protected");
         request.Headers.Add("Cookie", $"axiam_access={token}");
         // No CSRF cookie/header — a safe method must not require one.
 
-        HttpResponseMessage response = await client.SendAsync(request).ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(userId, body);

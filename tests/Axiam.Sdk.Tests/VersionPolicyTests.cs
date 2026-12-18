@@ -39,8 +39,17 @@ namespace Axiam.Sdk.Tests;
 /// </para>
 /// </remarks>
 [Trait("Category", "Fast")]
-public sealed class VersionPolicyTests
+public sealed partial class VersionPolicyTests
 {
+    [GeneratedRegex(@"<TargetFrameworks>([^<]*)</TargetFrameworks>")]
+    private static partial Regex TargetFrameworksElement();
+
+    [GeneratedRegex(@"<TargetFramework>([^<]*)</TargetFramework>")]
+    private static partial Regex TargetFrameworkElement();
+
+    [GeneratedRegex(@"""TargetFramework""\s*:\s*""([^""]+)""")]
+    private static partial Regex DocfxTargetFramework();
+
     /// <summary>
     /// End-of-support dates for the .NET releases this policy can reason about,
     /// from https://dotnet.microsoft.com/platform/support/policy/dotnet-core.
@@ -51,7 +60,7 @@ public sealed class VersionPolicyTests
     /// anything on the day that release goes out of support, which is exactly
     /// the failure this whole class exists to prevent.
     /// </remarks>
-    private static readonly IReadOnlyDictionary<string, DateTime> EndOfSupport =
+    private static readonly Dictionary<string, DateTime> EndOfSupport =
         new Dictionary<string, DateTime>(StringComparer.Ordinal)
         {
             ["net6.0"] = new DateTime(2024, 11, 12, 0, 0, 0, DateTimeKind.Utc),
@@ -105,18 +114,18 @@ public sealed class VersionPolicyTests
             "could not locate the repository root (Axiam.Sdk.sln not found in any ancestor of the test assembly)");
     }
 
-    private static IReadOnlyList<string> TargetFrameworksOf(string csprojPath)
+    private static string[] TargetFrameworksOf(string csprojPath)
     {
         string text = File.ReadAllText(csprojPath);
 
-        Match multi = Regex.Match(text, @"<TargetFrameworks>([^<]*)</TargetFrameworks>");
+        Match multi = TargetFrameworksElement().Match(text);
         if (multi.Success)
         {
             return multi.Groups[1].Value
                 .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         }
 
-        Match single = Regex.Match(text, @"<TargetFramework>([^<]*)</TargetFramework>");
+        Match single = TargetFrameworkElement().Match(text);
         Assert.True(
             single.Success,
             $"{Path.GetFileName(csprojPath)} declares neither <TargetFramework> nor <TargetFrameworks>");
@@ -236,7 +245,7 @@ public sealed class VersionPolicyTests
         string root = FindRepoRoot();
         string docfx = File.ReadAllText(Path.Combine(root, "docfx.json"));
 
-        Match match = Regex.Match(docfx, @"""TargetFramework""\s*:\s*""([^""]+)""");
+        Match match = DocfxTargetFramework().Match(docfx);
         Assert.True(match.Success, "docfx.json declares no TargetFramework for metadata extraction");
 
         Assert.Contains(match.Groups[1].Value, SupportedFrameworks.All);

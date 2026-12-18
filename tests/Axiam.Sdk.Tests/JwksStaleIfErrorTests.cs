@@ -376,11 +376,11 @@ public sealed class JwksStaleIfErrorTests
 
         // The first verification starts the hanging fetch; others while it is in flight must not queue behind it.
         Task<System.Text.Json.JsonElement?> first = verifier.VerifyAsync(Token(fixture), Tenant);
-        Assert.Same(first, await Task.WhenAny(first, Task.Delay(TimeSpan.FromSeconds(5))));
+        await first.WaitAsync(TimeSpan.FromSeconds(5));
         for (int i = 0; i < 3; i++)
         {
             Task<System.Text.Json.JsonElement?> next = verifier.VerifyAsync(Token(fixture), Tenant);
-            Assert.Same(next, await Task.WhenAny(next, Task.Delay(TimeSpan.FromSeconds(5))));
+            await next.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.NotNull(await next);
         }
         release.SetResult();

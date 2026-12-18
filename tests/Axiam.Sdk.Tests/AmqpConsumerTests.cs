@@ -38,6 +38,10 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class AmqpConsumerTests
 {
+    private static readonly string[] ArrKeyVersionReplay = new[] { "key_version", "replay" };
+    private static readonly string[] ArrExchangeReasonRoutingKey = new[] { "exchange", "reason", "routing_key", "tenant_id", "timestamp" };
+    private static readonly string[] ArrNackAckNack = new[] { "nack", "ack", "nack" };
+
     private static readonly string FixturePath =
         Path.Combine(AppContext.BaseDirectory, "Fixtures", "amqp_hmac_vectors.json");
 
@@ -52,7 +56,7 @@ public class AmqpConsumerTests
         ReplayGuard guard,
         AmqpEventType type = AmqpEventType.AuthzRequest,
         TimeProvider? clock = null) =>
-        AxiamAmqpConsumer.CreateReceivedHandler(channel, type, ConsumerTenant, "axiam.queue", key, handler, logger, guard, CancellationToken.None, clock);
+        AxiamAmqpConsumer.CreateReceivedHandler(channel, type, ConsumerTenant, "axiam.queue", key, handler, logger, guard, clock, CancellationToken.None);
 
     private sealed record AckNackCall(string Type, ulong DeliveryTag, bool Multiple, bool Requeue);
 
@@ -596,16 +600,18 @@ public class AmqpConsumerTests
         Assert.Equal("ack", Assert.Single(calls).Type);
     }
 
-    public static IEnumerable<object[]> RefusedBodies()
+    public static TheoryData<string, string, bool> RefusedBodies()
     {
+        var data = new TheoryData<string, string, bool>();
         const string good = """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z"}""";
-        yield return new object[] { "nested duplicate member", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z","x":{"k":1,"k":2}}""", false };
-        yield return new object[] { "trailing newline", good, true };
-        yield return new object[] { "trailing space", good, true };
-        yield return new object[] { "reordered members", """{"tenant_id":"t","correlation_id":"c","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z"}""", false };
-        yield return new object[] { "extra member", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z","extra":1}""", false };
-        yield return new object[] { "top-level names that fold together", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","Action":"b","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z"}""", false };
-        yield return new object[] { "validly signed AuthzResponse", """{"correlation_id":"c","allowed":true,"reason_code":"allowed","tenant_id":"t","nonce":"n"}""", false };
+        data.Add("nested duplicate member", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z","x":{"k":1,"k":2}}""", false);
+        data.Add("trailing newline", good, true);
+        data.Add("trailing space", good, true);
+        data.Add("reordered members", """{"tenant_id":"t","correlation_id":"c","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z"}""", false);
+        data.Add("extra member", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z","extra":1}""", false);
+        data.Add("top-level names that fold together", """{"correlation_id":"c","tenant_id":"t","subject_id":"s","action":"a","Action":"b","resource_id":"r","key_version":2,"nonce":"n","issued_at":"2026-07-10T12:00:00Z"}""", false);
+        data.Add("validly signed AuthzResponse", """{"correlation_id":"c","allowed":true,"reason_code":"allowed","tenant_id":"t","nonce":"n"}""", false);
+        return data;
     }
 
     [Theory]
@@ -711,7 +717,7 @@ public class AmqpConsumerTests
         });
         Assert.All(logger.Events, e =>
             Assert.Equal(
-                new[] { "exchange", "reason", "routing_key", "tenant_id", "timestamp" },
+                ArrExchangeReasonRoutingKey,
                 e.Keys.Where(k => !k.StartsWith('{')).OrderBy(k => k, StringComparer.Ordinal).ToArray()));
     }
 
@@ -802,24 +808,26 @@ public class AmqpConsumerTests
     private static string AuthzCanonical(string key = "2", string issuedAt = "2026-07-10T12:00:00Z", string nonce = "55555555-5555-5555-5555-555555555555") =>
         $$"""{"correlation_id":"11111111-1111-1111-1111-111111111111","tenant_id":"22222222-2222-2222-2222-222222222222","subject_id":"33333333-3333-3333-3333-333333333333","action":"read","resource_id":"44444444-4444-4444-4444-444444444444","key_version":{{key}},"nonce":"{{nonce}}","issued_at":"{{issuedAt}}"}""";
 
-    public static IEnumerable<object[]> ReasonOrder()
+    public static TheoryData<string, byte[]> ReasonOrder()
     {
+        var data = new TheoryData<string, byte[]>();
         string good = AuthzCanonical();
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes("{not json") };
-        yield return new object[] { "malformed", Encoding.UTF8.GetBytes(good + " trailing") };
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes(good) };
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes(good[..^1] + ",\"HMAC_SIGNATURE\":\"" + new string('a', 64) + "\"}") }; // case variant only
-        yield return new object[] { "malformed", SignedWire(AuthzCanonical(issuedAt: "2026-07-10T12:00:00")) }; // no offset
-        yield return new object[] { "malformed", SignedWire(AuthzCanonical(nonce: "{55555555-5555-5555-5555-555555555555}")) }; // not form D
+        data.Add("malformed", Encoding.UTF8.GetBytes("{not json"));
+        data.Add("malformed", Encoding.UTF8.GetBytes(good + " trailing"));
+        data.Add("unsigned", Encoding.UTF8.GetBytes(good));
+        data.Add("unsigned", Encoding.UTF8.GetBytes(good[..^1] + ",\"HMAC_SIGNATURE\":\"" + new string('a', 64) + "\"}")); // case variant only
+        data.Add("malformed", SignedWire(AuthzCanonical(issuedAt: "2026-07-10T12:00:00"))); // no offset
+        data.Add("malformed", SignedWire(AuthzCanonical(nonce: "{55555555-5555-5555-5555-555555555555}"))); // not form D
         // unsigned wins over a duplicate member (position 2 before 3)
-        yield return new object[] { "unsigned", Encoding.UTF8.GetBytes(good[..^1] + ",\"action\":\"x\"}") };
-        yield return new object[] { "malformed", SignedWire(good[..^1] + ",\"extra\":1}") }; // layout
-        yield return new object[] { "signature", WrongKey(good) };
-        yield return new object[] { "malformed", SignedWire(AuthzCanonical(nonce: "not-a-uuid")) }; // decode, after the HMAC
-        yield return new object[] { "malformed", SignedWire(AuthzCanonical(issuedAt: "yesterday")) };
-        yield return new object[] { "malformed", SignedWire(AuthzCanonical(key: "\"2\"")) };
-        yield return new object[] { "key_version", SignedWire(AuthzCanonical(key: "1")) };
-        yield return new object[] { "stale", SignedWire(AuthzCanonical(issuedAt: "2026-07-10T11:00:00Z")) };
+        data.Add("unsigned", Encoding.UTF8.GetBytes(good[..^1] + ",\"action\":\"x\"}"));
+        data.Add("malformed", SignedWire(good[..^1] + ",\"extra\":1}")); // layout
+        data.Add("signature", WrongKey(good));
+        data.Add("malformed", SignedWire(AuthzCanonical(nonce: "not-a-uuid"))); // decode, after the HMAC
+        data.Add("malformed", SignedWire(AuthzCanonical(issuedAt: "yesterday")));
+        data.Add("malformed", SignedWire(AuthzCanonical(key: "\"2\"")));
+        data.Add("key_version", SignedWire(AuthzCanonical(key: "1")));
+        data.Add("stale", SignedWire(AuthzCanonical(issuedAt: "2026-07-10T11:00:00Z")));
+        return data;
     }
 
     private static byte[] WrongKey(string canonical) =>
@@ -842,7 +850,7 @@ public class AmqpConsumerTests
         Assert.DoesNotContain("22222222-2222-2222-2222-222222222222", logger.Warnings[0]); // the body's tenant, not ours
         Assert.Contains("timestamp", evt.Keys);
         Assert.Equal(
-            new[] { "exchange", "reason", "routing_key", "tenant_id", "timestamp" },
+            ArrExchangeReasonRoutingKey,
             evt.Keys.Where(k => !k.StartsWith('{')).OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain(new string('a', 64), logger.Warnings[0]);
     }
@@ -864,8 +872,8 @@ public class AmqpConsumerTests
         await received(new object(), Delivery(72, SignedWire(AuthzCanonical())));
 
         Assert.Equal(1, handled);
-        Assert.Equal(new[] { "key_version", "replay" }, logger.Events.Select(e => e["reason"]).ToArray());
-        Assert.Equal(new[] { "nack", "ack", "nack" }, calls.Select(c => c.Type).ToArray());
+        Assert.Equal(ArrKeyVersionReplay, logger.Events.Select(e => e["reason"]).ToArray());
+        Assert.Equal(ArrNackAckNack, calls.Select(c => c.Type).ToArray());
     }
 
     [Fact]

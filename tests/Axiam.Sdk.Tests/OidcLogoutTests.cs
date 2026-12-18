@@ -332,7 +332,7 @@ public class OidcLogoutTests
     // Contract 1.69 (#880): the server signs the logout token with a `kid`; the key is selected by it.
     // -----------------------------------------------------------------------
 
-    private static IReadOnlyList<KeyValuePair<string, object>> ServerLogoutHeader(string? kid) =>
+    private static KeyValuePair<string, object>[] ServerLogoutHeader(string? kid) =>
         kid is null
             ? new[] { new KeyValuePair<string, object>("alg", "EdDSA"), new KeyValuePair<string, object>("typ", "logout+jwt") }
             : new[]

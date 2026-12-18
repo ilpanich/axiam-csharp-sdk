@@ -283,7 +283,7 @@ public sealed class ManifestApi
         return snapshot;
     }
 
-    private static IReadOnlyList<CurrentBinding> ToCurrentBindings(IReadOnlyList<RoleAssignment> assignments) =>
+    private static List<CurrentBinding> ToCurrentBindings(IReadOnlyList<RoleAssignment> assignments) =>
         assignments.Select(a => new CurrentBinding(a.Role.Id, a.ResourceId, a.Inherit, a.TenantScope)).ToList();
 
     /// <summary>

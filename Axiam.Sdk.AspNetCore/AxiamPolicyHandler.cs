@@ -476,7 +476,7 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
             // `noCredential` vector, with no `error` parameter.
             if (_mcpChallenges is not null)
             {
-                context.Response.Headers["WWW-Authenticate"] = _mcpChallenges.NoCredential;
+                context.Response.Headers.WWWAuthenticate = _mcpChallenges.NoCredential;
             }
             return WriteJsonAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "authentication required");
         }
@@ -487,7 +487,7 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
         if (context.Items.TryGetValue(AxiamPolicyHandler.ChallengeItemKey, out object? challenge) &&
             challenge is string headerValue)
         {
-            context.Response.Headers["WWW-Authenticate"] = headerValue;
+            context.Response.Headers.WWWAuthenticate = headerValue;
         }
 
         return WriteJsonAsync(context, StatusCodes.Status403Forbidden, "authorization_denied", "insufficient permissions");

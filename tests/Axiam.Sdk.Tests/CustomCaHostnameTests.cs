@@ -34,7 +34,7 @@ public sealed class CustomCaHostnameTests
         byte[] serial = RandomNumberGenerator.GetBytes(8);
         using X509Certificate2 signed = leafRequest.Create(ca, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), serial);
         using X509Certificate2 withKey = signed.CopyWithPrivateKey(leafKey);
-        return (Encoding.ASCII.GetBytes(ca.ExportCertificatePem()), new X509Certificate2(withKey.Export(X509ContentType.Pfx)));
+        return (Encoding.ASCII.GetBytes(ca.ExportCertificatePem()), X509CertificateLoader.LoadPkcs12(withKey.Export(X509ContentType.Pfx), null));
     }
 
     private static HttpClient Client(DroppingServer server, byte[] caPem, out HttpClientHandler handler)
@@ -82,7 +82,7 @@ public sealed class CustomCaHostnameTests
     {
         (byte[] caPem, X509Certificate2 leaf) = CaAndLeaf(s => s.AddIpAddress(IPAddress.Loopback));
         using (leaf)
-        using (var ca = new X509Certificate2(caPem))
+        using (var ca = X509CertificateLoader.LoadCertificate(caPem))
         using (var chain = new X509Chain { ChainPolicy = { RevocationMode = X509RevocationMode.NoCheck } }) // as SslStream's own chain
         {
             // The chain really does build to the custom CA...

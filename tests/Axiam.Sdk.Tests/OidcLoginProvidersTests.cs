@@ -33,6 +33,9 @@ namespace Axiam.Sdk.Tests;
 [Trait("Category", "Fast")]
 public class OidcLoginProvidersTests
 {
+    private static readonly string[] ArrDisplayNameHasBundledMarkId = new[] { "display_name", "has_bundled_mark", "id", "inherited", "protocol", "provider_kind" };
+    private static readonly string[] ArrOrgIdOrgSlugTenantId = new[] { "org_id", "org_slug", "tenant_id", "tenant_slug" };
+
     private const string ProvidersPath = "/api/v1/auth/federation/providers";
     private const string OidcStartPath = "/api/v1/auth/federation/oidc/start";
     private const string OAuth2StartPath = "/api/v1/auth/federation/oauth2/start";
@@ -126,7 +129,7 @@ public class OidcLoginProvidersTests
             names.Add(parameter.GetProperty("name").GetString()!);
         }
         names.Sort(StringComparer.Ordinal);
-        Assert.Equal(new[] { "org_id", "org_slug", "tenant_id", "tenant_slug" }, names);
+        Assert.Equal(ArrOrgIdOrgSlugTenantId, names);
     }
 
     /// <summary>
@@ -143,7 +146,7 @@ public class OidcLoginProvidersTests
         var required = schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()!).ToList();
         required.Sort(StringComparer.Ordinal);
         Assert.Equal(
-            new[] { "display_name", "has_bundled_mark", "id", "inherited", "protocol", "provider_kind" },
+            ArrDisplayNameHasBundledMarkId,
             required);
 
         JsonElement properties = schema.GetProperty("properties");

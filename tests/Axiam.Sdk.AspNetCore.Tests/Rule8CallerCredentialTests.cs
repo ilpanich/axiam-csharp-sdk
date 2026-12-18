@@ -47,6 +47,9 @@ namespace Axiam.Sdk.AspNetCore.Tests;
 [Trait("Category", "Integration")]
 public sealed class Rule8CallerCredentialTests
 {
+    private static readonly string[] ArrViewer = new[] { "viewer" };
+    private static readonly string[] ArrAdmin = new[] { "admin" };
+
     private const string TenantId = "acme-tenant";
     private static readonly Uri BaseUrl = new("https://axiam.test");
 
@@ -58,27 +61,27 @@ public sealed class Rule8CallerCredentialTests
     {
         var fixture = new JwksFixture();
         var serverHandler = new JwksOnlyServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
         // Precondition, asserted rather than assumed: the application's own
         // credential really does pass this pipeline, so a substitution would have
         // succeeded.
         string appToken = fixture.SignJwt(
-            AppPrincipal, TenantId, new[] { "admin" }, DateTimeOffset.UtcNow.AddMinutes(15));
+            AppPrincipal, TenantId, ArrAdmin, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", appToken);
-        HttpResponseMessage appResponse = await client.GetAsync("/protected").ConfigureAwait(false);
+        HttpResponseMessage appResponse = await client.GetAsync("/protected");
         Assert.Equal(HttpStatusCode.OK, appResponse.StatusCode);
 
         // The caller's credential: correctly signed, right tenant, expired. It fails
         // rule 2 and nothing else, so the only way to admit it is to decide on a
         // credential the caller never presented.
         string expired = fixture.SignJwt(
-            "caller-1", TenantId, new[] { "viewer" }, DateTimeOffset.UtcNow.AddMinutes(-15));
+            "caller-1", TenantId, ArrViewer, DateTimeOffset.UtcNow.AddMinutes(-15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", expired);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain(
@@ -94,16 +97,16 @@ public sealed class Rule8CallerCredentialTests
         // the negative test above while still being wrong.
         var fixture = new JwksFixture();
         var serverHandler = new JwksOnlyServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
         string callerId = Guid.NewGuid().ToString();
         string callerToken = fixture.SignJwt(
-            callerId, TenantId, new[] { "viewer" }, DateTimeOffset.UtcNow.AddMinutes(15));
+            callerId, TenantId, ArrViewer, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", callerToken);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(callerId, body);
@@ -118,14 +121,14 @@ public sealed class Rule8CallerCredentialTests
         // ClaimsPrincipal empty, not merely unauthenticated.
         var fixture = new JwksFixture();
         var serverHandler = new JwksOnlyServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
         client.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", "not-a-real-jwt");
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain(AppPrincipal, body, StringComparison.Ordinal);
@@ -139,15 +142,15 @@ public sealed class Rule8CallerCredentialTests
         // is valid for this one.
         var fixture = new JwksFixture();
         var serverHandler = new JwksOnlyServerHandler(fixture.BuildJwksDocument());
-        using IHost host = await CreateHostAsync(serverHandler).ConfigureAwait(false);
+        using IHost host = await CreateHostAsync(serverHandler);
         HttpClient client = host.GetTestClient();
 
         string foreign = fixture.SignJwt(
-            "caller-1", "other-tenant", new[] { "viewer" }, DateTimeOffset.UtcNow.AddMinutes(15));
+            "caller-1", "other-tenant", ArrViewer, DateTimeOffset.UtcNow.AddMinutes(15));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", foreign);
 
-        HttpResponseMessage response = await client.GetAsync("/protected").ConfigureAwait(false);
-        string body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+        HttpResponseMessage response = await client.GetAsync("/protected");
+        string body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.DoesNotContain(AppPrincipal, body, StringComparison.Ordinal);

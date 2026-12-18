@@ -27,6 +27,12 @@ namespace Axiam.Sdk.Tests;
 /// </summary>
 public sealed class CibaTests : IDisposable
 {
+    private static readonly string[] ArrClientIdClientSecretRequest = new[] { "client_id", "client_secret", "request" };
+    private static readonly string[] ArrClientIdClientSecretLoginHint = new[] { "client_id", "client_secret", "login_hint", "scope" };
+    private static readonly string[] ArrPs256Es256Eddsa = new[] { "PS256", "ES256", "EdDSA" };
+    private static readonly string[] ArrAcrValuesBindingMessageClientId = new[] { "acr_values", "binding_message", "client_id", "client_secret", "id_token_hint", "requested_expiry", "resource", "scope" };
+    private static readonly string[] ArrPollPing = new[] { "poll", "ping" };
+
     private const string BcPath = "/oauth2/bc-authorize";
     private const string TokenPath = "/oauth2/token";
     private const string ClientId = "ciba-teller";
@@ -231,7 +237,7 @@ public sealed class CibaTests : IDisposable
 
         await client.CibaInitiateAsync(Request());
         Assert.Equal(
-            new[] { "client_id", "client_secret", "login_hint", "scope" },
+            ArrClientIdClientSecretLoginHint,
             _handler.To(BcPath)[0].Form().Keys.OrderBy(k => k, StringComparer.Ordinal));
 
         await client.CibaInitiateAsync(new CibaInitiateParams
@@ -245,7 +251,7 @@ public sealed class CibaTests : IDisposable
         });
         Dictionary<string, string> full = _handler.To(BcPath)[1].Form();
         Assert.Equal(
-            new[] { "acr_values", "binding_message", "client_id", "client_secret", "id_token_hint", "requested_expiry", "resource", "scope" },
+            ArrAcrValuesBindingMessageClientId,
             full.Keys.OrderBy(k => k, StringComparer.Ordinal));
         Assert.Equal("120", full["requested_expiry"]);
         Assert.Equal("Pay 42 EUR to ACME", full["binding_message"]);
@@ -559,7 +565,7 @@ public sealed class CibaTests : IDisposable
             foreach (CapturingHandler.Captured sent in _handler.To(BcPath))
             {
                 Dictionary<string, string> form = sent.Form();
-                Assert.Equal(new[] { "client_id", "client_secret", "request" }, form.Keys.OrderBy(k => k, StringComparer.Ordinal));
+                Assert.Equal(ArrClientIdClientSecretRequest, form.Keys.OrderBy(k => k, StringComparer.Ordinal));
                 string[] parts = form["request"].Split('.');
                 using JsonDocument header = JsonDocument.Parse(Unb64(parts[0]));
                 using JsonDocument claims = JsonDocument.Parse(Unb64(parts[1]));
@@ -652,8 +658,8 @@ public sealed class CibaTests : IDisposable
         AxiamClient client = Client();
         OidcConfiguration configuration = await client.OidcDiscoverAsync();
         Assert.Equal($"{Origin}{BcPath}", configuration.BackchannelAuthenticationEndpoint);
-        Assert.Equal(new[] { "poll", "ping" }, configuration.BackchannelTokenDeliveryModesSupported);
-        Assert.Equal(new[] { "PS256", "ES256", "EdDSA" }, configuration.BackchannelAuthenticationRequestSigningAlgValuesSupported);
+        Assert.Equal(ArrPollPing, configuration.BackchannelTokenDeliveryModesSupported);
+        Assert.Equal(ArrPs256Es256Eddsa, configuration.BackchannelAuthenticationRequestSigningAlgValuesSupported);
         Assert.False(configuration.BackchannelUserCodeParameterSupported);
 
         OidcConfiguration withoutCiba = JsonSerializer.Deserialize<OidcConfiguration>(Discovery(ciba: false))!;

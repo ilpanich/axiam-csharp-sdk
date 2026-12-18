@@ -34,6 +34,10 @@ namespace Axiam.Sdk.Tests;
 /// </remarks>
 public class D5ConformanceTests
 {
+    private static readonly bool[] ArrTrue = new[] { true };
+    private static readonly string[] ArrStartEndRetry = new[] { "start", "end", "retry", "start", "end" };
+    private static readonly int[] ArrN = new[] { 1, 2 };
+
     private static readonly Uri BaseUrl = new("https://axiam-d5.test");
     private static readonly Guid Resource = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
@@ -427,10 +431,10 @@ public class D5ConformanceTests
             }
         }
 
-        Assert.Equal(new[] { "start", "end", "retry", "start", "end" }, kinds);
+        Assert.Equal(ArrStartEndRetry, kinds);
         // Emitting both pairs as attempt 1 would make a retried call
         // indistinguishable from a single slow one.
-        Assert.Equal(new[] { 1, 2 }, attempts);
+        Assert.Equal(ArrN, attempts);
     }
 
     [Fact]
@@ -498,7 +502,7 @@ public class D5ConformanceTests
             BaseUrl, "acme", options, new ScriptHandler([HttpStatusCode.OK]));
 
         ConfigClampedEvent clamp = Assert.Single(
-            events.OfType<ConfigClampedEvent>().Where(e => e.Setting == "DecisionMemoTtl"));
+            events.OfType<ConfigClampedEvent>(), e => e.Setting == "DecisionMemoTtl");
         Assert.Equal(TimeSpan.FromSeconds(60).ToString(), clamp.Requested);
         Assert.Equal(DecisionMemo.MaxTtl.ToString(), clamp.Effective);
         Assert.Equal("§17.1 rule 2", clamp.ContractReference);
@@ -609,7 +613,7 @@ public class D5ConformanceTests
         await client.CheckAccessAsync("read", Resource);
 
         Assert.Equal(
-            new[] { "start", "end", "retry", "start", "end" },
+            ArrStartEndRetry,
             events.Select(e => e switch
             {
                 RequestStartEvent => "start",
@@ -644,7 +648,7 @@ public class D5ConformanceTests
 
         IReadOnlyList<bool> results = await client.BatchCheckAsync(OneCheck);
 
-        Assert.Equal(new[] { true }, results);
+        Assert.Equal(ArrTrue, results);
         Assert.Equal(2, handler.Calls);
         // The batch path, not the single-check one — a copy-pasted template would
         // silently merge two operations into one metric series.

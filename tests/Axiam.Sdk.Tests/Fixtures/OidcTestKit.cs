@@ -15,6 +15,14 @@ namespace Axiam.Sdk.Tests.Fixtures;
 /// </summary>
 public static class OidcTestKit
 {
+    private static readonly string[] ArrPublic = new[] { "public" };
+    private static readonly string[] ArrSub = new[] { "sub" };
+    private static readonly string[] ArrOpenid = new[] { "openid" };
+    private static readonly string[] ArrCode = new[] { "code" };
+    private static readonly string[] ArrAuthorizationCode = new[] { "authorization_code" };
+    private static readonly string[] ArrEddsa = new[] { "EdDSA" };
+    private static readonly string[] ArrClientSecretPost = new[] { "client_secret_post" };
+
     public const string ClientId = "test-relying-party";
     public const string ClientSecret = "test-client-secret";
     public const string TenantGuid = "22222222-2222-2222-2222-222222222222";
@@ -41,13 +49,13 @@ public static class OidcTestKit
                 jwks_uri = $"{origin}/oauth2/jwks",
                 revocation_endpoint = $"{origin}/oauth2/revoke",
                 introspection_endpoint = $"{origin}/oauth2/introspect",
-                response_types_supported = new[] { "code" },
-                subject_types_supported = new[] { "public" },
-                id_token_signing_alg_values_supported = new[] { "EdDSA" },
-                scopes_supported = new[] { "openid" },
-                token_endpoint_auth_methods_supported = new[] { "client_secret_post" },
-                claims_supported = new[] { "sub" },
-                grant_types_supported = new[] { "authorization_code" },
+                response_types_supported = ArrCode,
+                subject_types_supported = ArrPublic,
+                id_token_signing_alg_values_supported = ArrEddsa,
+                scopes_supported = ArrOpenid,
+                token_endpoint_auth_methods_supported = ArrClientSecretPost,
+                claims_supported = ArrSub,
+                grant_types_supported = ArrAuthorizationCode,
             });
         }
         var document = new
