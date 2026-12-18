@@ -873,7 +873,7 @@ public sealed partial class AxiamClient : IDisposable
             throw new AuthError("no active session to log out");
         }
 
-        JsonElement? claims = DecodeUnverifiedClaims(access);
+        JsonElement? claims = JwtClaims.DecodeUnverified(access);
         string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
         if (jti is null)
         {
@@ -906,7 +906,7 @@ public sealed partial class AxiamClient : IDisposable
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
 
-        JsonElement? claims = DecodeUnverifiedClaims(access);
+        JsonElement? claims = JwtClaims.DecodeUnverified(access);
         string? tenantIdClaim = claims is { } tc && tc.TryGetProperty("tenant_id", out JsonElement tEl) ? tEl.GetString() : null;
         if (tenantIdClaim is null || !Guid.TryParse(tenantIdClaim, out Guid tenantGuid))
         {
@@ -946,7 +946,7 @@ public sealed partial class AxiamClient : IDisposable
         }
         string? newRefresh = ReadCookie(RefreshCookieName);
 
-        JsonElement? newClaims = DecodeUnverifiedClaims(newAccess);
+        JsonElement? newClaims = JwtClaims.DecodeUnverified(newAccess);
         DateTimeOffset expiresAt = newClaims is { } nc && nc.TryGetProperty("exp", out JsonElement expEl) && expEl.TryGetInt64(out long expSeconds)
             ? DateTimeOffset.FromUnixTimeSeconds(expSeconds)
             : DateTimeOffset.UtcNow;
@@ -1479,36 +1479,5 @@ public sealed partial class AxiamClient : IDisposable
             }
         }
         return null;
-    }
-
-    private static JsonElement? DecodeUnverifiedClaims(string jwt)
-    {
-        string[] parts = jwt.Split('.');
-        if (parts.Length != 3)
-        {
-            return null;
-        }
-
-        try
-        {
-            byte[] payloadBytes = Base64UrlDecode(parts[1]);
-            using JsonDocument doc = JsonDocument.Parse(payloadBytes);
-            return doc.RootElement.Clone();
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static byte[] Base64UrlDecode(string s)
-    {
-        string padded = s.Replace('-', '+').Replace('_', '/');
-        switch (padded.Length % 4)
-        {
-            case 2: padded += "=="; break;
-            case 3: padded += "="; break;
-        }
-        return Convert.FromBase64String(padded);
     }
 }

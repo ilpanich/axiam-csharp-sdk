@@ -125,21 +125,8 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
 
-        CheckAccessRequest wire = await BuildWireRequestAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            // AsyncUnaryCall<T> itself is not directly awaitable via ConfigureAwait — its
-            // .ResponseAsync (a plain Task<T>) is the awaitable surface; `using` disposes
-            // the call's underlying HTTP/2 stream resources once the response is consumed.
-            using AsyncUnaryCall<CheckAccessResponse> call = _stub.CheckAccessAsync(
-                wire, deadline: DateTime.UtcNow.Add(CheckAccessDeadline), cancellationToken: cancellationToken);
-            CheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
-            return response.Allowed;
-        }
-        catch (RpcException ex)
-        {
-            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
-        }
+        CheckAccessResponse response = await SendCheckAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
+        return response.Allowed;
     }
 
     /// <summary>
@@ -152,25 +139,8 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     {
         ArgumentNullException.ThrowIfNull(checks);
 
-        var wireRequest = new BatchCheckAccessRequest();
-        foreach (AccessCheck check in checks)
-        {
-            CheckAccessRequest wire = await BuildWireRequestAsync(check.Action, check.ResourceId, check.Scope, check.SubjectId, cancellationToken)
-                .ConfigureAwait(false);
-            wireRequest.Requests.Add(wire);
-        }
-
-        try
-        {
-            using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
-                wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
-            BatchCheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
-            return response.Results.Select(r => r.Allowed).ToList();
-        }
-        catch (RpcException ex)
-        {
-            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
-        }
+        BatchCheckAccessResponse response = await SendBatchCheckAsync(checks, cancellationToken).ConfigureAwait(false);
+        return response.Results.Select(r => r.Allowed).ToList();
     }
 
     /// <summary>
@@ -194,18 +164,8 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
 
-        CheckAccessRequest wire = await BuildWireRequestAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            using AsyncUnaryCall<CheckAccessResponse> call = _stub.CheckAccessAsync(
-                wire, deadline: DateTime.UtcNow.Add(CheckAccessDeadline), cancellationToken: cancellationToken);
-            CheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
-            return ToDecision(response);
-        }
-        catch (RpcException ex)
-        {
-            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
-        }
+        CheckAccessResponse response = await SendCheckAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
+        return ToDecision(response);
     }
 
     /// <summary>
@@ -220,25 +180,8 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     {
         ArgumentNullException.ThrowIfNull(checks);
 
-        var wireRequest = new BatchCheckAccessRequest();
-        foreach (AccessCheck check in checks)
-        {
-            CheckAccessRequest wire = await BuildWireRequestAsync(check.Action, check.ResourceId, check.Scope, check.SubjectId, cancellationToken)
-                .ConfigureAwait(false);
-            wireRequest.Requests.Add(wire);
-        }
-
-        try
-        {
-            using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
-                wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
-            BatchCheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
-            return response.Results.Select(ToDecision).ToList();
-        }
-        catch (RpcException ex)
-        {
-            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
-        }
+        BatchCheckAccessResponse response = await SendBatchCheckAsync(checks, cancellationToken).ConfigureAwait(false);
+        return response.Results.Select(ToDecision).ToList();
     }
 
     /// <summary>
@@ -403,7 +346,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         // both wire fields against its own verified JWT claims and rejects
         // PERMISSION_DENIED on any mismatch, so a wrong hint here can only ever produce a
         // denial, never an over-grant.
-        claims ??= DecodeUnverifiedClaims(access);
+        claims ??= JwtClaims.DecodeUnverified(access);
 
         if (claims is not { } resolvedClaims)
         {
@@ -424,36 +367,55 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         return value.GetString()!;
     }
 
-    private static string DescriptionOf(RpcException ex) => ex.Status.Detail is { Length: > 0 } detail ? detail : ex.StatusCode.ToString();
-
-    private static JsonElement? DecodeUnverifiedClaims(string jwt)
+    /// <summary>
+    /// Sends one <c>CheckAccess</c> call and maps a terminal gRPC failure through
+    /// <see cref="ErrorMapper.FromGrpcStatus"/>. Shared by the bool and full-decision entry points.
+    /// </summary>
+    private async Task<CheckAccessResponse> SendCheckAsync(
+        string action, string resourceId, string? scope, string? subjectId, CancellationToken cancellationToken)
     {
-        string[] parts = jwt.Split('.');
-        if (parts.Length != 3)
+        CheckAccessRequest wire = await BuildWireRequestAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
+        try
         {
-            return null;
+            // AsyncUnaryCall<T> itself is not directly awaitable via ConfigureAwait — its
+            // .ResponseAsync (a plain Task<T>) is the awaitable surface; `using` disposes
+            // the call's underlying HTTP/2 stream resources once the response is consumed.
+            using AsyncUnaryCall<CheckAccessResponse> call = _stub.CheckAccessAsync(
+                wire, deadline: DateTime.UtcNow.Add(CheckAccessDeadline), cancellationToken: cancellationToken);
+            return await call.ResponseAsync.ConfigureAwait(false);
+        }
+        catch (RpcException ex)
+        {
+            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
+        }
+    }
+
+    /// <summary>
+    /// Sends one <c>BatchCheckAccess</c> call (results keep input order) and maps a terminal
+    /// gRPC failure through <see cref="ErrorMapper.FromGrpcStatus"/>. Shared by the bool and
+    /// full-decision entry points.
+    /// </summary>
+    private async Task<BatchCheckAccessResponse> SendBatchCheckAsync(IEnumerable<AccessCheck> checks, CancellationToken cancellationToken)
+    {
+        var wireRequest = new BatchCheckAccessRequest();
+        foreach (AccessCheck check in checks)
+        {
+            CheckAccessRequest wire = await BuildWireRequestAsync(check.Action, check.ResourceId, check.Scope, check.SubjectId, cancellationToken)
+                .ConfigureAwait(false);
+            wireRequest.Requests.Add(wire);
         }
 
         try
         {
-            byte[] payloadBytes = Base64UrlDecode(parts[1]);
-            using JsonDocument doc = JsonDocument.Parse(payloadBytes);
-            return doc.RootElement.Clone();
+            using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
+                wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
+            return await call.ResponseAsync.ConfigureAwait(false);
         }
-        catch
+        catch (RpcException ex)
         {
-            return null;
+            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
         }
     }
 
-    private static byte[] Base64UrlDecode(string s)
-    {
-        string padded = s.Replace('-', '+').Replace('_', '/');
-        switch (padded.Length % 4)
-        {
-            case 2: padded += "=="; break;
-            case 3: padded += "="; break;
-        }
-        return Convert.FromBase64String(padded);
-    }
+    private static string DescriptionOf(RpcException ex) => ex.Status.Detail is { Length: > 0 } detail ? detail : ex.StatusCode.ToString();
 }

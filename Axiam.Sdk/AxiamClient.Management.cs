@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
 
 namespace Axiam.Sdk;
@@ -435,7 +436,7 @@ public sealed partial class AxiamClient
             return null;
         }
 
-        JsonElement? claims = DecodeUnverifiedClaims(token);
+        JsonElement? claims = JwtClaims.DecodeUnverified(token);
         if (claims is not { } element ||
             !element.TryGetProperty(name, out JsonElement value) ||
             value.ValueKind != JsonValueKind.String)

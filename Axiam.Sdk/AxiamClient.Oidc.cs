@@ -735,6 +735,96 @@ public sealed partial class AxiamClient
     // ------------------------------------------------------------------
 
     /// <summary>
+    /// Resolves the tenant form (id or slug) for a federation call: the arguments first, then this
+    /// client's own construction options (CONTRACT.md &#167;5.1). Both are null only when nothing resolves.
+    /// </summary>
+    private (string? Id, string? Slug) ResolveTenantForm(Guid? tenantId, string? tenantSlug)
+    {
+        string? idStr = tenantId?.ToString();
+        string? slug = tenantSlug;
+        if (idStr is null && slug is null)
+        {
+            if (Guid.TryParse(_tenant.TenantId, out Guid selfTenantGuid))
+            {
+                idStr = selfTenantGuid.ToString();
+            }
+            else
+            {
+                slug = _tenant.TenantId;
+            }
+        }
+        return (idStr, slug);
+    }
+
+    /// <summary>
+    /// Resolves the organization form (id or slug) for a federation call: the arguments first, then
+    /// this client's own construction options (CONTRACT.md &#167;5.1). Both are null only when nothing resolves.
+    /// </summary>
+    private (string? Id, string? Slug) ResolveOrgForm(Guid? orgId, string? orgSlug)
+    {
+        string? idStr = orgId?.ToString();
+        string? slug = orgSlug;
+        if (idStr is null && slug is null)
+        {
+            if (_tenant.OrgId is Guid selfOrgId)
+            {
+                idStr = selfOrgId.ToString();
+            }
+            else if (_tenant.OrgSlug is string selfOrgSlug)
+            {
+                slug = selfOrgSlug;
+            }
+        }
+        return (idStr, slug);
+    }
+
+    /// <summary>
+    /// Builds the request body shared by <see cref="SsoStartAsync"/> and
+    /// <see cref="SsoStartOauth2Async"/>, which are identical bar the path.
+    /// </summary>
+    /// <exception cref="AuthError">Tenant or organization context cannot be resolved — raised
+    /// client-side with no wire call.</exception>
+    private Dictionary<string, object?> BuildSsoStartBody(
+        string operation, string federationConfigId, string redirectUri,
+        Guid? tenantId, string? tenantSlugArg, Guid? orgId, string? orgSlugArg)
+    {
+        (string? tenantIdStr, string? tenantSlug) = ResolveTenantForm(tenantId, tenantSlugArg);
+        if (tenantIdStr is null && tenantSlug is null)
+        {
+            throw new AuthError($"{operation} requires tenant context: pass TenantId or TenantSlug, or construct the client with one (CONTRACT.md §5.1).");
+        }
+
+        (string? orgIdStr, string? orgSlug) = ResolveOrgForm(orgId, orgSlugArg);
+        if (orgIdStr is null && orgSlug is null)
+        {
+            throw new AuthError($"{operation} requires organization context: pass OrgId or OrgSlug, or construct the client with OrgId/OrgSlug (CONTRACT.md §5.1).");
+        }
+
+        var body = new Dictionary<string, object?>
+        {
+            ["federation_config_id"] = federationConfigId,
+            ["redirect_uri"] = redirectUri,
+        };
+        if (tenantIdStr is not null)
+        {
+            body["tenant_id"] = tenantIdStr;
+        }
+        else
+        {
+            body["tenant_slug"] = tenantSlug;
+        }
+        if (orgIdStr is not null)
+        {
+            body["org_id"] = orgIdStr;
+        }
+        else
+        {
+            body["org_slug"] = orgSlug;
+        }
+        return body;
+    }
+
+    /// <summary>
     /// <c>POST /api/v1/auth/federation/oidc/start</c> (CONTRACT.md &#167;12.1) — step 1 of
     /// first-time SSO against an UPSTREAM IdP. No JWT required.
     /// </summary>
@@ -754,63 +844,9 @@ public sealed partial class AxiamClient
     {
         ArgumentNullException.ThrowIfNull(@params);
 
-        string? tenantIdStr = @params.TenantId?.ToString();
-        string? tenantSlug = @params.TenantSlug;
-        if (tenantIdStr is null && tenantSlug is null)
-        {
-            if (Guid.TryParse(_tenant.TenantId, out Guid selfTenantGuid))
-            {
-                tenantIdStr = selfTenantGuid.ToString();
-            }
-            else
-            {
-                tenantSlug = _tenant.TenantId;
-            }
-        }
-        if (tenantIdStr is null && tenantSlug is null)
-        {
-            throw new AuthError("SsoStartAsync requires tenant context: pass TenantId or TenantSlug, or construct the client with one (CONTRACT.md §5.1).");
-        }
-
-        string? orgIdStr = @params.OrgId?.ToString();
-        string? orgSlug = @params.OrgSlug;
-        if (orgIdStr is null && orgSlug is null)
-        {
-            if (_tenant.OrgId is Guid selfOrgId)
-            {
-                orgIdStr = selfOrgId.ToString();
-            }
-            else if (_tenant.OrgSlug is string selfOrgSlug)
-            {
-                orgSlug = selfOrgSlug;
-            }
-        }
-        if (orgIdStr is null && orgSlug is null)
-        {
-            throw new AuthError("SsoStartAsync requires organization context: pass OrgId or OrgSlug, or construct the client with OrgId/OrgSlug (CONTRACT.md §5.1).");
-        }
-
-        var body = new Dictionary<string, object?>
-        {
-            ["federation_config_id"] = @params.FederationConfigId,
-            ["redirect_uri"] = @params.RedirectUri,
-        };
-        if (tenantIdStr is not null)
-        {
-            body["tenant_id"] = tenantIdStr;
-        }
-        else
-        {
-            body["tenant_slug"] = tenantSlug;
-        }
-        if (orgIdStr is not null)
-        {
-            body["org_id"] = orgIdStr;
-        }
-        else
-        {
-            body["org_slug"] = orgSlug;
-        }
+        Dictionary<string, object?> body = BuildSsoStartBody(
+            "SsoStartAsync", @params.FederationConfigId, @params.RedirectUri,
+            @params.TenantId, @params.TenantSlug, @params.OrgId, @params.OrgSlug);
 
         using HttpResponseMessage response = await PostJsonAsync(SsoStartPath, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
@@ -897,33 +933,8 @@ public sealed partial class AxiamClient
     {
         @params ??= new SsoProvidersParams();
 
-        string? tenantIdStr = @params.TenantId?.ToString();
-        string? tenantSlug = @params.TenantSlug;
-        if (tenantIdStr is null && tenantSlug is null)
-        {
-            if (Guid.TryParse(_tenant.TenantId, out Guid selfTenantGuid))
-            {
-                tenantIdStr = selfTenantGuid.ToString();
-            }
-            else
-            {
-                tenantSlug = _tenant.TenantId;
-            }
-        }
-
-        string? orgIdStr = @params.OrgId?.ToString();
-        string? orgSlug = @params.OrgSlug;
-        if (orgIdStr is null && orgSlug is null)
-        {
-            if (_tenant.OrgId is Guid selfOrgId)
-            {
-                orgIdStr = selfOrgId.ToString();
-            }
-            else if (_tenant.OrgSlug is string selfOrgSlug)
-            {
-                orgSlug = selfOrgSlug;
-            }
-        }
+        (string? tenantIdStr, string? tenantSlug) = ResolveTenantForm(@params.TenantId, @params.TenantSlug);
+        (string? orgIdStr, string? orgSlug) = ResolveOrgForm(@params.OrgId, @params.OrgSlug);
 
         // Deliberately NO client-side refusal when nothing resolves: see the remarks above.
         var query = new List<string>(4);
@@ -988,63 +999,9 @@ public sealed partial class AxiamClient
     {
         ArgumentNullException.ThrowIfNull(@params);
 
-        string? tenantIdStr = @params.TenantId?.ToString();
-        string? tenantSlug = @params.TenantSlug;
-        if (tenantIdStr is null && tenantSlug is null)
-        {
-            if (Guid.TryParse(_tenant.TenantId, out Guid selfTenantGuid))
-            {
-                tenantIdStr = selfTenantGuid.ToString();
-            }
-            else
-            {
-                tenantSlug = _tenant.TenantId;
-            }
-        }
-        if (tenantIdStr is null && tenantSlug is null)
-        {
-            throw new AuthError("SsoStartOauth2Async requires tenant context: pass TenantId or TenantSlug, or construct the client with one (CONTRACT.md §5.1).");
-        }
-
-        string? orgIdStr = @params.OrgId?.ToString();
-        string? orgSlug = @params.OrgSlug;
-        if (orgIdStr is null && orgSlug is null)
-        {
-            if (_tenant.OrgId is Guid selfOrgId)
-            {
-                orgIdStr = selfOrgId.ToString();
-            }
-            else if (_tenant.OrgSlug is string selfOrgSlug)
-            {
-                orgSlug = selfOrgSlug;
-            }
-        }
-        if (orgIdStr is null && orgSlug is null)
-        {
-            throw new AuthError("SsoStartOauth2Async requires organization context: pass OrgId or OrgSlug, or construct the client with OrgId/OrgSlug (CONTRACT.md §5.1).");
-        }
-
-        var body = new Dictionary<string, object?>
-        {
-            ["federation_config_id"] = @params.FederationConfigId,
-            ["redirect_uri"] = @params.RedirectUri,
-        };
-        if (tenantIdStr is not null)
-        {
-            body["tenant_id"] = tenantIdStr;
-        }
-        else
-        {
-            body["tenant_slug"] = tenantSlug;
-        }
-        if (orgIdStr is not null)
-        {
-            body["org_id"] = orgIdStr;
-        }
-        else
-        {
-            body["org_slug"] = orgSlug;
-        }
+        Dictionary<string, object?> body = BuildSsoStartBody(
+            "SsoStartOauth2Async", @params.FederationConfigId, @params.RedirectUri,
+            @params.TenantId, @params.TenantSlug, @params.OrgId, @params.OrgSlug);
         // No PKCE anywhere in this body, and there must not be (§12.1 note 11).
 
         using HttpResponseMessage response = await PostJsonAsync(SsoOAuth2StartPath, body, cancellationToken).ConfigureAwait(false);
@@ -1198,7 +1155,7 @@ public sealed partial class AxiamClient
         string? access = ReadCookie(AccessCookieName);
         if (access is not null)
         {
-            JsonElement? claims = DecodeUnverifiedClaims(access);
+            JsonElement? claims = JwtClaims.DecodeUnverified(access);
             if (claims is { } c && c.TryGetProperty("tenant_id", out JsonElement tEl) &&
                 Guid.TryParse(tEl.GetString(), out Guid fromClaim))
             {
