@@ -1082,6 +1082,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
     public void UpdateUserRequestSendsOnlyWhatWasSet()
     {
         AssertKeys(
+            new UpdateUserRequest { CurrentPassword = Sensitive<string>.Wrap("example") },
+            "current_password");
+        AssertKeys(
             new UpdateUserRequest { Email = "example" },
             "email");
         AssertKeys(
@@ -1096,12 +1099,13 @@ public sealed class ManagementSparseBodiesGeneratedTests
         AssertKeys(
             new UpdateUserRequest
             {
+                CurrentPassword = Sensitive<string>.Wrap("example"),
                 Email = "example",
                 Metadata = JsonDocument.Parse("{}").RootElement,
                 Status = UserStatus.Active,
                 Username = "example",
             },
-            "email", "metadata", "status", "username");
+            "current_password", "email", "metadata", "status", "username");
         AssertKeys(new UpdateUserRequest());
     }
 

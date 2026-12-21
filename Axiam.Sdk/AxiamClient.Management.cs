@@ -28,16 +28,23 @@ public sealed partial class AxiamClient
     /// every time.
     /// </para>
     /// </remarks>
-    public ManagementApi Management => _management ??= new ManagementApi(
-        new ManagementTransport(
-            _httpClient,
-            _options,
-            _telemetry,
-            () => CurrentAccessToken,
-            () => ResolvedOrgId,
-            () => ResolvedTenantId,
-            EnsureNotDisposed,
-            Random.Shared.NextDouble));
+    public ManagementApi Management => _management ??= new ManagementApi(ManagementRequests);
+
+    private ManagementTransport? _managementRequests;
+
+    /// <summary>
+    /// The one request path behind both the &#167;27 surface and the &#167;38 link operations,
+    /// which are hand-written on the client but are not a different transport.
+    /// </summary>
+    private ManagementTransport ManagementRequests => _managementRequests ??= new ManagementTransport(
+        _httpClient,
+        _options,
+        _telemetry,
+        () => CurrentAccessToken,
+        () => ResolvedOrgId,
+        () => ResolvedTenantId,
+        EnsureNotDisposed,
+        Random.Shared.NextDouble);
 
     // ---- CONTRACT.md §27.2/§27.3: the namespace handles, on the client ----
     //

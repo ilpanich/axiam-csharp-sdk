@@ -1036,6 +1036,11 @@ public sealed class ManifestAdditionsTests
                             ["resource_id"] = GuidOrNull(a.ResourceId),
                             ["inherit"] = Bool(a.Inherit),
                         };
+                        if (kindSubj == "users")
+                        {
+                            row["source"] = "direct"; // required on a user's row since contract 1.74
+                        }
+
                         if (a.TenantScope is { Count: > 0 } ts)
                         {
                             row["tenant_scope"] = new JsonArray(ts.Select(t => (JsonNode)GuidNode(t)).ToArray());

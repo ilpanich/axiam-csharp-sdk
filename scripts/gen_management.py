@@ -1330,6 +1330,18 @@ def emit_models() -> dict[str, str]:
 # Namespace handles
 # ---------------------------------------------------------------------------
 
+# Contract 1.74 (§5.2 rule 4, §27.16 (d)): the two operations whose spec body is the NULLABLE
+# `StepUpRequest {current_password}` -- the registry says `request_body: "untyped"`. They take
+# an OPTIONAL `Sensitive<string>? currentPassword`; the body `{"current_password": ...}` is
+# sent only when it is given, and no body (no Content-Type) otherwise. Handled here, in the
+# generator, so that `--check` does not revert it.
+STEP_UP_OPS = frozenset({"users.delete_mfa_method", "users.reset_mfa"})
+STEP_UP_DOC = (
+    "the caller's current password (step-up), or <c>null</c> to send no body. Required by the "
+    "server when the caller acts on their OWN account; an administrator acting on another user "
+    "omits it. Redacted from every rendering of this client")
+
+
 def path_param_names(op: dict[str, Any]) -> list[str]:
     """This operation's path parameter names, in path order."""
     return [p["name"] for p in op["path_params"]]
@@ -1383,6 +1395,11 @@ def operation_params(namespace: str, op: dict[str, Any]) -> list[dict[str, str]]
         })
     _, other = split_query(op)
     canonical = f"{namespace}.{op_name_of(namespace, op)}"
+    if canonical in STEP_UP_OPS:
+        params.append({
+            "name": "currentPassword", "type": "Sensitive<string>?", "default": " = null",
+            "doc": STEP_UP_DOC,
+        })
     for query in other:
         if (canonical, query) in REQUIRED_VERSION_QUERY:
             params.append({
@@ -1525,7 +1542,10 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     lines.append(f'            "{op["path"]}",')
     lines.append("            path,")
     lines.append("            " + ("query," if (other or op["paginated"]) else "null,"))
-    lines.append("            " + ("payload," if op["request_schema"] else "null,"))
+    if canonical in STEP_UP_OPS:
+        lines.append(f'            ManagementSupport.EncodeStepUp("{canonical}", currentPassword),')
+    else:
+        lines.append("            " + ("payload," if op["request_schema"] else "null,"))
     lines.append("            cancellationToken).ConfigureAwait(false);")
 
     if shape == "page":

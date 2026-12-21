@@ -7,8 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Contract 1.74.** Re-vendored `CONTRACT.md`, `openapi.json` and `management-registry.json` (206
+  operations). New `users` operations: `ListLockReportsAsync`, `GetLockReportAsync`,
+  `ResolveLockReportAsync`, `InviteProviderLinkAsync`.
+- **§38 provider linking (browser flow):** `ListMyProviderLinksAsync`, `StartProviderLinkAsync`,
+  `CompleteProviderLinkAsync`, `UnlinkProviderAsync`. The native ID-token link is a MAY and is not
+  implemented.
+- **§5.2 rule 4 step-up:** optional `currentPassword` on `MfaConfirmAsync`, `WebauthnRegisterFinishAsync`,
+  `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync`; `UpdateUserRequest.CurrentPassword` and
+  `OidcAuthorizeRequest.CurrentPassword` are `Sensitive<string>`. A request carrying `current_password`
+  is never re-sent behind a §9 refresh.
+
 ### Changed
 
+- **Source-breaking:** `Users.ListRolesAsync` returns `IReadOnlyList<UserRoleAssignment>` (was
+  `RoleAssignment`), which adds `Source` (`direct`/`group`, open), `GroupId` and `GroupName`.
+- **Behaviour:** `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` gained a parameter before
+  `cancellationToken`; a caller passing the token positionally must recompile. `OidcAuthorizeResponse`
+  has a required `State`; `OidcCallbackResponse` a required `ExternalAccount`.
+- The manifest planner reconciles only a user's direct role assignments (group-sourced rows are skipped).
+- A sign-in refused for account status is now a `401` "invalid credentials" (U-5); no SDK change.
 - Contract 1.72: re-vendored `CONTRACT.md`. §12.8 now binds the Go SDK's login glue; no new rule, no
   new operation.
 - **TLS 1.3 minimum on every transport (contract 1.73, CONTRACT.md §6.3).** REST (including JWKS and

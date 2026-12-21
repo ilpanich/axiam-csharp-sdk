@@ -166,7 +166,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "{\"created_at\": \"2026-08-26T00:00:00Z\", \"email\": \"example\", \"email_verified\": true, \"failed_login_attempts\": 1, \"id\": \"11111111-1111-4111-8111-111111111111\", \"is_locked\": true, \"metadata\": null, \"mfa_enabled\": true, \"status\": \"Active\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"updated_at\": \"2026-08-26T00:00:00Z\", \"username\": \"example\"}";
         Mount("PUT", $"/api/v1/users/{ExampleId}", 200, body);
-        var result = await Client.Management.Users.UpdateAsync(userId: ExampleId, body: new UpdateUserRequest {  });
+        var result = await Client.Management.Users.UpdateAsync(userId: ExampleId, body: new UpdateUserRequest { CurrentPassword = Sensitive<string>.Wrap("example") });
         AssertDecodedEveryField(result, body);
     }
 
@@ -222,7 +222,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Users_ListRoles()
     {
-        string body = "[{\"role\": {\"created_at\": \"2026-08-26T00:00:00Z\", \"description\": \"example\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"is_global\": true, \"name\": \"example\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"updated_at\": \"2026-08-26T00:00:00Z\"}}]";
+        string body = "[{\"role\": {\"created_at\": \"2026-08-26T00:00:00Z\", \"description\": \"example\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"is_global\": true, \"name\": \"example\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"updated_at\": \"2026-08-26T00:00:00Z\"}, \"source\": \"direct\"}]";
         Mount("GET", $"/api/v1/users/{ExampleId}/roles", 200, body);
         var result = await Client.Management.Users.ListRolesAsync(userId: ExampleId);
         string item = JsonDocument.Parse(body).RootElement[0].GetRawText();
@@ -238,6 +238,49 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         var result = await Client.Management.Users.ListSessionsAsync(userId: ExampleId);
         string item = JsonDocument.Parse(body).RootElement[0].GetRawText();
         AssertDecodedEveryField(result[0], item);
+    }
+
+    /// <summary>Exercises users.list_lock_reports.</summary>
+    [Fact]
+    public async Task Users_ListLockReports()
+    {
+        string body = "{\"items\": [{\"change_id\": \"11111111-1111-4111-8111-111111111111\", \"changed_at\": \"2026-08-26T00:00:00Z\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"lock_incomplete\": true, \"new_email\": \"example\", \"old_email\": \"example\", \"previous_address_restored\": true, \"reported_at\": \"2026-08-26T00:00:00Z\", \"status\": \"open\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"user_id\": \"11111111-1111-4111-8111-111111111111\"}], \"total\": 1, \"offset\": 0, \"limit\": 200}";
+        Mount("GET", $"/api/v1/account-lock-reports", 200, body);
+        var result = await Client.Management.Users.ListLockReportsAsync(status: null, page: PageRequest.Of(50));
+        string item = JsonDocument.Parse(body).RootElement.GetProperty("items")[0].GetRawText();
+        AssertDecodedEveryField(result.Items[0], item);
+        await Client.Management.Users.ListLockReportsAllAsync(status: null, start: PageRequest.Of(50));
+        await Client.Management.Users.ListLockReportsAllAsync(status: null);
+    }
+
+    /// <summary>Exercises users.get_lock_report.</summary>
+    [Fact]
+    public async Task Users_GetLockReport()
+    {
+        string body = "{\"change_id\": \"11111111-1111-4111-8111-111111111111\", \"changed_at\": \"2026-08-26T00:00:00Z\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"lock_incomplete\": true, \"new_email\": \"example\", \"old_email\": \"example\", \"previous_address_restored\": true, \"reported_at\": \"2026-08-26T00:00:00Z\", \"status\": \"open\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"user_id\": \"11111111-1111-4111-8111-111111111111\"}";
+        Mount("GET", $"/api/v1/account-lock-reports/{ExampleId}", 200, body);
+        var result = await Client.Management.Users.GetLockReportAsync(reportId: ExampleId);
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises users.resolve_lock_report.</summary>
+    [Fact]
+    public async Task Users_ResolveLockReport()
+    {
+        string body = "{\"account_status\": \"Active\", \"password_reset_sent\": true, \"report\": {\"change_id\": \"11111111-1111-4111-8111-111111111111\", \"changed_at\": \"2026-08-26T00:00:00Z\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"lock_incomplete\": true, \"new_email\": \"example\", \"old_email\": \"example\", \"previous_address_restored\": true, \"reported_at\": \"2026-08-26T00:00:00Z\", \"status\": \"open\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"user_id\": \"11111111-1111-4111-8111-111111111111\"}}";
+        Mount("POST", $"/api/v1/account-lock-reports/{ExampleId}/unlock", 200, body);
+        var result = await Client.Management.Users.ResolveLockReportAsync(reportId: ExampleId, body: new UnlockRequest { Outcome = UnlockOutcome.RestorePrevious });
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises users.invite_provider_link.</summary>
+    [Fact]
+    public async Task Users_InviteProviderLink()
+    {
+        string body = "{\"expires_at\": \"2026-08-26T00:00:00Z\", \"federation_config_id\": \"11111111-1111-4111-8111-111111111111\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"mail_sent\": true, \"user_id\": \"11111111-1111-4111-8111-111111111111\"}";
+        Mount("POST", $"/api/v1/users/{ExampleId}/federation-link-invitations", 201, body);
+        var result = await Client.Management.Users.InviteProviderLinkAsync(userId: ExampleId, body: new CreateFederationLinkInvitationRequest { FederationConfigId = ExampleId });
+        AssertDecodedEveryField(result, body);
     }
 
     /// <summary>Exercises groups.list.</summary>
@@ -1222,9 +1265,9 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_OidcAuthorize()
     {
-        string body = "{\"url\": \"example\"}";
+        string body = "{\"state\": \"example\", \"url\": \"example\"}";
         Mount("POST", $"/api/v1/federation/oidc/authorize", 200, body);
-        var result = await Client.Management.Federation.OidcAuthorizeAsync(body: new OidcAuthorizeRequest { ConfigId = ExampleId, Nonce = "example", RedirectUri = "example", State = "example" });
+        var result = await Client.Management.Federation.OidcAuthorizeAsync(body: new OidcAuthorizeRequest { ConfigId = ExampleId, CurrentPassword = Sensitive<string>.Wrap("example"), Nonce = "example", RedirectUri = "example" });
         AssertDecodedEveryField(result, body);
     }
 
@@ -1232,7 +1275,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_OidcCallback()
     {
-        string body = "{\"federation_link_id\": \"11111111-1111-4111-8111-111111111111\", \"newly_provisioned\": true, \"user_id\": \"11111111-1111-4111-8111-111111111111\"}";
+        string body = "{\"external_account\": \"example\", \"federation_link_id\": \"11111111-1111-4111-8111-111111111111\", \"newly_provisioned\": true, \"user_id\": \"11111111-1111-4111-8111-111111111111\"}";
         Mount("POST", $"/api/v1/federation/oidc/callback", 200, body);
         var result = await Client.Management.Federation.OidcCallbackAsync(body: new OidcCallbackRequest { Code = "example", ConfigId = ExampleId, Nonce = "example", RedirectUri = "example", State = "example" });
         AssertDecodedEveryField(result, body);
@@ -2479,11 +2522,15 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "users.delete",
             "users.delete_mfa_method",
             "users.get",
+            "users.get_lock_report",
+            "users.invite_provider_link",
             "users.list",
+            "users.list_lock_reports",
             "users.list_mfa_methods",
             "users.list_roles",
             "users.list_sessions",
             "users.reset_mfa",
+            "users.resolve_lock_report",
             "users.unlock",
             "users.update",
             "webauthn_policy.compliance_report",
@@ -2495,7 +2542,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "webhooks.list",
             "webhooks.update",
         };
-        Assert.Equal(202, exercised.Length);
+        Assert.Equal(206, exercised.Length);
         Assert.Equal(ExpectedSurface(), exercised);
     }
 }

@@ -17,6 +17,13 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record OidcAuthorizeResponse
 {
     /// <summary>
+    /// The <c>state</c> the server generated and put in <c>url</c> (U-bundle review L4). The
+    /// provider returns it; pass it to <c>oidc/callback</c>.
+    /// </summary>
+    [JsonPropertyName("state")]
+    public required string State { get; init; }
+
+    /// <summary>
     /// The full authorization URL to redirect the user to.
     /// </summary>
     [JsonPropertyName("url")]

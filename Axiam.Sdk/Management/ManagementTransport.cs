@@ -69,6 +69,9 @@ internal sealed class ManagementTransport
     /// <param name="query">Query parameters; a <c>null</c> value is omitted.</param>
     /// <param name="body">The already-encoded JSON request body, or <c>null</c>.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
+    /// <param name="retryable">
+    /// <c>false</c> sends a GET exactly once instead of under the &#167;16.2 retry policy.
+    /// </param>
     /// <returns>The parsed response body, or <c>null</c> for a 204 or empty body.</returns>
     internal async Task<JsonElement?> SendAsync(
         string operation,
@@ -77,7 +80,8 @@ internal sealed class ManagementTransport
         string path,
         IReadOnlyDictionary<string, string?>? query,
         string? body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool retryable = true)
     {
         _throwIfDisposed();
         RequireSession(operation);
@@ -85,7 +89,10 @@ internal sealed class ManagementTransport
         // §27.4 rule 8: every GET here is read-only and therefore retry-eligible under
         // §16.2; every POST, PUT, PATCH and DELETE is not — including the ones that look
         // idempotent. certificates.generate twice mints two certificates.
-        if (method != HttpMethod.Get)
+        //
+        // `retryable: false` is the §38.1 rule 12 case: a link operation is never retried on a
+        // 400, 401, 403, 409 or 429, a GET included, so the one that reads is sent once too.
+        if (method != HttpMethod.Get || !retryable)
         {
             return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken)
                 .ConfigureAwait(false);

@@ -109,6 +109,22 @@ internal static class ManagementSupport
         }
     }
 
+    /// <summary>
+    /// The optional step-up body of <c>users.delete_mfa_method</c> and <c>users.reset_mfa</c>
+    /// (&#167;5.2 rule 4, &#167;27.16 (d)): <c>{"current_password": "..."}</c> when a password is
+    /// given, <c>null</c> (no body, no <c>Content-Type</c>) when it is not.
+    /// </summary>
+    internal static string? EncodeStepUp(string operation, Sensitive<string>? currentPassword) =>
+        currentPassword is { } password
+            ? EncodeBody(operation, new StepUpBody { CurrentPassword = password })
+            : null;
+
+    private sealed record StepUpBody
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("current_password")]
+        public required Sensitive<string> CurrentPassword { get; init; }
+    }
+
     /// <summary>Converts a response node into a model, or throws a <see cref="NetworkError"/>.</summary>
     internal static T Decode<T>(string operation, JsonElement? node)
     {

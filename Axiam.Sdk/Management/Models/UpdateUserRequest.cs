@@ -6,6 +6,7 @@
 
 #nullable enable
 
+using Axiam.Sdk.Core;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -25,6 +26,16 @@ namespace Axiam.Sdk.Management.Models;
 /// </remarks>
 public sealed record UpdateUserRequest
 {
+    /// <summary>
+    /// The caller's current password. Required when a user changes their OWN email address —
+    /// the address a password reset is mailed to — as <c>POST /api/v1/auth/password/change</c>
+    /// requires it (SB-08). Ignored on every other update, and on an administrator's update of
+    /// another user. -- SECRET: redacted from ToString and from every rendering except the one
+    /// request body it is sent in.
+    /// </summary>
+    [JsonPropertyName("current_password")]
+    public Sensitive<string>? CurrentPassword { get; init; }
+
     /// <summary>
     /// the server's email field
     /// </summary>
