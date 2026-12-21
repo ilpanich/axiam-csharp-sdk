@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.6.0/apiSpec/new?filename=Axiam_Sdk_Management_Models_OidcAuthorizeRequest.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.Models.OidcAuthorizeRequest%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.0/apiSpec/new?filename=Axiam_Sdk_Management_Models_OidcAuthorizeRequest.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.Models.OidcAuthorizeRequest%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest" class="text-break">
     <span dir="auto">Class OidcAuthorizeRequest</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,7 +167,7 @@
 
   <h3 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_ConfigId" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.ConfigId">
     <span dir="auto">ConfigId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L23"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>ID of the federation config to use.</p>
@@ -196,14 +196,50 @@ public required Guid ConfigId { get; init; }</code></pre>
 
 
 
+  <a id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_CurrentPassword_" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_CurrentPassword" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword">
+    <span dir="auto">CurrentPassword</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>U-2b — the caller's current password (step-up). Required: linking a provider adds a way
+to sign in to the caller's account. -- SECRET: redacted from ToString and from every
+rendering except the one request body it is sent in.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;current_password&quot;)]
+public Sensitive&lt;string&gt;? CurrentPassword { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html">Sensitive</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_Nonce_" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.Nonce*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_Nonce" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.Nonce">
     <span dir="auto">Nonce</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Nonce for replay protection (generated by the caller).</p>
+  <div class="markdown level1 summary"><p>Nonce for replay protection (generated by the caller). Ignored: the server generates and
+keeps its own.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -233,10 +269,12 @@ public required string Nonce { get; init; }</code></pre>
 
   <h3 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_RedirectUri" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.RedirectUri">
     <span dir="auto">RedirectUri</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Redirect URI the external IdP should return the user to.</p>
+  <div class="markdown level1 summary"><p>Redirect URI the external IdP should return the user to: an origin this deployment's
+console is served from (U-bundle review L4), as for
+<code>/users/me/federation-links/start</code>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -266,16 +304,19 @@ public required string RedirectUri { get; init; }</code></pre>
 
   <h3 id="Axiam_Sdk_Management_Models_OidcAuthorizeRequest_State" data-uid="Axiam.Sdk.Management.Models.OidcAuthorizeRequest.State">
     <span dir="auto">State</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/Models/OidcAuthorizeRequest.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>CSRF state value (generated by the caller).</p>
+  <div class="markdown level1 summary"><p>Accepted for compatibility and <strong>ignored</strong> (U-bundle review L4): the server generates
+the <code>state</code>, writes it into the authorization URL and returns it in the response. A
+caller-chosen value would let whoever chose it plant a link attempt another session
+completes.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;state&quot;)]
-public required string State { get; init; }</code></pre>
+public string? State { get; init; }</code></pre>
   </div>
 
 

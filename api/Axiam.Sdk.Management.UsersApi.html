@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.6.0/apiSpec/new?filename=Axiam_Sdk_Management_UsersApi.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.UsersApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.0/apiSpec/new?filename=Axiam_Sdk_Management_UsersApi.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.UsersApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Management_UsersApi" data-uid="Axiam.Sdk.Management.UsersApi" class="text-break">
     <span dir="auto">Class UsersApi</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,7 +167,7 @@ A view over the client that created it, not a connection: constructing one perfo
 
   <h3 id="Axiam_Sdk_Management_UsersApi_CreateAsync_Axiam_Sdk_Management_Models_CreateUserRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.CreateAsync(Axiam.Sdk.Management.Models.CreateUserRequest,System.Threading.CancellationToken)">
     <span dir="auto">CreateAsync(CreateUserRequest, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a user and atomically records a <code>terms_of_service</code> consent row (REQ-8 /
@@ -219,14 +219,16 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_DeleteAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.DeleteAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">DeleteAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L183"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L186"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Revokes the account's sessions and its still-active <code>User</code> certificates — those
-issued for it (<code>user_id</code>), and, for a certificate issued without that binding,
-those its <code>metadata.user_id</code> or subject common name ties to it — before the account
-is tombstoned. A revoked certificate goes on its issuer's revocation list, and on
-Vault's for a <code>vault_pki</code> issuer through the cleanup job's sweep (#533).</p>
+  <div class="markdown level1 summary"><p>Ends every credential of the account before it is tombstoned (SB-14): sessions and
+refresh tokens, federation links, passkeys, password history, the OPAQUE record, SCIM
+provisioning tokens, group memberships and role assignments, and its still-active
+<code>User</code> certificates — those issued for it (<code>user_id</code>), and, for a certificate
+issued without that binding, those its <code>metadata.user_id</code> or subject common name
+ties to it. A revoked certificate goes on its issuer's revocation list, and on Vault's
+for a <code>vault_pki</code> issuer through the cleanup job's sweep (#533).</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -272,9 +274,9 @@ the ones that look idempotent.
 
   <a id="Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_" data-uid="Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync*" data-overload></a>
 
-  <h3 id="Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Threading.CancellationToken)">
-    <span dir="auto">DeleteMfaMethodAsync(Guid, Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L240"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)">
+    <span dir="auto">DeleteMfaMethodAsync(Guid, Guid, Sensitive&lt;string&gt;?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L247"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a specific MFA method. Returns 400 if it is the last method and MFA is enabled.
@@ -285,7 +287,7 @@ with <code>users:admin</code> acting on another user is not.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task DeleteMfaMethodAsync(Guid userId, Guid methodId, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task DeleteMfaMethodAsync(Guid userId, Guid methodId, Sensitive&lt;string&gt;? currentPassword = null, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -295,6 +297,12 @@ with <code>users:admin</code> acting on another user is not.</p>
 </dd>
     <dt><code>methodId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
     <dd><p>the method id to address.</p>
+</dd>
+    <dt><code>currentPassword</code> <a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html">Sensitive</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;?</dt>
+    <dd><p>the caller's current password (step-up), or <code>null</code> to
+send no body. Required by the server when the caller acts on their OWN account; an
+administrator acting on another user omits it. Redacted from every rendering of this
+client.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>cancels the request.</p>
@@ -314,7 +322,7 @@ with <code>users:admin</code> acting on another user is not.</p>
 
 
 
-  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
 Issues <code>DELETE /api/v1/users/{user_id}/mfa-methods/{method_id}</code>.
 </p>
@@ -331,7 +339,7 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_GetAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.GetAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">GetAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L118"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L119"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Issues <code>GET /api/v1/users/{user_id}</code>.</p>
@@ -369,11 +377,110 @@ the ones that look idempotent.
 
 
 
+  <a id="Axiam_Sdk_Management_UsersApi_GetLockReportAsync_" data-uid="Axiam.Sdk.Management.UsersApi.GetLockReportAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_UsersApi_GetLockReportAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.GetLockReportAsync(System.Guid,System.Threading.CancellationToken)">
+    <span dir="auto">GetLockReportAsync(Guid, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L447"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Issues <code>GET /api/v1/account-lock-reports/{report_id}</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;AccountLockReport&gt; GetLockReportAsync(Guid reportId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>reportId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>the report id to address.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.AccountLockReport.html">AccountLockReport</a>&gt;</dt>
+    <dd><p>the server response</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Axiam_Sdk_Management_UsersApi_InviteProviderLinkAsync_" data-uid="Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_UsersApi_InviteProviderLinkAsync_System_Guid_Axiam_Sdk_Management_Models_CreateFederationLinkInvitationRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync(System.Guid,Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest,System.Threading.CancellationToken)">
+    <span dir="auto">InviteProviderLinkAsync(Guid, CreateFederationLinkInvitationRequest, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L518"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Mail a user a single-use, seven-day invitation to link one provider to their own
+account. Permission <code>users:update</code>, in the acting tenant. The invitation grants
+nothing: the user signs in, confirms their password and completes the provider flow
+themselves. No subject is ever entered here.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;FederationLinkInvitationResponse&gt; InviteProviderLinkAsync(Guid userId, CreateFederationLinkInvitationRequest body, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>userId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>the user id to address.</p>
+</dd>
+    <dt><code>body</code> <a class="xref" href="Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html">CreateFederationLinkInvitationRequest</a></dt>
+    <dd><p>the request body.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html">FederationLinkInvitationResponse</a>&gt;</dt>
+    <dd><p>the server response</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_InviteProviderLinkAsync_System_Guid_Axiam_Sdk_Management_Models_CreateFederationLinkInvitationRequest_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Issues <code>POST /api/v1/users/{user_id}/federation-link-invitations</code>.
+</p>
+<p>
+Not retried: §27.4 rule 8 makes every write on this surface single-shot, including
+the ones that look idempotent.
+</p>
+</div>
+
+
+
+
   <a id="Axiam_Sdk_Management_UsersApi_ListAllAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ListAllAsync*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_UsersApi_ListAllAsync_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListAllAsync(Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)">
     <span dir="auto">ListAllAsync(PageRequest?, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Walks ListAsync to exhaustion and returns every item (§27.4 rule 4).</p>
@@ -422,7 +529,7 @@ costs one wasted request rather than an unbounded loop.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_ListAsync_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListAsync(Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)">
     <span dir="auto">ListAsync(PageRequest?, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Issues <code>GET /api/v1/users</code>.</p>
@@ -467,11 +574,115 @@ Paginated: Total on the returned page is the size of the WHOLE set, not of this 
 
 
 
+  <a id="Axiam_Sdk_Management_UsersApi_ListLockReportsAllAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_UsersApi_ListLockReportsAllAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)">
+    <span dir="auto">ListLockReportsAllAsync(string?, PageRequest?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L437"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Walks ListLockReportsAsync to exhaustion and returns every item (§27.4 rule 4).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;IReadOnlyList&lt;AccountLockReport&gt;&gt; ListLockReportsAllAsync(string? status = null, PageRequest? start = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>status</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the optional status filter, or <code>null</code> to omit it.</p>
+</dd>
+    <dt><code>start</code> <a class="xref" href="Axiam.Sdk.Management.PageRequest.html">PageRequest</a></dt>
+    <dd><p>the first window to request, or <code>null</code> for the server's
+default.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the walk.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.AccountLockReport.html">AccountLockReport</a>&gt;&gt;</dt>
+    <dd><p>every item, in the server's order</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_ListLockReportsAllAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Stops on an empty page even when the server's Total disagrees, so a misreporting server
+costs one wasted request rather than an unbounded loop.
+</p>
+</div>
+
+
+
+
+  <a id="Axiam_Sdk_Management_UsersApi_ListLockReportsAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ListLockReportsAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_UsersApi_ListLockReportsAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListLockReportsAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)">
+    <span dir="auto">ListLockReportsAsync(string?, PageRequest?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L408"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Issues <code>GET /api/v1/account-lock-reports</code>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Page&lt;AccountLockReport&gt;&gt; ListLockReportsAsync(string? status = null, PageRequest? page = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>status</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the optional status filter, or <code>null</code> to omit it.</p>
+</dd>
+    <dt><code>page</code> <a class="xref" href="Axiam.Sdk.Management.PageRequest.html">PageRequest</a></dt>
+    <dd><p>where to start and how many to ask for, or <code>null</code> for the
+server's default.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Page-1.html">Page</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.AccountLockReport.html">AccountLockReport</a>&gt;&gt;</dt>
+    <dd><p>the page of results</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_ListLockReportsAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Paginated: Total on the returned page is the size of the WHOLE set, not of this page
+(§27.4 rule 4). Use ListLockReportsAllAsync(...) to walk every page.
+</p>
+</div>
+
+
+
+
   <a id="Axiam_Sdk_Management_UsersApi_ListMfaMethodsAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ListMfaMethodsAsync*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Management_UsersApi_ListMfaMethodsAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListMfaMethodsAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">ListMfaMethodsAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L207"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L210"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List all MFA methods registered for a user.</p>
@@ -518,7 +729,7 @@ Issues <code>GET /api/v1/users/{user_id}/mfa-methods</code>.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_ListRolesAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListRolesAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">ListRolesAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L336"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L355"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lists a user's role assignments with the resource each is scoped to. Includes roles
@@ -526,12 +737,16 @@ reaching the user <strong>through group membership</strong>, not only the ones a
 directly — that is what a user's effective role list is, and splitting the two would
 give a caller a list that disagrees with the authorization decision. Anything the role
 detail page's members panel shows as a group assignment therefore also appears here for
-each member.</p>
+each member. Each row carries <code>source</code> (<code>direct</code> or <code>group</code>) and, for
+group rows, <code>group_id</code> and <code>group_name</code>, so a caller can tell what it may
+unassign from the user and what has to be changed on the group. The group's id and name
+are included only when the caller also holds <code>groups:get</code> (U-bundle review L2);
+without it a group row says <code>source: group</code> and nothing more.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;IReadOnlyList&lt;RoleAssignment&gt;&gt; ListRolesAsync(Guid userId, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task&lt;IReadOnlyList&lt;UserRoleAssignment&gt;&gt; ListRolesAsync(Guid userId, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -546,7 +761,7 @@ each member.</p>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.RoleAssignment.html">RoleAssignment</a>&gt;&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.UserRoleAssignment.html">UserRoleAssignment</a>&gt;&gt;</dt>
     <dd><p>the server response</p>
 </dd>
   </dl>
@@ -570,7 +785,7 @@ Issues <code>GET /api/v1/users/{user_id}/roles</code>.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_ListSessionsAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ListSessionsAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">ListSessionsAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L361"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L380"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List the sessions a user currently holds, with the T-254 refresh-replay marker on each.</p>
@@ -615,9 +830,9 @@ Issues <code>GET /api/v1/users/{user_id}/sessions</code>.
 
   <a id="Axiam_Sdk_Management_UsersApi_ResetMfaAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ResetMfaAsync*" data-overload></a>
 
-  <h3 id="Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Threading.CancellationToken)">
-    <span dir="auto">ResetMfaAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L277"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)">
+    <span dir="auto">ResetMfaAsync(Guid, Sensitive&lt;string&gt;?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L288"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reset MFA for a user — evicts <strong>every</strong> factor: the WebAuthn credentials as well as the
@@ -634,13 +849,19 @@ on another user keeps accepting one.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task ResetMfaAsync(Guid userId, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task ResetMfaAsync(Guid userId, Sensitive&lt;string&gt;? currentPassword = null, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>userId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
     <dd><p>the user id to address.</p>
+</dd>
+    <dt><code>currentPassword</code> <a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html">Sensitive</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;?</dt>
+    <dd><p>the caller's current password (step-up), or <code>null</code> to
+send no body. Required by the server when the caller acts on their OWN account; an
+administrator acting on another user omits it. Redacted from every rendering of this
+client.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>cancels the request.</p>
@@ -660,9 +881,70 @@ on another user keeps accepting one.</p>
 
 
 
-  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
 Issues <code>POST /api/v1/users/{user_id}/reset-mfa</code>.
+</p>
+<p>
+Not retried: §27.4 rule 8 makes every write on this surface single-shot, including
+the ones that look idempotent.
+</p>
+</div>
+
+
+
+
+  <a id="Axiam_Sdk_Management_UsersApi_ResolveLockReportAsync_" data-uid="Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_UsersApi_ResolveLockReportAsync_System_Guid_Axiam_Sdk_Management_Models_UnlockRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync(System.Guid,Axiam.Sdk.Management.Models.UnlockRequest,System.Threading.CancellationToken)">
+    <span dir="auto">ResolveLockReportAsync(Guid, UnlockRequest, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L484"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Unlocks the account of an open report, sending the password reset to the address the
+reviewer chose (<code>outcome</code>, O-7b D-b): the report's <code>old_email</code>
+(<code>restore_previous</code>) or its <code>new_email</code> (<code>reject_report</code>), and no other.
+In order: the lock's credential wipe is completed (every TOTP secret and WebAuthn
+credential, every session and refresh token); the account is put on the chosen address,
+marked verified, its password replaced by an unusable one, and a <code>Locked</code> account
+made <code>Active</code>; the report is resolved LAST (L3), so an unlock that fails part-way
+leaves it open and can simply be retried; then the reset mail is sent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;UnlockResponse&gt; ResolveLockReportAsync(Guid reportId, UnlockRequest body, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>reportId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a></dt>
+    <dd><p>the report id to address.</p>
+</dd>
+    <dt><code>body</code> <a class="xref" href="Axiam.Sdk.Management.Models.UnlockRequest.html">UnlockRequest</a></dt>
+    <dd><p>the request body.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.UnlockResponse.html">UnlockResponse</a>&gt;</dt>
+    <dd><p>the server response</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_UsersApi_ResolveLockReportAsync_System_Guid_Axiam_Sdk_Management_Models_UnlockRequest_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Issues <code>POST /api/v1/account-lock-reports/{report_id}/unlock</code>.
 </p>
 <p>
 Not retried: §27.4 rule 8 makes every write on this surface single-shot, including
@@ -677,11 +959,15 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_UnlockAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.UnlockAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">UnlockAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L306"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L321"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resets a locked user account: clears <code>locked_until</code>, resets
-<code>failed_login_attempts</code> to 0, and sets status back to <code>Active</code>.</p>
+<code>failed_login_attempts</code> to 0, and sets status back to <code>Active</code>. Refused
+(<code>409</code>) while the account has an open account-lock report (O-7b, D-a): that lock is
+lifted only by the report's own unlock. Refused (<code>409</code>) for a deleted or anonymized
+account too (SB-14, audit lead N12): the repository refuses to write a status over a
+tombstone.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -729,7 +1015,7 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_UsersApi_UpdateAsync_System_Guid_Axiam_Sdk_Management_Models_UpdateUserRequest_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.UsersApi.UpdateAsync(System.Guid,Axiam.Sdk.Management.Models.UpdateUserRequest,System.Threading.CancellationToken)">
     <span dir="auto">UpdateAsync(Guid, UpdateUserRequest, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.6.0/Axiam.Sdk/Management/UsersApi.cs/#L149"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.0/Axiam.Sdk/Management/UsersApi.cs/#L150"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Issues <code>PUT /api/v1/users/{user_id}</code>.</p>

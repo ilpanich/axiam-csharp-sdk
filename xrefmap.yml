@@ -13,6 +13,187 @@ references:
   commentId: N:Axiam.Sdk.Account
   fullName: Axiam.Sdk.Account
   nameWithType: Axiam.Sdk.Account
+- uid: Axiam.Sdk.Account.LinkableProvider
+  name: LinkableProvider
+  href: api/Axiam.Sdk.Account.LinkableProvider.html
+  commentId: T:Axiam.Sdk.Account.LinkableProvider
+  fullName: Axiam.Sdk.Account.LinkableProvider
+  nameWithType: LinkableProvider
+- uid: Axiam.Sdk.Account.LinkableProvider.Id
+  name: Id
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_Id
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.Id
+  fullName: Axiam.Sdk.Account.LinkableProvider.Id
+  nameWithType: LinkableProvider.Id
+- uid: Axiam.Sdk.Account.LinkableProvider.Id*
+  name: Id
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_Id_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.Id
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.Id
+  nameWithType: LinkableProvider.Id
+- uid: Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser
+  name: LinkableInBrowser
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_LinkableInBrowser
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser
+  fullName: Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser
+  nameWithType: LinkableProvider.LinkableInBrowser
+- uid: Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser*
+  name: LinkableInBrowser
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_LinkableInBrowser_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.LinkableInBrowser
+  nameWithType: LinkableProvider.LinkableInBrowser
+- uid: Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken
+  name: LinkableWithNativeToken
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_LinkableWithNativeToken
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken
+  fullName: Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken
+  nameWithType: LinkableProvider.LinkableWithNativeToken
+- uid: Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken*
+  name: LinkableWithNativeToken
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_LinkableWithNativeToken_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.LinkableWithNativeToken
+  nameWithType: LinkableProvider.LinkableWithNativeToken
+- uid: Axiam.Sdk.Account.LinkableProvider.Protocol
+  name: Protocol
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_Protocol
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.Protocol
+  fullName: Axiam.Sdk.Account.LinkableProvider.Protocol
+  nameWithType: LinkableProvider.Protocol
+- uid: Axiam.Sdk.Account.LinkableProvider.Protocol*
+  name: Protocol
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_Protocol_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.Protocol
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.Protocol
+  nameWithType: LinkableProvider.Protocol
+- uid: Axiam.Sdk.Account.LinkableProvider.ProviderKind
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_ProviderKind
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.ProviderKind
+  fullName: Axiam.Sdk.Account.LinkableProvider.ProviderKind
+  nameWithType: LinkableProvider.ProviderKind
+- uid: Axiam.Sdk.Account.LinkableProvider.ProviderKind*
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_ProviderKind_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.ProviderKind
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.ProviderKind
+  nameWithType: LinkableProvider.ProviderKind
+- uid: Axiam.Sdk.Account.LinkableProvider.ProviderName
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_ProviderName
+  commentId: P:Axiam.Sdk.Account.LinkableProvider.ProviderName
+  fullName: Axiam.Sdk.Account.LinkableProvider.ProviderName
+  nameWithType: LinkableProvider.ProviderName
+- uid: Axiam.Sdk.Account.LinkableProvider.ProviderName*
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.LinkableProvider.html#Axiam_Sdk_Account_LinkableProvider_ProviderName_
+  commentId: Overload:Axiam.Sdk.Account.LinkableProvider.ProviderName
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkableProvider.ProviderName
+  nameWithType: LinkableProvider.ProviderName
+- uid: Axiam.Sdk.Account.LinkedProvider
+  name: LinkedProvider
+  href: api/Axiam.Sdk.Account.LinkedProvider.html
+  commentId: T:Axiam.Sdk.Account.LinkedProvider
+  fullName: Axiam.Sdk.Account.LinkedProvider
+  nameWithType: LinkedProvider
+- uid: Axiam.Sdk.Account.LinkedProvider.CreatedAt
+  name: CreatedAt
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_CreatedAt
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.CreatedAt
+  fullName: Axiam.Sdk.Account.LinkedProvider.CreatedAt
+  nameWithType: LinkedProvider.CreatedAt
+- uid: Axiam.Sdk.Account.LinkedProvider.CreatedAt*
+  name: CreatedAt
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_CreatedAt_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.CreatedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.CreatedAt
+  nameWithType: LinkedProvider.CreatedAt
+- uid: Axiam.Sdk.Account.LinkedProvider.ExternalAccount
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ExternalAccount
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.ExternalAccount
+  fullName: Axiam.Sdk.Account.LinkedProvider.ExternalAccount
+  nameWithType: LinkedProvider.ExternalAccount
+- uid: Axiam.Sdk.Account.LinkedProvider.ExternalAccount*
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ExternalAccount_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.ExternalAccount
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.ExternalAccount
+  nameWithType: LinkedProvider.ExternalAccount
+- uid: Axiam.Sdk.Account.LinkedProvider.ExternalEmail
+  name: ExternalEmail
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ExternalEmail
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.ExternalEmail
+  fullName: Axiam.Sdk.Account.LinkedProvider.ExternalEmail
+  nameWithType: LinkedProvider.ExternalEmail
+- uid: Axiam.Sdk.Account.LinkedProvider.ExternalEmail*
+  name: ExternalEmail
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ExternalEmail_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.ExternalEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.ExternalEmail
+  nameWithType: LinkedProvider.ExternalEmail
+- uid: Axiam.Sdk.Account.LinkedProvider.FederationConfigId
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_FederationConfigId
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.FederationConfigId
+  fullName: Axiam.Sdk.Account.LinkedProvider.FederationConfigId
+  nameWithType: LinkedProvider.FederationConfigId
+- uid: Axiam.Sdk.Account.LinkedProvider.FederationConfigId*
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_FederationConfigId_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.FederationConfigId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.FederationConfigId
+  nameWithType: LinkedProvider.FederationConfigId
+- uid: Axiam.Sdk.Account.LinkedProvider.Id
+  name: Id
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_Id
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.Id
+  fullName: Axiam.Sdk.Account.LinkedProvider.Id
+  nameWithType: LinkedProvider.Id
+- uid: Axiam.Sdk.Account.LinkedProvider.Id*
+  name: Id
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_Id_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.Id
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.Id
+  nameWithType: LinkedProvider.Id
+- uid: Axiam.Sdk.Account.LinkedProvider.ProviderKind
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ProviderKind
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.ProviderKind
+  fullName: Axiam.Sdk.Account.LinkedProvider.ProviderKind
+  nameWithType: LinkedProvider.ProviderKind
+- uid: Axiam.Sdk.Account.LinkedProvider.ProviderKind*
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ProviderKind_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.ProviderKind
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.ProviderKind
+  nameWithType: LinkedProvider.ProviderKind
+- uid: Axiam.Sdk.Account.LinkedProvider.ProviderName
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ProviderName
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.ProviderName
+  fullName: Axiam.Sdk.Account.LinkedProvider.ProviderName
+  nameWithType: LinkedProvider.ProviderName
+- uid: Axiam.Sdk.Account.LinkedProvider.ProviderName*
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_ProviderName_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.ProviderName
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.ProviderName
+  nameWithType: LinkedProvider.ProviderName
 - uid: Axiam.Sdk.Account.MfaEnrollment
   name: MfaEnrollment
   href: api/Axiam.Sdk.Account.MfaEnrollment.html
@@ -64,6 +245,38 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.MfaEnrollment.TotpUri
   nameWithType: MfaEnrollment.TotpUri
+- uid: Axiam.Sdk.Account.MyProviderLinks
+  name: MyProviderLinks
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html
+  commentId: T:Axiam.Sdk.Account.MyProviderLinks
+  fullName: Axiam.Sdk.Account.MyProviderLinks
+  nameWithType: MyProviderLinks
+- uid: Axiam.Sdk.Account.MyProviderLinks.Links
+  name: Links
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Links
+  commentId: P:Axiam.Sdk.Account.MyProviderLinks.Links
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Links
+  nameWithType: MyProviderLinks.Links
+- uid: Axiam.Sdk.Account.MyProviderLinks.Links*
+  name: Links
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Links_
+  commentId: Overload:Axiam.Sdk.Account.MyProviderLinks.Links
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Links
+  nameWithType: MyProviderLinks.Links
+- uid: Axiam.Sdk.Account.MyProviderLinks.Providers
+  name: Providers
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Providers
+  commentId: P:Axiam.Sdk.Account.MyProviderLinks.Providers
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Providers
+  nameWithType: MyProviderLinks.Providers
+- uid: Axiam.Sdk.Account.MyProviderLinks.Providers*
+  name: Providers
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Providers_
+  commentId: Overload:Axiam.Sdk.Account.MyProviderLinks.Providers
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Providers
+  nameWithType: MyProviderLinks.Providers
 - uid: Axiam.Sdk.Account.PasswordResetConfirmation
   name: PasswordResetConfirmation
   href: api/Axiam.Sdk.Account.PasswordResetConfirmation.html
@@ -218,6 +431,83 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.PasswordResetRequest.TenantSlug
   nameWithType: PasswordResetRequest.TenantSlug
+- uid: Axiam.Sdk.Account.ProviderLinkResult
+  name: ProviderLinkResult
+  href: api/Axiam.Sdk.Account.ProviderLinkResult.html
+  commentId: T:Axiam.Sdk.Account.ProviderLinkResult
+  fullName: Axiam.Sdk.Account.ProviderLinkResult
+  nameWithType: ProviderLinkResult
+- uid: Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked
+  name: AlreadyLinked
+  href: api/Axiam.Sdk.Account.ProviderLinkResult.html#Axiam_Sdk_Account_ProviderLinkResult_AlreadyLinked
+  commentId: P:Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked
+  fullName: Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked
+  nameWithType: ProviderLinkResult.AlreadyLinked
+- uid: Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked*
+  name: AlreadyLinked
+  href: api/Axiam.Sdk.Account.ProviderLinkResult.html#Axiam_Sdk_Account_ProviderLinkResult_AlreadyLinked_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked
+  nameWithType: ProviderLinkResult.AlreadyLinked
+- uid: Axiam.Sdk.Account.ProviderLinkResult.Link
+  name: Link
+  href: api/Axiam.Sdk.Account.ProviderLinkResult.html#Axiam_Sdk_Account_ProviderLinkResult_Link
+  commentId: P:Axiam.Sdk.Account.ProviderLinkResult.Link
+  fullName: Axiam.Sdk.Account.ProviderLinkResult.Link
+  nameWithType: ProviderLinkResult.Link
+- uid: Axiam.Sdk.Account.ProviderLinkResult.Link*
+  name: Link
+  href: api/Axiam.Sdk.Account.ProviderLinkResult.html#Axiam_Sdk_Account_ProviderLinkResult_Link_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkResult.Link
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkResult.Link
+  nameWithType: ProviderLinkResult.Link
+- uid: Axiam.Sdk.Account.ProviderLinkStart
+  name: ProviderLinkStart
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html
+  commentId: T:Axiam.Sdk.Account.ProviderLinkStart
+  fullName: Axiam.Sdk.Account.ProviderLinkStart
+  nameWithType: ProviderLinkStart
+- uid: Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl
+  name: AuthorizeUrl
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_AuthorizeUrl
+  commentId: P:Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl
+  nameWithType: ProviderLinkStart.AuthorizeUrl
+- uid: Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl*
+  name: AuthorizeUrl
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_AuthorizeUrl_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl
+  nameWithType: ProviderLinkStart.AuthorizeUrl
+- uid: Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_ExpiresInSecs
+  commentId: P:Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs
+  nameWithType: ProviderLinkStart.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs*
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_ExpiresInSecs_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.ExpiresInSecs
+  nameWithType: ProviderLinkStart.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkStart.State
+  name: State
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_State
+  commentId: P:Axiam.Sdk.Account.ProviderLinkStart.State
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.State
+  nameWithType: ProviderLinkStart.State
+- uid: Axiam.Sdk.Account.ProviderLinkStart.State*
+  name: State
+  href: api/Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_State_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkStart.State
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkStart.State
+  nameWithType: ProviderLinkStart.State
 - uid: Axiam.Sdk.Amqp
   name: Axiam.Sdk.Amqp
   href: api/Axiam.Sdk.Amqp.html
@@ -7234,6 +7524,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.ClearActingTenant
   nameWithType: AxiamClient.ClearActingTenant
+- uid: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name: CompleteProviderLinkAsync(string, Sensitive<string>, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_CompleteProviderLinkAsync_System_String_Axiam_Sdk_Core_Sensitive_System_String__System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name.vb: CompleteProviderLinkAsync(String, Sensitive(Of String), CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync(string, Axiam.Sdk.Core.Sensitive<string>, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync(String, Axiam.Sdk.Core.Sensitive(Of String), System.Threading.CancellationToken)
+  nameWithType: AxiamClient.CompleteProviderLinkAsync(string, Sensitive<string>, CancellationToken)
+  nameWithType.vb: AxiamClient.CompleteProviderLinkAsync(String, Sensitive(Of String), CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync*
+  name: CompleteProviderLinkAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_CompleteProviderLinkAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync
+  nameWithType: AxiamClient.CompleteProviderLinkAsync
 - uid: Axiam.Sdk.AxiamClient.ConfirmPasswordResetAsync(Axiam.Sdk.Account.PasswordResetConfirmation,System.Threading.CancellationToken)
   name: ConfirmPasswordResetAsync(PasswordResetConfirmation, CancellationToken)
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_ConfirmPasswordResetAsync_Axiam_Sdk_Account_PasswordResetConfirmation_System_Threading_CancellationToken_
@@ -7392,6 +7698,19 @@ references:
   commentId: F:Axiam.Sdk.AxiamClient.JwtTokenType
   fullName: Axiam.Sdk.AxiamClient.JwtTokenType
   nameWithType: AxiamClient.JwtTokenType
+- uid: Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync(System.Threading.CancellationToken)
+  name: ListMyProviderLinksAsync(CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_ListMyProviderLinksAsync_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync(System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync(System.Threading.CancellationToken)
+  nameWithType: AxiamClient.ListMyProviderLinksAsync(CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync*
+  name: ListMyProviderLinksAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_ListMyProviderLinksAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.ListMyProviderLinksAsync
+  nameWithType: AxiamClient.ListMyProviderLinksAsync
 - uid: Axiam.Sdk.AxiamClient.LoginAsync(System.String,System.String,System.Threading.CancellationToken)
   name: LoginAsync(string, string, CancellationToken)
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_LoginAsync_System_String_System_String_System_Threading_CancellationToken_
@@ -7492,15 +7811,15 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.Management
   nameWithType: AxiamClient.Management
-- uid: Axiam.Sdk.AxiamClient.MfaConfirmAsync(System.String,System.Threading.CancellationToken)
-  name: MfaConfirmAsync(string, CancellationToken)
-  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_MfaConfirmAsync_System_String_System_Threading_CancellationToken_
-  commentId: M:Axiam.Sdk.AxiamClient.MfaConfirmAsync(System.String,System.Threading.CancellationToken)
-  name.vb: MfaConfirmAsync(String, CancellationToken)
-  fullName: Axiam.Sdk.AxiamClient.MfaConfirmAsync(string, System.Threading.CancellationToken)
-  fullName.vb: Axiam.Sdk.AxiamClient.MfaConfirmAsync(String, System.Threading.CancellationToken)
-  nameWithType: AxiamClient.MfaConfirmAsync(string, CancellationToken)
-  nameWithType.vb: AxiamClient.MfaConfirmAsync(String, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.MfaConfirmAsync(System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: MfaConfirmAsync(string, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_MfaConfirmAsync_System_String_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.MfaConfirmAsync(System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: MfaConfirmAsync(String, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.MfaConfirmAsync(string, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.MfaConfirmAsync(String, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.MfaConfirmAsync(string, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: AxiamClient.MfaConfirmAsync(String, Sensitive(Of String)?, CancellationToken)
 - uid: Axiam.Sdk.AxiamClient.MfaConfirmAsync*
   name: MfaConfirmAsync
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_MfaConfirmAsync_
@@ -8136,6 +8455,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.SsoStartOauth2Async
   nameWithType: AxiamClient.SsoStartOauth2Async
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkAsync(System.Guid,System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: StartProviderLinkAsync(Guid, string, Sensitive<string>, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkAsync_System_Guid_System_String_Axiam_Sdk_Core_Sensitive_System_String__System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.StartProviderLinkAsync(System.Guid,System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: StartProviderLinkAsync(Guid, String, Sensitive(Of String), Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkAsync(System.Guid, string, Axiam.Sdk.Core.Sensitive<string>, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.StartProviderLinkAsync(System.Guid, String, Axiam.Sdk.Core.Sensitive(Of String), Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.StartProviderLinkAsync(Guid, string, Sensitive<string>, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: AxiamClient.StartProviderLinkAsync(Guid, String, Sensitive(Of String), Sensitive(Of String)?, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkAsync*
+  name: StartProviderLinkAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.StartProviderLinkAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkAsync
+  nameWithType: AxiamClient.StartProviderLinkAsync
 - uid: Axiam.Sdk.AxiamClient.Tenants
   name: Tenants
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Tenants
@@ -8271,6 +8606,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.UmaUpdateResourceAsync
   nameWithType: AxiamClient.UmaUpdateResourceAsync
+- uid: Axiam.Sdk.AxiamClient.UnlinkProviderAsync(System.Guid,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name: UnlinkProviderAsync(Guid, Sensitive<string>, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UnlinkProviderAsync_System_Guid_Axiam_Sdk_Core_Sensitive_System_String__System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.UnlinkProviderAsync(System.Guid,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name.vb: UnlinkProviderAsync(Guid, Sensitive(Of String), CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.UnlinkProviderAsync(System.Guid, Axiam.Sdk.Core.Sensitive<string>, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.UnlinkProviderAsync(System.Guid, Axiam.Sdk.Core.Sensitive(Of String), System.Threading.CancellationToken)
+  nameWithType: AxiamClient.UnlinkProviderAsync(Guid, Sensitive<string>, CancellationToken)
+  nameWithType.vb: AxiamClient.UnlinkProviderAsync(Guid, Sensitive(Of String), CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.UnlinkProviderAsync*
+  name: UnlinkProviderAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UnlinkProviderAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.UnlinkProviderAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.UnlinkProviderAsync
+  nameWithType: AxiamClient.UnlinkProviderAsync
 - uid: Axiam.Sdk.AxiamClient.UpdateClientRegistrationAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},Axiam.Sdk.Auth.Oidc.ClientRegistration,System.Threading.CancellationToken)
   name: UpdateClientRegistrationAsync(string, Sensitive<string>, ClientRegistration, CancellationToken)
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UpdateClientRegistrationAsync_System_String_Axiam_Sdk_Core_Sensitive_System_String__Axiam_Sdk_Auth_Oidc_ClientRegistration_System_Threading_CancellationToken_
@@ -8425,15 +8776,15 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.WebauthnPolicy
   nameWithType: AxiamClient.WebauthnPolicy
-- uid: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.String,System.Threading.CancellationToken)
-  name: WebauthnRegisterFinishAsync(Sensitive<string>, string, string, CancellationToken)
-  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_WebauthnRegisterFinishAsync_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_String_System_Threading_CancellationToken_
-  commentId: M:Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.String,System.Threading.CancellationToken)
-  name.vb: WebauthnRegisterFinishAsync(Sensitive(Of String), String, String, CancellationToken)
-  fullName: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive<string>, string, string, System.Threading.CancellationToken)
-  fullName.vb: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive(Of String), String, String, System.Threading.CancellationToken)
-  nameWithType: AxiamClient.WebauthnRegisterFinishAsync(Sensitive<string>, string, string, CancellationToken)
-  nameWithType.vb: AxiamClient.WebauthnRegisterFinishAsync(Sensitive(Of String), String, String, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: WebauthnRegisterFinishAsync(Sensitive<string>, string, string, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_WebauthnRegisterFinishAsync_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_String_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: WebauthnRegisterFinishAsync(Sensitive(Of String), String, String, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive<string>, string, string, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync(Axiam.Sdk.Core.Sensitive(Of String), String, String, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.WebauthnRegisterFinishAsync(Sensitive<string>, string, string, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: AxiamClient.WebauthnRegisterFinishAsync(Sensitive(Of String), String, String, Sensitive(Of String)?, CancellationToken)
 - uid: Axiam.Sdk.AxiamClient.WebauthnRegisterFinishAsync*
   name: WebauthnRegisterFinishAsync
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_WebauthnRegisterFinishAsync_
@@ -14221,6 +14572,244 @@ references:
   commentId: N:Axiam.Sdk.Management.Models
   fullName: Axiam.Sdk.Management.Models
   nameWithType: Axiam.Sdk.Management.Models
+- uid: Axiam.Sdk.Management.Models.AccountLockReport
+  name: AccountLockReport
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html
+  commentId: T:Axiam.Sdk.Management.Models.AccountLockReport
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport
+  nameWithType: AccountLockReport
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
+  name: ChangeId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ChangeId
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
+  nameWithType: AccountLockReport.ChangeId
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ChangeId*
+  name: ChangeId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ChangeId_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
+  nameWithType: AccountLockReport.ChangeId
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt
+  name: ChangedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ChangedAt
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt
+  nameWithType: AccountLockReport.ChangedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt*
+  name: ChangedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ChangedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ChangedAt
+  nameWithType: AccountLockReport.ChangedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail
+  name: CurrentEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_CurrentEmail
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail
+  nameWithType: AccountLockReport.CurrentEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail*
+  name: CurrentEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_CurrentEmail_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.CurrentEmail
+  nameWithType: AccountLockReport.CurrentEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Id
+  name: Id
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Id
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.Id
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Id
+  nameWithType: AccountLockReport.Id
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Id*
+  name: Id
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Id_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.Id
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Id
+  nameWithType: AccountLockReport.Id
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete
+  name: LockIncomplete
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_LockIncomplete
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete
+  nameWithType: AccountLockReport.LockIncomplete
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete*
+  name: LockIncomplete
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_LockIncomplete_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.LockIncomplete
+  nameWithType: AccountLockReport.LockIncomplete
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.NewEmail
+  name: NewEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_NewEmail
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.NewEmail
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.NewEmail
+  nameWithType: AccountLockReport.NewEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.NewEmail*
+  name: NewEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_NewEmail_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.NewEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.NewEmail
+  nameWithType: AccountLockReport.NewEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.OldEmail
+  name: OldEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_OldEmail
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.OldEmail
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.OldEmail
+  nameWithType: AccountLockReport.OldEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.OldEmail*
+  name: OldEmail
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_OldEmail_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.OldEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.OldEmail
+  nameWithType: AccountLockReport.OldEmail
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Outcome
+  name: Outcome
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Outcome
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.Outcome
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Outcome
+  nameWithType: AccountLockReport.Outcome
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Outcome*
+  name: Outcome
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Outcome_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.Outcome
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Outcome
+  nameWithType: AccountLockReport.Outcome
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
+  name: PreviousAddressRestored
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_PreviousAddressRestored
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
+  nameWithType: AccountLockReport.PreviousAddressRestored
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored*
+  name: PreviousAddressRestored
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_PreviousAddressRestored_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
+  nameWithType: AccountLockReport.PreviousAddressRestored
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
+  name: ReportedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ReportedAt
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
+  nameWithType: AccountLockReport.ReportedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt*
+  name: ReportedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ReportedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
+  nameWithType: AccountLockReport.ReportedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote
+  name: ResolutionNote
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolutionNote
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote
+  nameWithType: AccountLockReport.ResolutionNote
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote*
+  name: ResolutionNote
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolutionNote_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolutionNote
+  nameWithType: AccountLockReport.ResolutionNote
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt
+  name: ResolvedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolvedAt
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt
+  nameWithType: AccountLockReport.ResolvedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt*
+  name: ResolvedAt
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolvedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedAt
+  nameWithType: AccountLockReport.ResolvedAt
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy
+  name: ResolvedBy
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolvedBy
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy
+  nameWithType: AccountLockReport.ResolvedBy
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy*
+  name: ResolvedBy
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ResolvedBy_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.ResolvedBy
+  nameWithType: AccountLockReport.ResolvedBy
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Status
+  name: Status
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Status
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.Status
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Status
+  nameWithType: AccountLockReport.Status
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.Status*
+  name: Status
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_Status_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.Status
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.Status
+  nameWithType: AccountLockReport.Status
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.TenantId
+  name: TenantId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_TenantId
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.TenantId
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.TenantId
+  nameWithType: AccountLockReport.TenantId
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.TenantId*
+  name: TenantId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_TenantId_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.TenantId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.TenantId
+  nameWithType: AccountLockReport.TenantId
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.UserId
+  name: UserId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_UserId
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.UserId
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.UserId
+  nameWithType: AccountLockReport.UserId
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.UserId*
+  name: UserId
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_UserId_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.UserId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.UserId
+  nameWithType: AccountLockReport.UserId
+- uid: Axiam.Sdk.Management.Models.AccountLockReportStatus
+  name: AccountLockReportStatus
+  href: api/Axiam.Sdk.Management.Models.AccountLockReportStatus.html
+  commentId: T:Axiam.Sdk.Management.Models.AccountLockReportStatus
+  fullName: Axiam.Sdk.Management.Models.AccountLockReportStatus
+  nameWithType: AccountLockReportStatus
+- uid: Axiam.Sdk.Management.Models.AccountLockReportStatus.Open
+  name: Open
+  href: api/Axiam.Sdk.Management.Models.AccountLockReportStatus.html#Axiam_Sdk_Management_Models_AccountLockReportStatus_Open
+  commentId: F:Axiam.Sdk.Management.Models.AccountLockReportStatus.Open
+  fullName: Axiam.Sdk.Management.Models.AccountLockReportStatus.Open
+  nameWithType: AccountLockReportStatus.Open
+- uid: Axiam.Sdk.Management.Models.AccountLockReportStatus.Resolved
+  name: Resolved
+  href: api/Axiam.Sdk.Management.Models.AccountLockReportStatus.html#Axiam_Sdk_Management_Models_AccountLockReportStatus_Resolved
+  commentId: F:Axiam.Sdk.Management.Models.AccountLockReportStatus.Resolved
+  fullName: Axiam.Sdk.Management.Models.AccountLockReportStatus.Resolved
+  nameWithType: AccountLockReportStatus.Resolved
+- uid: Axiam.Sdk.Management.Models.AccountLockReportStatus.Unknown
+  name: Unknown
+  href: api/Axiam.Sdk.Management.Models.AccountLockReportStatus.html#Axiam_Sdk_Management_Models_AccountLockReportStatus_Unknown
+  commentId: F:Axiam.Sdk.Management.Models.AccountLockReportStatus.Unknown
+  fullName: Axiam.Sdk.Management.Models.AccountLockReportStatus.Unknown
+  nameWithType: AccountLockReportStatus.Unknown
 - uid: Axiam.Sdk.Management.Models.AcsEndpoint
   name: AcsEndpoint
   href: api/Axiam.Sdk.Management.Models.AcsEndpoint.html
@@ -16381,6 +16970,25 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.UserinfoEndpoint
   nameWithType: CreateFederationConfigRequest.UserinfoEndpoint
+- uid: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest
+  name: CreateFederationLinkInvitationRequest
+  href: api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html
+  commentId: T:Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest
+  fullName: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest
+  nameWithType: CreateFederationLinkInvitationRequest
+- uid: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html#Axiam_Sdk_Management_Models_CreateFederationLinkInvitationRequest_FederationConfigId
+  commentId: P:Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId
+  fullName: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId
+  nameWithType: CreateFederationLinkInvitationRequest.FederationConfigId
+- uid: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId*
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html#Axiam_Sdk_Management_Models_CreateFederationLinkInvitationRequest_FederationConfigId_
+  commentId: Overload:Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.FederationConfigId
+  nameWithType: CreateFederationLinkInvitationRequest.FederationConfigId
 - uid: Axiam.Sdk.Management.Models.CreateGroupRequest
   name: CreateGroupRequest
   href: api/Axiam.Sdk.Management.Models.CreateGroupRequest.html
@@ -19051,6 +19659,77 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.FederationConfigResponse.UserinfoEndpoint
   nameWithType: FederationConfigResponse.UserinfoEndpoint
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse
+  name: FederationLinkInvitationResponse
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html
+  commentId: T:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse
+  nameWithType: FederationLinkInvitationResponse
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt
+  name: ExpiresAt
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_ExpiresAt
+  commentId: P:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt
+  nameWithType: FederationLinkInvitationResponse.ExpiresAt
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt*
+  name: ExpiresAt
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_ExpiresAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.ExpiresAt
+  nameWithType: FederationLinkInvitationResponse.ExpiresAt
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_FederationConfigId
+  commentId: P:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId
+  nameWithType: FederationLinkInvitationResponse.FederationConfigId
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId*
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_FederationConfigId_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.FederationConfigId
+  nameWithType: FederationLinkInvitationResponse.FederationConfigId
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id
+  name: Id
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_Id
+  commentId: P:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id
+  nameWithType: FederationLinkInvitationResponse.Id
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id*
+  name: Id
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_Id_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.Id
+  nameWithType: FederationLinkInvitationResponse.Id
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent
+  name: MailSent
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_MailSent
+  commentId: P:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent
+  nameWithType: FederationLinkInvitationResponse.MailSent
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent*
+  name: MailSent
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_MailSent_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.MailSent
+  nameWithType: FederationLinkInvitationResponse.MailSent
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId
+  name: UserId
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_UserId
+  commentId: P:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId
+  nameWithType: FederationLinkInvitationResponse.UserId
+- uid: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId*
+  name: UserId
+  href: api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html#Axiam_Sdk_Management_Models_FederationLinkInvitationResponse_UserId_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.UserId
+  nameWithType: FederationLinkInvitationResponse.UserId
 - uid: Axiam.Sdk.Management.Models.FederationLinkResponse
   name: FederationLinkResponse
   href: api/Axiam.Sdk.Management.Models.FederationLinkResponse.html
@@ -22235,6 +22914,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.ConfigId
   nameWithType: OidcAuthorizeRequest.ConfigId
+- uid: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword
+  name: CurrentPassword
+  href: api/Axiam.Sdk.Management.Models.OidcAuthorizeRequest.html#Axiam_Sdk_Management_Models_OidcAuthorizeRequest_CurrentPassword
+  commentId: P:Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword
+  fullName: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword
+  nameWithType: OidcAuthorizeRequest.CurrentPassword
+- uid: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword*
+  name: CurrentPassword
+  href: api/Axiam.Sdk.Management.Models.OidcAuthorizeRequest.html#Axiam_Sdk_Management_Models_OidcAuthorizeRequest_CurrentPassword_
+  commentId: Overload:Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.CurrentPassword
+  nameWithType: OidcAuthorizeRequest.CurrentPassword
 - uid: Axiam.Sdk.Management.Models.OidcAuthorizeRequest.Nonce
   name: Nonce
   href: api/Axiam.Sdk.Management.Models.OidcAuthorizeRequest.html#Axiam_Sdk_Management_Models_OidcAuthorizeRequest_Nonce
@@ -22280,6 +22972,19 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.OidcAuthorizeResponse
   fullName: Axiam.Sdk.Management.Models.OidcAuthorizeResponse
   nameWithType: OidcAuthorizeResponse
+- uid: Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State
+  name: State
+  href: api/Axiam.Sdk.Management.Models.OidcAuthorizeResponse.html#Axiam_Sdk_Management_Models_OidcAuthorizeResponse_State
+  commentId: P:Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State
+  fullName: Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State
+  nameWithType: OidcAuthorizeResponse.State
+- uid: Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State*
+  name: State
+  href: api/Axiam.Sdk.Management.Models.OidcAuthorizeResponse.html#Axiam_Sdk_Management_Models_OidcAuthorizeResponse_State_
+  commentId: Overload:Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.OidcAuthorizeResponse.State
+  nameWithType: OidcAuthorizeResponse.State
 - uid: Axiam.Sdk.Management.Models.OidcAuthorizeResponse.Url
   name: Url
   href: api/Axiam.Sdk.Management.Models.OidcAuthorizeResponse.html#Axiam_Sdk_Management_Models_OidcAuthorizeResponse_Url
@@ -22370,6 +23075,19 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.OidcCallbackResponse
   fullName: Axiam.Sdk.Management.Models.OidcCallbackResponse
   nameWithType: OidcCallbackResponse
+- uid: Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Management.Models.OidcCallbackResponse.html#Axiam_Sdk_Management_Models_OidcCallbackResponse_ExternalAccount
+  commentId: P:Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount
+  fullName: Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount
+  nameWithType: OidcCallbackResponse.ExternalAccount
+- uid: Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount*
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Management.Models.OidcCallbackResponse.html#Axiam_Sdk_Management_Models_OidcCallbackResponse_ExternalAccount_
+  commentId: Overload:Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.OidcCallbackResponse.ExternalAccount
+  nameWithType: OidcCallbackResponse.ExternalAccount
 - uid: Axiam.Sdk.Management.Models.OidcCallbackResponse.FederationLinkId
   name: FederationLinkId
   href: api/Axiam.Sdk.Management.Models.OidcCallbackResponse.html#Axiam_Sdk_Management_Models_OidcCallbackResponse_FederationLinkId
@@ -29780,6 +30498,107 @@ references:
   commentId: F:Axiam.Sdk.Management.Models.UnknownAaguidAction.Unknown
   fullName: Axiam.Sdk.Management.Models.UnknownAaguidAction.Unknown
   nameWithType: UnknownAaguidAction.Unknown
+- uid: Axiam.Sdk.Management.Models.UnlockOutcome
+  name: UnlockOutcome
+  href: api/Axiam.Sdk.Management.Models.UnlockOutcome.html
+  commentId: T:Axiam.Sdk.Management.Models.UnlockOutcome
+  fullName: Axiam.Sdk.Management.Models.UnlockOutcome
+  nameWithType: UnlockOutcome
+- uid: Axiam.Sdk.Management.Models.UnlockOutcome.RejectReport
+  name: RejectReport
+  href: api/Axiam.Sdk.Management.Models.UnlockOutcome.html#Axiam_Sdk_Management_Models_UnlockOutcome_RejectReport
+  commentId: F:Axiam.Sdk.Management.Models.UnlockOutcome.RejectReport
+  fullName: Axiam.Sdk.Management.Models.UnlockOutcome.RejectReport
+  nameWithType: UnlockOutcome.RejectReport
+- uid: Axiam.Sdk.Management.Models.UnlockOutcome.RestorePrevious
+  name: RestorePrevious
+  href: api/Axiam.Sdk.Management.Models.UnlockOutcome.html#Axiam_Sdk_Management_Models_UnlockOutcome_RestorePrevious
+  commentId: F:Axiam.Sdk.Management.Models.UnlockOutcome.RestorePrevious
+  fullName: Axiam.Sdk.Management.Models.UnlockOutcome.RestorePrevious
+  nameWithType: UnlockOutcome.RestorePrevious
+- uid: Axiam.Sdk.Management.Models.UnlockOutcome.Unknown
+  name: Unknown
+  href: api/Axiam.Sdk.Management.Models.UnlockOutcome.html#Axiam_Sdk_Management_Models_UnlockOutcome_Unknown
+  commentId: F:Axiam.Sdk.Management.Models.UnlockOutcome.Unknown
+  fullName: Axiam.Sdk.Management.Models.UnlockOutcome.Unknown
+  nameWithType: UnlockOutcome.Unknown
+- uid: Axiam.Sdk.Management.Models.UnlockRequest
+  name: UnlockRequest
+  href: api/Axiam.Sdk.Management.Models.UnlockRequest.html
+  commentId: T:Axiam.Sdk.Management.Models.UnlockRequest
+  fullName: Axiam.Sdk.Management.Models.UnlockRequest
+  nameWithType: UnlockRequest
+- uid: Axiam.Sdk.Management.Models.UnlockRequest.Outcome
+  name: Outcome
+  href: api/Axiam.Sdk.Management.Models.UnlockRequest.html#Axiam_Sdk_Management_Models_UnlockRequest_Outcome
+  commentId: P:Axiam.Sdk.Management.Models.UnlockRequest.Outcome
+  fullName: Axiam.Sdk.Management.Models.UnlockRequest.Outcome
+  nameWithType: UnlockRequest.Outcome
+- uid: Axiam.Sdk.Management.Models.UnlockRequest.Outcome*
+  name: Outcome
+  href: api/Axiam.Sdk.Management.Models.UnlockRequest.html#Axiam_Sdk_Management_Models_UnlockRequest_Outcome_
+  commentId: Overload:Axiam.Sdk.Management.Models.UnlockRequest.Outcome
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UnlockRequest.Outcome
+  nameWithType: UnlockRequest.Outcome
+- uid: Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote
+  name: ResolutionNote
+  href: api/Axiam.Sdk.Management.Models.UnlockRequest.html#Axiam_Sdk_Management_Models_UnlockRequest_ResolutionNote
+  commentId: P:Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote
+  fullName: Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote
+  nameWithType: UnlockRequest.ResolutionNote
+- uid: Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote*
+  name: ResolutionNote
+  href: api/Axiam.Sdk.Management.Models.UnlockRequest.html#Axiam_Sdk_Management_Models_UnlockRequest_ResolutionNote_
+  commentId: Overload:Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UnlockRequest.ResolutionNote
+  nameWithType: UnlockRequest.ResolutionNote
+- uid: Axiam.Sdk.Management.Models.UnlockResponse
+  name: UnlockResponse
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html
+  commentId: T:Axiam.Sdk.Management.Models.UnlockResponse
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse
+  nameWithType: UnlockResponse
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus
+  name: AccountStatus
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_AccountStatus
+  commentId: P:Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus
+  nameWithType: UnlockResponse.AccountStatus
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus*
+  name: AccountStatus
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_AccountStatus_
+  commentId: Overload:Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.AccountStatus
+  nameWithType: UnlockResponse.AccountStatus
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent
+  name: PasswordResetSent
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_PasswordResetSent
+  commentId: P:Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent
+  nameWithType: UnlockResponse.PasswordResetSent
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent*
+  name: PasswordResetSent
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_PasswordResetSent_
+  commentId: Overload:Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.PasswordResetSent
+  nameWithType: UnlockResponse.PasswordResetSent
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.Report
+  name: Report
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_Report
+  commentId: P:Axiam.Sdk.Management.Models.UnlockResponse.Report
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.Report
+  nameWithType: UnlockResponse.Report
+- uid: Axiam.Sdk.Management.Models.UnlockResponse.Report*
+  name: Report
+  href: api/Axiam.Sdk.Management.Models.UnlockResponse.html#Axiam_Sdk_Management_Models_UnlockResponse_Report_
+  commentId: Overload:Axiam.Sdk.Management.Models.UnlockResponse.Report
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UnlockResponse.Report
+  nameWithType: UnlockResponse.Report
 - uid: Axiam.Sdk.Management.Models.UpdateDirectoryConfig
   name: UpdateDirectoryConfig
   href: api/Axiam.Sdk.Management.Models.UpdateDirectoryConfig.html
@@ -31216,6 +32035,19 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.UpdateUserRequest
   fullName: Axiam.Sdk.Management.Models.UpdateUserRequest
   nameWithType: UpdateUserRequest
+- uid: Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword
+  name: CurrentPassword
+  href: api/Axiam.Sdk.Management.Models.UpdateUserRequest.html#Axiam_Sdk_Management_Models_UpdateUserRequest_CurrentPassword
+  commentId: P:Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword
+  fullName: Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword
+  nameWithType: UpdateUserRequest.CurrentPassword
+- uid: Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword*
+  name: CurrentPassword
+  href: api/Axiam.Sdk.Management.Models.UpdateUserRequest.html#Axiam_Sdk_Management_Models_UpdateUserRequest_CurrentPassword_
+  commentId: Overload:Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UpdateUserRequest.CurrentPassword
+  nameWithType: UpdateUserRequest.CurrentPassword
 - uid: Axiam.Sdk.Management.Models.UpdateUserRequest.Email
   name: Email
   href: api/Axiam.Sdk.Management.Models.UpdateUserRequest.html#Axiam_Sdk_Management_Models_UpdateUserRequest_Email
@@ -31596,6 +32428,127 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.UserResponse.Username
   nameWithType: UserResponse.Username
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment
+  name: UserRoleAssignment
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html
+  commentId: T:Axiam.Sdk.Management.Models.UserRoleAssignment
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment
+  nameWithType: UserRoleAssignment
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId
+  name: GroupId
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_GroupId
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId
+  nameWithType: UserRoleAssignment.GroupId
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId*
+  name: GroupId
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_GroupId_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupId
+  nameWithType: UserRoleAssignment.GroupId
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName
+  name: GroupName
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_GroupName
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName
+  nameWithType: UserRoleAssignment.GroupName
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName*
+  name: GroupName
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_GroupName_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.GroupName
+  nameWithType: UserRoleAssignment.GroupName
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit
+  name: Inherit
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Inherit
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit
+  nameWithType: UserRoleAssignment.Inherit
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit*
+  name: Inherit
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Inherit_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Inherit
+  nameWithType: UserRoleAssignment.Inherit
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId
+  name: ResourceId
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_ResourceId
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId
+  nameWithType: UserRoleAssignment.ResourceId
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId*
+  name: ResourceId
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_ResourceId_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.ResourceId
+  nameWithType: UserRoleAssignment.ResourceId
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Role
+  name: Role
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Role
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.Role
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Role
+  nameWithType: UserRoleAssignment.Role
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Role*
+  name: Role
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Role_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.Role
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Role
+  nameWithType: UserRoleAssignment.Role
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Source
+  name: Source
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Source
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.Source
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Source
+  nameWithType: UserRoleAssignment.Source
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.Source*
+  name: Source
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_Source_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.Source
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.Source
+  nameWithType: UserRoleAssignment.Source
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope
+  name: TenantScope
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_TenantScope
+  commentId: P:Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope
+  nameWithType: UserRoleAssignment.TenantScope
+- uid: Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope*
+  name: TenantScope
+  href: api/Axiam.Sdk.Management.Models.UserRoleAssignment.html#Axiam_Sdk_Management_Models_UserRoleAssignment_TenantScope_
+  commentId: Overload:Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UserRoleAssignment.TenantScope
+  nameWithType: UserRoleAssignment.TenantScope
+- uid: Axiam.Sdk.Management.Models.UserRoleSource
+  name: UserRoleSource
+  href: api/Axiam.Sdk.Management.Models.UserRoleSource.html
+  commentId: T:Axiam.Sdk.Management.Models.UserRoleSource
+  fullName: Axiam.Sdk.Management.Models.UserRoleSource
+  nameWithType: UserRoleSource
+- uid: Axiam.Sdk.Management.Models.UserRoleSource.Direct
+  name: Direct
+  href: api/Axiam.Sdk.Management.Models.UserRoleSource.html#Axiam_Sdk_Management_Models_UserRoleSource_Direct
+  commentId: F:Axiam.Sdk.Management.Models.UserRoleSource.Direct
+  fullName: Axiam.Sdk.Management.Models.UserRoleSource.Direct
+  nameWithType: UserRoleSource.Direct
+- uid: Axiam.Sdk.Management.Models.UserRoleSource.Group
+  name: Group
+  href: api/Axiam.Sdk.Management.Models.UserRoleSource.html#Axiam_Sdk_Management_Models_UserRoleSource_Group
+  commentId: F:Axiam.Sdk.Management.Models.UserRoleSource.Group
+  fullName: Axiam.Sdk.Management.Models.UserRoleSource.Group
+  nameWithType: UserRoleSource.Group
+- uid: Axiam.Sdk.Management.Models.UserRoleSource.Unknown
+  name: Unknown
+  href: api/Axiam.Sdk.Management.Models.UserRoleSource.html#Axiam_Sdk_Management_Models_UserRoleSource_Unknown
+  commentId: F:Axiam.Sdk.Management.Models.UserRoleSource.Unknown
+  fullName: Axiam.Sdk.Management.Models.UserRoleSource.Unknown
+  nameWithType: UserRoleSource.Unknown
 - uid: Axiam.Sdk.Management.Models.UserStatus
   name: UserStatus
   href: api/Axiam.Sdk.Management.Models.UserStatus.html
@@ -34924,12 +35877,15 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.UsersApi.DeleteAsync
   nameWithType: UsersApi.DeleteAsync
-- uid: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
-  name: DeleteMfaMethodAsync(Guid, Guid, CancellationToken)
-  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Threading_CancellationToken_
-  commentId: M:Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Threading.CancellationToken)
-  fullName: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, System.Guid, System.Threading.CancellationToken)
-  nameWithType: UsersApi.DeleteMfaMethodAsync(Guid, Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: DeleteMfaMethodAsync(Guid, Guid, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: DeleteMfaMethodAsync(Guid, Guid, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, System.Guid, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, System.Guid, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: UsersApi.DeleteMfaMethodAsync(Guid, Guid, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: UsersApi.DeleteMfaMethodAsync(Guid, Guid, Sensitive(Of String)?, CancellationToken)
 - uid: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync*
   name: DeleteMfaMethodAsync
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_
@@ -34950,6 +35906,32 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.UsersApi.GetAsync
   nameWithType: UsersApi.GetAsync
+- uid: Axiam.Sdk.Management.UsersApi.GetLockReportAsync(System.Guid,System.Threading.CancellationToken)
+  name: GetLockReportAsync(Guid, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_GetLockReportAsync_System_Guid_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.GetLockReportAsync(System.Guid,System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.GetLockReportAsync(System.Guid, System.Threading.CancellationToken)
+  nameWithType: UsersApi.GetLockReportAsync(Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.GetLockReportAsync*
+  name: GetLockReportAsync
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_GetLockReportAsync_
+  commentId: Overload:Axiam.Sdk.Management.UsersApi.GetLockReportAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.UsersApi.GetLockReportAsync
+  nameWithType: UsersApi.GetLockReportAsync
+- uid: Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync(System.Guid,Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest,System.Threading.CancellationToken)
+  name: InviteProviderLinkAsync(Guid, CreateFederationLinkInvitationRequest, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_InviteProviderLinkAsync_System_Guid_Axiam_Sdk_Management_Models_CreateFederationLinkInvitationRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync(System.Guid,Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest,System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync(System.Guid, Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest, System.Threading.CancellationToken)
+  nameWithType: UsersApi.InviteProviderLinkAsync(Guid, CreateFederationLinkInvitationRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync*
+  name: InviteProviderLinkAsync
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_InviteProviderLinkAsync_
+  commentId: Overload:Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.UsersApi.InviteProviderLinkAsync
+  nameWithType: UsersApi.InviteProviderLinkAsync
 - uid: Axiam.Sdk.Management.UsersApi.ListAllAsync(Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)
   name: ListAllAsync(PageRequest?, CancellationToken)
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListAllAsync_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_
@@ -34982,6 +35964,38 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.UsersApi.ListAsync
   nameWithType: UsersApi.ListAsync
+- uid: Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)
+  name: ListLockReportsAllAsync(string?, PageRequest?, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListLockReportsAllAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)
+  name.vb: ListLockReportsAllAsync(String, PageRequest, CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync(string?, Axiam.Sdk.Management.PageRequest?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync(String, Axiam.Sdk.Management.PageRequest, System.Threading.CancellationToken)
+  nameWithType: UsersApi.ListLockReportsAllAsync(string?, PageRequest?, CancellationToken)
+  nameWithType.vb: UsersApi.ListLockReportsAllAsync(String, PageRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync*
+  name: ListLockReportsAllAsync
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListLockReportsAllAsync_
+  commentId: Overload:Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.UsersApi.ListLockReportsAllAsync
+  nameWithType: UsersApi.ListLockReportsAllAsync
+- uid: Axiam.Sdk.Management.UsersApi.ListLockReportsAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)
+  name: ListLockReportsAsync(string?, PageRequest?, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListLockReportsAsync_System_String_Axiam_Sdk_Management_PageRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.ListLockReportsAsync(System.String,Axiam.Sdk.Management.PageRequest,System.Threading.CancellationToken)
+  name.vb: ListLockReportsAsync(String, PageRequest, CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.ListLockReportsAsync(string?, Axiam.Sdk.Management.PageRequest?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.UsersApi.ListLockReportsAsync(String, Axiam.Sdk.Management.PageRequest, System.Threading.CancellationToken)
+  nameWithType: UsersApi.ListLockReportsAsync(string?, PageRequest?, CancellationToken)
+  nameWithType.vb: UsersApi.ListLockReportsAsync(String, PageRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.ListLockReportsAsync*
+  name: ListLockReportsAsync
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListLockReportsAsync_
+  commentId: Overload:Axiam.Sdk.Management.UsersApi.ListLockReportsAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.UsersApi.ListLockReportsAsync
+  nameWithType: UsersApi.ListLockReportsAsync
 - uid: Axiam.Sdk.Management.UsersApi.ListMfaMethodsAsync(System.Guid,System.Threading.CancellationToken)
   name: ListMfaMethodsAsync(Guid, CancellationToken)
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ListMfaMethodsAsync_System_Guid_System_Threading_CancellationToken_
@@ -35021,12 +36035,15 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.UsersApi.ListSessionsAsync
   nameWithType: UsersApi.ListSessionsAsync
-- uid: Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Threading.CancellationToken)
-  name: ResetMfaAsync(Guid, CancellationToken)
-  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Threading_CancellationToken_
-  commentId: M:Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Threading.CancellationToken)
-  fullName: Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid, System.Threading.CancellationToken)
-  nameWithType: UsersApi.ResetMfaAsync(Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: ResetMfaAsync(Guid, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ResetMfaAsync_System_Guid_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: ResetMfaAsync(Guid, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.UsersApi.ResetMfaAsync(System.Guid, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: UsersApi.ResetMfaAsync(Guid, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: UsersApi.ResetMfaAsync(Guid, Sensitive(Of String)?, CancellationToken)
 - uid: Axiam.Sdk.Management.UsersApi.ResetMfaAsync*
   name: ResetMfaAsync
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ResetMfaAsync_
@@ -35034,6 +36051,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.UsersApi.ResetMfaAsync
   nameWithType: UsersApi.ResetMfaAsync
+- uid: Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync(System.Guid,Axiam.Sdk.Management.Models.UnlockRequest,System.Threading.CancellationToken)
+  name: ResolveLockReportAsync(Guid, UnlockRequest, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ResolveLockReportAsync_System_Guid_Axiam_Sdk_Management_Models_UnlockRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync(System.Guid,Axiam.Sdk.Management.Models.UnlockRequest,System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync(System.Guid, Axiam.Sdk.Management.Models.UnlockRequest, System.Threading.CancellationToken)
+  nameWithType: UsersApi.ResolveLockReportAsync(Guid, UnlockRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync*
+  name: ResolveLockReportAsync
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_ResolveLockReportAsync_
+  commentId: Overload:Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.UsersApi.ResolveLockReportAsync
+  nameWithType: UsersApi.ResolveLockReportAsync
 - uid: Axiam.Sdk.Management.UsersApi.UnlockAsync(System.Guid,System.Threading.CancellationToken)
   name: UnlockAsync(Guid, CancellationToken)
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_UnlockAsync_System_Guid_System_Threading_CancellationToken_

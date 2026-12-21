@@ -13,6 +13,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.LinkableProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.LinkableProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.LinkableProvider",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.LinkableProvider.yml\" sourcestartlinenumber=\"1\">One provider the signed-in account may link (<code>LinkableProviderResponse</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.LinkedProvider.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.LinkedProvider.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.LinkedProvider",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.LinkedProvider.yml\" sourcestartlinenumber=\"1\">One provider already linked to the signed-in account (<code>LinkedProviderResponse</code>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Account.MfaEnrollment.yml",
       "output": {
         ".html": {
@@ -24,6 +52,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Account.MfaEnrollment",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.MfaEnrollment.yml\" sourcestartlinenumber=\"1\">A TOTP factor offered but not yet active (CONTRACT.md §25.1).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.MyProviderLinks.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.MyProviderLinks.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.MyProviderLinks",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.MyProviderLinks.yml\" sourcestartlinenumber=\"1\">What <code>ListMyProviderLinksAsync</code> answers: the links the account has and the providers\nit could still link.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -66,6 +108,34 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Account.PasswordResetRequest",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.PasswordResetRequest.yml\" sourcestartlinenumber=\"1\">Arguments to <code>RequestPasswordResetAsync</code> (CONTRACT.md §25.1).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.ProviderLinkResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.ProviderLinkResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.ProviderLinkResult",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.ProviderLinkResult.yml\" sourcestartlinenumber=\"1\">The outcome of completing a link (<code>FederationLinkResultResponse</code>). An\n<xref href=\"Axiam.Sdk.Account.ProviderLinkResult.AlreadyLinked\" data-throw-if-not-resolved=\"false\"></xref> result is a <b>success</b>, not an error (§38.1 rule 12).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.ProviderLinkStart.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.ProviderLinkStart.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.ProviderLinkStart",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.ProviderLinkStart.yml\" sourcestartlinenumber=\"1\">The start of a browser link (<code>StartFederationLinkResponse</code>). The application — not\nthe SDK — sends the browser to <xref href=\"Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl\" data-throw-if-not-resolved=\"false\"></xref> (§38.1 rule 11).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -233,7 +303,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.AspNetCore.AxiamAccessAttribute",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.AspNetCore.AxiamAccessAttribute.yml\" sourcestartlinenumber=\"1\">Declarative, per-endpoint AXIAM authorization attribute (CONTRACT.md §11\n<code>require_access(action, resource[, scope])</code> — C# maps this to\n<code>[AxiamAccess(...)]</code>). Sugar over the existing <code>&quot;resource:action&quot;</code> policy\nstring mechanism (<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyProvider\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyHandler\" data-throw-if-not-resolved=\"false\"></xref>):\nthis attribute serializes its <xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Action\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Resource\" data-throw-if-not-resolved=\"false\"></xref>/\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Scope\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.ResourceRouteParam\" data-throw-if-not-resolved=\"false\"></xref> into a structured policy name\n(<code>&quot;axiam::&lt;action&gt;::&lt;resource&gt;::&lt;scope&gt;::&lt;param&gt;&quot;</code>) that\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyProvider\" data-throw-if-not-resolved=\"false\"></xref> recognizes and parses ALONGSIDE the legacy\nsingle-colon <code>&quot;resource:action&quot;</code> form (which remains fully supported — see its\nown remarks). Because this type derives from <xref href=\"Microsoft.AspNetCore.Authorization.AuthorizeAttribute\" data-throw-if-not-resolved=\"false\"></xref>, it can\nbe placed directly on a controller/action (<code>[AxiamAccess(&quot;read&quot;, &quot;documents&quot;)]</code>)\nor passed to <code>RequireAuthorization(IAuthorizeData)</code> for minimal APIs — ASP.NET\nCore's own authorization pipeline combines it into a policy via\nPolicy exactly like any other <xref href=\"Microsoft.AspNetCore.Authorization.AuthorizeAttribute\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.AspNetCore.AxiamAccessAttribute.yml\" sourcestartlinenumber=\"1\">Declarative, per-endpoint AXIAM authorization attribute (CONTRACT.md §11\n<code>require_access(action, resource[, scope])</code> — C# maps this to\n<code>[AxiamAccess(...)]</code>). Sugar over the existing <code>&quot;resource:action&quot;</code> policy\nstring mechanism (<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyProvider\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyHandler\" data-throw-if-not-resolved=\"false\"></xref>):\nthis attribute serializes its <xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Action\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Resource\" data-throw-if-not-resolved=\"false\"></xref>/\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.Scope\" data-throw-if-not-resolved=\"false\"></xref>/<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute.ResourceRouteParam\" data-throw-if-not-resolved=\"false\"></xref> into a structured policy name\n(<code>&quot;axiam::&lt;action&gt;::&lt;resource&gt;::&lt;scope&gt;::&lt;param&gt;&quot;</code>) that\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamPolicyProvider\" data-throw-if-not-resolved=\"false\"></xref> recognizes and parses ALONGSIDE the legacy\nsingle-colon <code>&quot;resource:action&quot;</code> form (which remains fully supported — see its\nown remarks). Because this type derives from <xref href=\"Microsoft.AspNetCore.Authorization.AuthorizeAttribute\" data-throw-if-not-resolved=\"false\"></xref>, it can\nbe placed directly on a controller/action (<code>[AxiamAccess(&quot;read&quot;, &quot;documents&quot;)]</code>)\nor passed to <code>RequireAuthorization(IAuthorizeData)</code> for minimal APIs — ASP.NET\nCore's own authorization pipeline combines it into a policy via\n<xref href=\"Microsoft.AspNetCore.Authorization.AuthorizeAttribute.Policy\" data-throw-if-not-resolved=\"false\"></xref> exactly like any other <xref href=\"Microsoft.AspNetCore.Authorization.AuthorizeAttribute\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2165,7 +2235,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.ManagementApi",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 202 operations across 29 namespaces.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 206 operations across 29 namespaces.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2404,6 +2474,34 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.ManifestBuilder",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManifestBuilder.yml\" sourcestartlinenumber=\"1\">Builds a <xref href=\"Axiam.Sdk.Management.ManagementManifest\" data-throw-if-not-resolved=\"false\"></xref>, checking back-references as they are made.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.AccountLockReport.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.AccountLockReport.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.AccountLockReport",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.AccountLockReport.yml\" sourcestartlinenumber=\"1\">A report filed by the owner of an old address through an email-change notice: &quot;this change\nwas not me, lock the account&quot;.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.AccountLockReportStatus.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.AccountLockReportStatus.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.AccountLockReportStatus",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.AccountLockReportStatus.yml\" sourcestartlinenumber=\"1\">Whether a report still waits for a reviewer.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2838,6 +2936,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.CreateFederationConfigRequest",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.CreateFederationConfigRequest.yml\" sourcestartlinenumber=\"1\">The CreateFederationConfigRequest schema from the server's OpenAPI document.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.yml\" sourcestartlinenumber=\"1\"><code>POST /api/v1/users/{user_id}/federation-link-invitations</code>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3300,6 +3412,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.FederationConfigResponse",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.FederationConfigResponse.yml\" sourcestartlinenumber=\"1\">Federation config response -- omits client_secret.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.FederationLinkInvitationResponse",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.yml\" sourcestartlinenumber=\"1\">An invitation that was mailed. The secret is never returned.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5277,6 +5403,48 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.UnlockOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.UnlockOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.UnlockOutcome",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UnlockOutcome.yml\" sourcestartlinenumber=\"1\">Where the unlock's password-reset mail goes: the reviewer's decision (O-7b, maintainer\ndecision D-b), recorded on the report.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.UnlockRequest.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.UnlockRequest.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.UnlockRequest",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UnlockRequest.yml\" sourcestartlinenumber=\"1\">Body of <code>POST /api/v1/account-lock-reports/{report_id}/unlock</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.UnlockResponse.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.UnlockResponse.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.UnlockResponse",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UnlockResponse.yml\" sourcestartlinenumber=\"1\">What the unlock did.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Management.Models.UpdateDirectoryConfig.yml",
       "output": {
         ".html": {
@@ -5526,6 +5694,34 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.UserResponse",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UserResponse.yml\" sourcestartlinenumber=\"1\">Public-safe user representation (no password_hash, no mfa_secret).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.UserRoleAssignment.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.UserRoleAssignment.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.UserRoleAssignment",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UserRoleAssignment.yml\" sourcestartlinenumber=\"1\">One row of <code>GET /users/{user_id}/roles</code>: the assignment plus its origin.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.UserRoleSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.UserRoleSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.UserRoleSource",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.UserRoleSource.yml\" sourcestartlinenumber=\"1\">Where a user's role assignment comes from.</p>\n"
     },
     {
       "type": "ManagedReference",

@@ -101,6 +101,12 @@
 Classes
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.AccountLockReport.html">AccountLockReport</a></dt>
+      <dd><p>A report filed by the owner of an old address through an email-change notice: &quot;this change
+was not me, lock the account&quot;.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.AcsEndpoint.html">AcsEndpoint</a></dt>
       <dd><p>One <code>AssertionConsumerService</code> endpoint of a service provider. The list of these is an
 <strong>allow-list</strong>, checked the way OAuth2 redirect URIs are: an <code>AuthnRequest</code> naming an
@@ -219,6 +225,11 @@ three constants above, so a settings row written by hand cannot lift them.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.CreateFederationConfigRequest.html">CreateFederationConfigRequest</a></dt>
       <dd><p>The CreateFederationConfigRequest schema from the server's OpenAPI document.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.CreateFederationLinkInvitationRequest.html">CreateFederationLinkInvitationRequest</a></dt>
+      <dd><p><code>POST /api/v1/users/{user_id}/federation-link-invitations</code>.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -372,6 +383,11 @@ audit rows, and no account id is here.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.FederationConfigResponse.html">FederationConfigResponse</a></dt>
       <dd><p>Federation config response -- omits client_secret.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.FederationLinkInvitationResponse.html">FederationLinkInvitationResponse</a></dt>
+      <dd><p>An invitation that was mailed. The secret is never returned.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -1077,6 +1093,16 @@ reading a provider needs to see exactly what it trusts.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.UnlockRequest.html">UnlockRequest</a></dt>
+      <dd><p>Body of <code>POST /api/v1/account-lock-reports/{report_id}/unlock</code>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.UnlockResponse.html">UnlockResponse</a></dt>
+      <dd><p>What the unlock did.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.UpdateDirectoryConfig.html">UpdateDirectoryConfig</a></dt>
       <dd><p><code>PATCH /api/v1/tenants/{tenant_id}/directory</code> — a <strong>sparse</strong> update. Every member
 optional: absent leaves the stored value, and for the two nullable members an explicit
@@ -1164,6 +1190,11 @@ optional: absent leaves the stored value, and for the two nullable members an ex
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.UserRoleAssignment.html">UserRoleAssignment</a></dt>
+      <dd><p>One row of <code>GET /users/{user_id}/roles</code>: the assignment plus its origin.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.WebauthnAttestationPolicy.html">WebauthnAttestationPolicy</a></dt>
       <dd><p>Per-tenant WebAuthn attestation policy (D5). One row per tenant; an absent row means
 [<code>WebauthnAttestationPolicy::default</code>], which is today's behavior unchanged.</p>
@@ -1187,6 +1218,11 @@ ordering to validate an override against. User verification does, so it can.</p>
     <h3 id="enums">
 Enums
 </h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.AccountLockReportStatus.html">AccountLockReportStatus</a></dt>
+      <dd><p>Whether a report still waits for a reviewer.</p>
+</dd>
+    </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.ActorType.html">ActorType</a></dt>
       <dd><p>The ActorType values the server uses.</p>
@@ -1507,9 +1543,20 @@ not necessarily malicious, MDS coverage is incomplete for some legitimate authen
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.UnlockOutcome.html">UnlockOutcome</a></dt>
+      <dd><p>Where the unlock's password-reset mail goes: the reviewer's decision (O-7b, maintainer
+decision D-b), recorded on the report.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Management.Models.UserNameSource.html">UserNameSource</a></dt>
       <dd><p>Which AXIAM attribute becomes the downstream <code>userName</code>. The mapping is a fixed
 attribute set, not a mapping language (D-57).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Management.Models.UserRoleSource.html">UserRoleSource</a></dt>
+      <dd><p>Where a user's role assignment comes from.</p>
 </dd>
     </dl>
     <dl class="jumplist">
