@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-21
+
 ### Added
 
 - **Contract 1.74.** Re-vendored `CONTRACT.md`, `openapi.json` and `management-registry.json` (206
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync`; `UpdateUserRequest.CurrentPassword` and
   `OidcAuthorizeRequest.CurrentPassword` are `Sensitive<string>`. A request carrying `current_password`
   is never re-sent behind a §9 refresh.
+
+- Implement contract 1.74 — provider linking, lock reports, role sources, step-up
 
 ### Changed
 
@@ -39,6 +43,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ASP.NET Core error and metadata responses (`AxiamAuthMiddleware`, `AxiamPolicyHandler`,
   `MapAxiamOidcLogin`, the MCP metadata endpoint) are written with `HttpContext.RequestAborted`, so a
   write is cancelled when the client disconnects (Sonar S8949).
+
+- Share SSO start body, gRPC call and JWT claim helpers
+
+- Leave generated code out of duplication detection
+
+- re-vendor contract 1.73 (TLS 1.3 minimum renumbered from 1.72)
+
+- Import coverage into SonarQube analysis
+
+- Add SonarQube Cloud analysis with secretless (OIDC) authentication
+
+- re-sync CONTRACT.md to 1.72 (SB-05)
+
+### Fixed
+
+- Resolve Roslyn diagnostics reported by SonarQube
+
+- TLS 1.3 minimum on every transport (contract 1.72 §6.3); pass RequestAborted (S8949)
+
+- wave-7 review follow-ups (SB-31, N26/N27)
+
+- Load the OPAQUE library by absolute path (SB-31, N26/N27)
+
+- Pin attestation verification to the release workflow and tag (SB-26 review, N11)
+
+- Resolve origin/main unambiguously in the tag-on-main gate (SB-23, N9)
 
 ### Security
 
