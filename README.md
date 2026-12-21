@@ -24,7 +24,7 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
-This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), and to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
+This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)), and to **contract 1.74** (§5.2 rule 4 step-up, §27.16, §38 provider linking, §34.18; see [Linking a sign-in provider](#linking-a-sign-in-provider-contractmd-38-contract-174)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
 `validate_token`/`introspect_token` operations, contract 1.51, the §12 OIDC/SSO relying-party
@@ -575,6 +575,33 @@ PushedAuthorizationRequest pushed = await client.OidcParAsync(new OidcParParams
 
 The hint is validated for emptiness and length (at most 256 UTF-8 bytes) only; an unresolvable hint is ignored by
 the server. There is no `kc_idp_hint` alias.
+
+## Linking a sign-in provider (CONTRACT.md §38, contract 1.74)
+
+Browser link operations (§38 row 1) sit on `AxiamClient` beside the §25 account operations:
+`ListMyProviderLinksAsync`, `StartProviderLinkAsync`, `CompleteProviderLinkAsync`,
+`UnlinkProviderAsync`. The administrator's invitation is `Users.InviteProviderLinkAsync` (§27).
+
+- **Console sign-in only** (rule 9). A token minted for an OAuth2 client (§12, §14, §33, §37) is refused
+  `AuthzError` (403); the SDK tries no other credential. An app that signed in with a provider ID token
+  sends the user to the AXIAM console to link.
+- **One client, one cookie jar** (rule 10). `StartProviderLinkAsync` sets the browser-binding cookie;
+  call `CompleteProviderLinkAsync` on the same `AxiamClient`.
+- **The SDK does not run the browser leg** (rule 11): it returns `AuthorizeUrl` and `State`, opens
+  nothing, follows no redirect, makes no PKCE or nonce, and passes `redirectUri` verbatim.
+- **No retry** on 400/401/403/409/429, and a request carrying `current_password` is not re-sent behind a
+  §9 refresh (rule 12). `AlreadyLinked: true` is a success. `Link.ExternalAccount` is always returned (rule 13).
+- `current_password`, `invitation_token` and `code` are `Sensitive<string>`.
+- Errors: 400 `ValidationError` (a `NetworkError`), 401 `AuthError`, 403 `AuthzError`, 404 `NotFoundError`,
+  409 `ConflictError` (an `AuthzError`), 429 `NetworkError`.
+
+§38.6 posture: **C#** — row 1 (browser link) MUST — implemented; row 3 (native link,
+`link_provider_id_token`) MAY — not implemented; row 2 (`Users.InviteProviderLinkAsync`) MUST — implemented.
+
+Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an optional `currentPassword`
+(omitted from the body when `null`); `Users.UpdateAsync` carries `UpdateUserRequest.CurrentPassword`;
+`Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
+`{"current_password": ...}` only when given.
 
 ## Supported .NET versions
 
@@ -2228,7 +2255,7 @@ Worked end to end in [`examples/ParLogin`](examples/ParLogin).
 
 ## Management API (CONTRACT.md §27)
 
-The administrative surface: 202 operations across 29 namespaces — users, groups, roles,
+The administrative surface: 206 operations across 29 namespaces — users, groups, roles,
 permissions, resources, scopes, service accounts, certificates, CA certificates, PGP keys, webhooks,
 OAuth2 clients, federation, notification rules, e-mail config, directory, SAML, SSF streams, SCIM
 targets, network segments and reply profiles, settings, SCIM tokens, reactors, WebAuthn policy, audit,

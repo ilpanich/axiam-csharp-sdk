@@ -82,6 +82,17 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     /// </summary>
     private const string DeviceAuthPath = "/api/v1/auth/device";
 
+    /// <summary>
+    /// CONTRACT.md &#167;38: every self-service link operation lives under this prefix.
+    /// </summary>
+    private const string FederationLinksPath = "/api/v1/users/me/federation-links";
+
+    /// <summary>The JSON member name (quoted) that marks a step-up body, &#167;5.2 rule 4.</summary>
+    private static readonly byte[] StepUpMember = "\"current_password\""u8.ToArray();
+
+    private static bool ContainsAscii(byte[] haystack, byte[] needle) =>
+        haystack.AsSpan().IndexOf(needle) >= 0;
+
     private static readonly HashSet<string> ReactiveRefreshExemptPaths =
         new(StringComparer.Ordinal)
         {
@@ -286,7 +297,16 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         CaptureCsrfToken(response);
 
-        if (response.StatusCode == HttpStatusCode.Unauthorized && !isRefreshExemptCall && !isRetry)
+        // CONTRACT.md §5.2 rule 4 / §38.1 rule 12: a request that carries the caller's
+        // `current_password` is never re-sent behind a refresh. Its 401 is "wrong password"
+        // (counted against the tenant's lockout policy), which a refresh cannot cure, and a
+        // second attempt is a second wrong guess. The §38 link operations are exempt as a
+        // family: none of them is retried on a 401 (rule 12), `complete` included.
+        bool carriesStepUp = bodyBytes is not null && ContainsAscii(bodyBytes, StepUpMember);
+        bool isLinkOperation = path is not null && path.StartsWith(FederationLinksPath, StringComparison.Ordinal);
+
+        if (response.StatusCode == HttpStatusCode.Unauthorized && !isRefreshExemptCall && !isRetry
+            && !carriesStepUp && !isLinkOperation)
         {
             TokenPair refreshed;
             try

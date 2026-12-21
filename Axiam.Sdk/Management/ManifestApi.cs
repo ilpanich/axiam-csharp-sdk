@@ -243,8 +243,14 @@ public sealed class ManifestApi
         {
             if (usersWithRoles.Contains(user.Username))
             {
+                // §27.16 (a): `list_roles` now also lists the roles a user inherits from a
+                // group. Only the user's OWN assignments are theirs to reconcile; a group's
+                // role is the group's binding, and treating it as a direct one would plan
+                // an unbind of something this user never held.
                 snapshot.UserRoleBindings[user.Id] = ToCurrentBindings(
-                    await _api.Users.ListRolesAsync(user.Id, token).ConfigureAwait(false));
+                    (await _api.Users.ListRolesAsync(user.Id, token).ConfigureAwait(false))
+                        .Where(a => a.Source == UserRoleSource.Direct)
+                        .ToList());
             }
         }
 
@@ -284,6 +290,9 @@ public sealed class ManifestApi
     }
 
     private static List<CurrentBinding> ToCurrentBindings(IReadOnlyList<RoleAssignment> assignments) =>
+        assignments.Select(a => new CurrentBinding(a.Role.Id, a.ResourceId, a.Inherit, a.TenantScope)).ToList();
+
+    private static List<CurrentBinding> ToCurrentBindings(IReadOnlyList<UserRoleAssignment> assignments) =>
         assignments.Select(a => new CurrentBinding(a.Role.Id, a.ResourceId, a.Inherit, a.TenantScope)).ToList();
 
     /// <summary>

@@ -6,6 +6,7 @@
 
 #nullable enable
 
+using Axiam.Sdk.Core;
 using Axiam.Sdk.Management.Models;
 using System.Net.Http;
 using System.Text.Json;
@@ -162,11 +163,13 @@ public sealed class UsersApi
     }
 
     /// <summary>
-    /// Revokes the account's sessions and its still-active <c>User</c> certificates — those
-    /// issued for it (<c>user_id</c>), and, for a certificate issued without that binding,
-    /// those its <c>metadata.user_id</c> or subject common name ties to it — before the account
-    /// is tombstoned. A revoked certificate goes on its issuer's revocation list, and on
-    /// Vault's for a <c>vault_pki</c> issuer through the cleanup job's sweep (#533).
+    /// Ends every credential of the account before it is tombstoned (SB-14): sessions and
+    /// refresh tokens, federation links, passkeys, password history, the OPAQUE record, SCIM
+    /// provisioning tokens, group memberships and role assignments, and its still-active
+    /// <c>User</c> certificates — those issued for it (<c>user_id</c>), and, for a certificate
+    /// issued without that binding, those its <c>metadata.user_id</c> or subject common name
+    /// ties to it. A revoked certificate goes on its issuer's revocation list, and on Vault's
+    /// for a <c>vault_pki</c> issuer through the cleanup job's sweep (#533).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -235,9 +238,13 @@ public sealed class UsersApi
     /// </remarks>
     /// <param name="userId">the user id to address.</param>
     /// <param name="methodId">the method id to address.</param>
+    /// <param name="currentPassword">the caller's current password (step-up), or <c>null</c> to
+    ///     send no body. Required by the server when the caller acts on their OWN account; an
+    ///     administrator acting on another user omits it. Redacted from every rendering of this
+    ///     client.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task DeleteMfaMethodAsync(Guid userId, Guid methodId, CancellationToken cancellationToken = default)
+    public async Task DeleteMfaMethodAsync(Guid userId, Guid methodId, Sensitive<string>? currentPassword = null, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/users/{userId}/mfa-methods/{methodId}";
         await _transport.SendAsync(
@@ -246,7 +253,7 @@ public sealed class UsersApi
             "/api/v1/users/{user_id}/mfa-methods/{method_id}",
             path,
             null,
-            null,
+            ManagementSupport.EncodeStepUp("users.delete_mfa_method", currentPassword),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -272,9 +279,13 @@ public sealed class UsersApi
     /// </para>
     /// </remarks>
     /// <param name="userId">the user id to address.</param>
+    /// <param name="currentPassword">the caller's current password (step-up), or <c>null</c> to
+    ///     send no body. Required by the server when the caller acts on their OWN account; an
+    ///     administrator acting on another user omits it. Redacted from every rendering of this
+    ///     client.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task ResetMfaAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task ResetMfaAsync(Guid userId, Sensitive<string>? currentPassword = null, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/users/{userId}/reset-mfa";
         await _transport.SendAsync(
@@ -283,13 +294,17 @@ public sealed class UsersApi
             "/api/v1/users/{user_id}/reset-mfa",
             path,
             null,
-            null,
+            ManagementSupport.EncodeStepUp("users.reset_mfa", currentPassword),
             cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Resets a locked user account: clears <c>locked_until</c>, resets
-    /// <c>failed_login_attempts</c> to 0, and sets status back to <c>Active</c>.
+    /// <c>failed_login_attempts</c> to 0, and sets status back to <c>Active</c>. Refused
+    /// (<c>409</c>) while the account has an open account-lock report (O-7b, D-a): that lock is
+    /// lifted only by the report's own unlock. Refused (<c>409</c>) for a deleted or anonymized
+    /// account too (SB-14, audit lead N12): the repository refuses to write a status over a
+    /// tombstone.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -323,7 +338,11 @@ public sealed class UsersApi
     /// directly — that is what a user's effective role list is, and splitting the two would
     /// give a caller a list that disagrees with the authorization decision. Anything the role
     /// detail page's members panel shows as a group assignment therefore also appears here for
-    /// each member.
+    /// each member. Each row carries <c>source</c> (<c>direct</c> or <c>group</c>) and, for
+    /// group rows, <c>group_id</c> and <c>group_name</c>, so a caller can tell what it may
+    /// unassign from the user and what has to be changed on the group. The group's id and name
+    /// are included only when the caller also holds <c>groups:get</c> (U-bundle review L2);
+    /// without it a group row says <c>source: group</c> and nothing more.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -333,7 +352,7 @@ public sealed class UsersApi
     /// <param name="userId">the user id to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<IReadOnlyList<RoleAssignment>> ListRolesAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<UserRoleAssignment>> ListRolesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/users/{userId}/roles";
         JsonElement? node = await _transport.SendAsync(
@@ -344,7 +363,7 @@ public sealed class UsersApi
             null,
             null,
             cancellationToken).ConfigureAwait(false);
-        return ManagementSupport.DecodeList<RoleAssignment>("users.list_roles", node);
+        return ManagementSupport.DecodeList<UserRoleAssignment>("users.list_roles", node);
     }
 
     /// <summary>
@@ -370,5 +389,144 @@ public sealed class UsersApi
             null,
             cancellationToken).ConfigureAwait(false);
         return ManagementSupport.DecodeList<SessionResponse>("users.list_sessions", node);
+    }
+
+    /// <summary>
+    /// Issues <c>GET /api/v1/account-lock-reports</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Paginated: Total on the returned page is the size of the WHOLE set, not of this page
+    /// (&#167;27.4 rule 4). Use ListLockReportsAllAsync(...) to walk every page.
+    /// </para>
+    /// </remarks>
+    /// <param name="status">the optional status filter, or <c>null</c> to omit it.</param>
+    /// <param name="page">where to start and how many to ask for, or <c>null</c> for the
+    ///     server's default.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the page of results</returns>
+    public async Task<Page<AccountLockReport>> ListLockReportsAsync(string? status = null, PageRequest? page = null, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/account-lock-reports";
+        Dictionary<string, string?> query = ManagementSupport.PageQuery(new Dictionary<string, string?>(StringComparer.Ordinal) { ["status"] = status }, page);
+        JsonElement? node = await _transport.SendAsync(
+            "users.list_lock_reports",
+            HttpMethod.Get,
+            "/api/v1/account-lock-reports",
+            path,
+            query,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.DecodePage<AccountLockReport>("users.list_lock_reports", node);
+    }
+
+    /// <summary>
+    /// Walks ListLockReportsAsync to exhaustion and returns every item (&#167;27.4 rule 4).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Stops on an empty page even when the server's Total disagrees, so a misreporting server
+    /// costs one wasted request rather than an unbounded loop.
+    /// </para>
+    /// </remarks>
+    /// <param name="status">the optional status filter, or <c>null</c> to omit it.</param>
+    /// <param name="start">the first window to request, or <c>null</c> for the server's
+    ///     default.</param>
+    /// <param name="cancellationToken">cancels the walk.</param>
+    /// <returns>every item, in the server's order</returns>
+    public Task<IReadOnlyList<AccountLockReport>> ListLockReportsAllAsync(string? status = null, PageRequest? start = null, CancellationToken cancellationToken = default) =>
+        ManagementSupport.CollectPagesAsync(start, window =>
+            ListLockReportsAsync(status: status, page: window, cancellationToken: cancellationToken));
+
+    /// <summary>
+    /// Issues <c>GET /api/v1/account-lock-reports/{report_id}</c>.
+    /// </summary>
+    /// <param name="reportId">the report id to address.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<AccountLockReport> GetLockReportAsync(Guid reportId, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/account-lock-reports/{reportId}";
+        JsonElement? node = await _transport.SendAsync(
+            "users.get_lock_report",
+            HttpMethod.Get,
+            "/api/v1/account-lock-reports/{report_id}",
+            path,
+            null,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<AccountLockReport>("users.get_lock_report", node);
+    }
+
+    /// <summary>
+    /// Unlocks the account of an open report, sending the password reset to the address the
+    /// reviewer chose (<c>outcome</c>, O-7b D-b): the report's <c>old_email</c>
+    /// (<c>restore_previous</c>) or its <c>new_email</c> (<c>reject_report</c>), and no other.
+    /// In order: the lock's credential wipe is completed (every TOTP secret and WebAuthn
+    /// credential, every session and refresh token); the account is put on the chosen address,
+    /// marked verified, its password replaced by an unusable one, and a <c>Locked</c> account
+    /// made <c>Active</c>; the report is resolved LAST (L3), so an unlock that fails part-way
+    /// leaves it open and can simply be retried; then the reset mail is sent.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>POST /api/v1/account-lock-reports/{report_id}/unlock</c>.
+    /// </para>
+    /// <para>
+    /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including
+    /// the ones that look idempotent.
+    /// </para>
+    /// </remarks>
+    /// <param name="reportId">the report id to address.</param>
+    /// <param name="body">the request body.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<UnlockResponse> ResolveLockReportAsync(Guid reportId, UnlockRequest body, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/account-lock-reports/{reportId}/unlock";
+        string payload = ManagementSupport.EncodeBody("users.resolve_lock_report", body);
+        JsonElement? node = await _transport.SendAsync(
+            "users.resolve_lock_report",
+            HttpMethod.Post,
+            "/api/v1/account-lock-reports/{report_id}/unlock",
+            path,
+            null,
+            payload,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<UnlockResponse>("users.resolve_lock_report", node);
+    }
+
+    /// <summary>
+    /// Mail a user a single-use, seven-day invitation to link one provider to their own
+    /// account. Permission <c>users:update</c>, in the acting tenant. The invitation grants
+    /// nothing: the user signs in, confirms their password and completes the provider flow
+    /// themselves. No subject is ever entered here.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>POST /api/v1/users/{user_id}/federation-link-invitations</c>.
+    /// </para>
+    /// <para>
+    /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including
+    /// the ones that look idempotent.
+    /// </para>
+    /// </remarks>
+    /// <param name="userId">the user id to address.</param>
+    /// <param name="body">the request body.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<FederationLinkInvitationResponse> InviteProviderLinkAsync(Guid userId, CreateFederationLinkInvitationRequest body, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/users/{userId}/federation-link-invitations";
+        string payload = ManagementSupport.EncodeBody("users.invite_provider_link", body);
+        JsonElement? node = await _transport.SendAsync(
+            "users.invite_provider_link",
+            HttpMethod.Post,
+            "/api/v1/users/{user_id}/federation-link-invitations",
+            path,
+            null,
+            payload,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<FederationLinkInvitationResponse>("users.invite_provider_link", node);
     }
 }

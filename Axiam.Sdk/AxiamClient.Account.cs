@@ -44,12 +44,31 @@ public sealed partial class AxiamClient
     /// <c>POST /api/v1/auth/mfa/confirm</c> (CONTRACT.md &#167;25.1) — activate the factor
     /// <see cref="MfaEnrollAsync"/> offered. Returns whether MFA is now enabled.
     /// </summary>
-    public async Task<bool> MfaConfirmAsync(string totpCode, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Contract 1.74 (&#167;5.2 rule 4): changing how the account is signed into re-verifies the
+    /// password. Pass <paramref name="currentPassword"/> whenever the account has, or is
+    /// enrolling, a factor; the server answers 400 when it is missing and 401 when it is wrong
+    /// (counted against the tenant's lockout policy, so the &#167;9 guard does not re-send it).
+    /// Only an account whose password a directory holds enrols its first factor without one.
+    /// It is omitted from the body when <c>null</c>, never cached and never replayed.
+    /// </remarks>
+    /// <param name="totpCode">The code the authenticator shows.</param>
+    /// <param name="currentPassword">The caller's current password, or <c>null</c>.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<bool> MfaConfirmAsync(
+        string totpCode,
+        Sensitive<string>? currentPassword = null,
+        CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
 
         var body = new Dictionary<string, object?> { ["totp_code"] = totpCode };
+        if (currentPassword is { } password)
+        {
+            body["current_password"] = password.Reveal();
+        }
+
         using HttpResponseMessage http = await PostJsonAsync(MfaConfirmPath, body, cancellationToken).ConfigureAwait(false);
         if (http.StatusCode != HttpStatusCode.OK)
         {

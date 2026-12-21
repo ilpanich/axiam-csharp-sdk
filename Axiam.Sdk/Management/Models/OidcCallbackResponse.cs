@@ -17,6 +17,14 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record OidcCallbackResponse
 {
     /// <summary>
+    /// The provider account that was linked, as its owner can recognise it: the email the
+    /// provider reported, or its subject masked to the last four characters (U-bundle review
+    /// M2).
+    /// </summary>
+    [JsonPropertyName("external_account")]
+    public required string ExternalAccount { get; init; }
+
+    /// <summary>
     /// the server's federation_link_id field
     /// </summary>
     [JsonPropertyName("federation_link_id")]
@@ -29,7 +37,7 @@ public sealed record OidcCallbackResponse
     public required bool NewlyProvisioned { get; init; }
 
     /// <summary>
-    /// the server's user_id field
+    /// The caller, to whose account the identity is linked (U-2b).
     /// </summary>
     [JsonPropertyName("user_id")]
     public required Guid UserId { get; init; }

@@ -477,7 +477,7 @@ public sealed class ManagementManifestTests : ManagementTestBase
             $$"""[{"role":{{RoleBody(RoleId, "Editor", roleDescription)}},"resource_id":null}]""");
         Mount("GET", "/api/v1/users", 200, PageWith(UserBody(email)));
         Mount("GET", $"/api/v1/users/{MemberId}/roles", 200,
-            $$"""[{"role":{{RoleBody(RoleId, "Editor", roleDescription)}},"resource_id":null}]""");
+            $$"""[{"role":{{RoleBody(RoleId, "Editor", roleDescription)}},"resource_id":null,"source":"direct"}]""");
     }
 
     /// <summary>

@@ -11,7 +11,7 @@ API reference for the AXIAM .NET packages:
   AMQP consumer with HMAC verification and replay protection; the RFC 7592 client
   configuration operations (`ReadClientRegistrationAsync`, `UpdateClientRegistrationAsync`,
   `DeleteClientRegistrationAsync`); CIBA (`CibaInitiateAsync`, `CibaPollAsync`,
-  `CibaAwaitAsync`, `CibaHandlePing`); the §27 management API (202 operations across 29
+  `CibaAwaitAsync`, `CibaHandlePing`); the §27 management API (206 operations across 29
   namespaces, including `Directory`, `Saml`, `Ssf`, `ScimTargets` and `Network`); and the SSF receiver
   helper (`Axiam.Sdk.Ssf.SsfReceiver`).
 - **`Axiam.Sdk.AspNetCore`** — the resource-server middleware for ASP.NET Core:

@@ -61,22 +61,35 @@ public sealed partial class AxiamClient
     /// byte, because re-encoding a signed buffer is three chances to corrupt it in service
     /// of nothing.
     /// </param>
+    /// <param name="currentPassword">
+    /// The caller's current password (contract 1.74, &#167;5.2 rule 4), or <c>null</c>. A passkey
+    /// signs in on its own, so the server requires it whenever the account already has a
+    /// confirmed factor (400 when missing, 401 when wrong — counted against the tenant's lockout
+    /// policy, so the &#167;9 guard does not re-send it). Omitted from the body when <c>null</c>.
+    /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
     public async Task<WebauthnCredential> WebauthnRegisterFinishAsync(
         Sensitive<string> stateToken,
         string credentialName,
         string response,
+        Sensitive<string>? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
         RequireWebauthnSession(nameof(WebauthnRegisterFinishAsync));
         ArgumentException.ThrowIfNullOrWhiteSpace(credentialName);
 
+        var extraFields = new List<(string Key, string Value)> { ("credential_name", credentialName) };
+        if (currentPassword is { } password)
+        {
+            extraFields.Add(("current_password", password.Reveal()));
+        }
+
         string body = WebauthnFinishBody(
             stateToken,
             response,
             nameof(WebauthnRegisterFinishAsync),
-            ("credential_name", credentialName));
+            extraFields.ToArray());
 
         using HttpResponseMessage http =
             await PostRawJsonAsync(WebauthnRegisterFinishPath, body, cancellationToken).ConfigureAwait(false);
