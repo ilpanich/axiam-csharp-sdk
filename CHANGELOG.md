@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-22
+
 ### Changed
 
 - Monthly dependency refresh (2026-12): `RabbitMQ.Client` 7.3.1 (was 7.2.2), `Google.Protobuf` 3.37.1 with
   `Grpc.Tools` 2.86.0, `Microsoft.Extensions.Http` / `Logging.Abstractions` 11.0.1, SourceLink 11.0.101; test
   tooling (`Microsoft.NET.Test.Sdk` 18.13.0, xunit runner 4.0.2, `Mvc.Testing` 10.0.16 / 11.0.1). Target
   frameworks unchanged (net10.0, net11.0).
+
+- Monthly dependency and toolchain update (2026-12)
 
 ## [1.7.0] - 2026-12-21
 
