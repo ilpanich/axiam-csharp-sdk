@@ -377,6 +377,44 @@ public sealed class OpaqueBindingTests : IDisposable
     }
 
     // -----------------------------------------------------------------
+    // Embedded NUL -- the C ABI would truncate the password there
+    // -----------------------------------------------------------------
+
+    private static readonly char[] WithNul = "before-part\0after-part".ToCharArray();
+
+    private static void AssertRefusedWithoutEcho(Action act)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(act);
+        Assert.Equal("password", error.ParamName);
+        Assert.Contains("NUL", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("before-part", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("after-part", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APasswordWithAnEmbeddedNulIsRefusedBeforeTheLibraryIsCalled()
+    {
+        AssertRefusedWithoutEcho(() => OpaqueProtocol.StartRegistration(WithNul));
+        AssertRefusedWithoutEcho(() => OpaqueProtocol.StartLogin(WithNul));
+
+        Assert.Equal(0, _lib.StatesAlive);
+        Assert.Equal(0, _lib.AllocationsAlive);
+    }
+
+    [Fact]
+    public void FinishRefusesAnEmbeddedNulWithoutSpendingTheExchangeOrLeakingTheKsf()
+    {
+        using RegistrationExchange registration = OpaqueProtocol.StartRegistration(Correct);
+        using LoginExchange login = OpaqueProtocol.StartLogin(Correct);
+
+        AssertRefusedWithoutEcho(() => registration.Finish(WithNul, RegistrationResponse, Argon2id()));
+        AssertRefusedWithoutEcho(() => login.Finish(WithNul, Ke2, Argon2id()));
+
+        Assert.Equal(2, _lib.StatesAlive);
+        Assert.Equal(0, _lib.KsfAlive);
+    }
+
+    // -----------------------------------------------------------------
     // Login
     // -----------------------------------------------------------------
 

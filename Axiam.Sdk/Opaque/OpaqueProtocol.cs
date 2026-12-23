@@ -40,6 +40,7 @@ public static class OpaqueProtocol
     /// <c>register/start</c>.
     /// </returns>
     /// <exception cref="NetworkError">The library is unavailable or refuses.</exception>
+    /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public static RegistrationExchange StartRegistration(char[] password)
     {
         ArgumentNullException.ThrowIfNull(password);
@@ -66,6 +67,7 @@ public static class OpaqueProtocol
     /// </param>
     /// <returns>An exchange whose <see cref="LoginExchange.Ke1"/> goes to <c>login/start</c>.</returns>
     /// <exception cref="NetworkError">The library is unavailable or refuses.</exception>
+    /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public static LoginExchange StartLogin(char[] password)
     {
         ArgumentNullException.ThrowIfNull(password);
@@ -142,8 +144,17 @@ public static class OpaqueProtocol
     /// clears the returned array.
     /// </para>
     /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// The password holds a NUL character. The C ABI would stop reading there and silently use
+    /// only what precedes it. The message never echoes the password.
+    /// </exception>
     internal static byte[] NulTerminatedUtf8(char[] password)
     {
+        if (Array.IndexOf(password, '\0') >= 0)
+        {
+            throw new ArgumentException("OPAQUE: a password must not contain a NUL character", nameof(password));
+        }
+
         int length = Encoding.UTF8.GetByteCount(password);
         byte[] output = new byte[length + 1];
         Encoding.UTF8.GetBytes(password, 0, password.Length, output, 0);
