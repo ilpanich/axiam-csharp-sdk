@@ -197,6 +197,12 @@ public sealed class ReplayGuard
     }
 
     /// <summary>
+    /// Releases a nonce <see cref="Evaluate"/> recorded, for a delivery that is going back to the broker
+    /// unprocessed.
+    /// </summary>
+    internal void Forget(string nonce) => _seenNonces.TryRemove(nonce, out _);
+
+    /// <summary>
     /// Atomically records <paramref name="nonce"/> with a TTL of 2×<see cref="Skew"/>
     /// from <paramref name="now"/>, iff it is not already present with an
     /// unexpired entry. Returns <c>false</c> (replay) when the nonce is

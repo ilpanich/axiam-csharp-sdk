@@ -288,6 +288,55 @@ public class AmqpConsumerTests
         Assert.True(call.Requeue, "a transient (non-poison) handler exception must nack WITH requeue");
     }
 
+    [Fact]
+    public async Task ARequeuedDelivery_IsProcessedWhenItComesBack_AndNotReadAsAReplay()
+    {
+        (byte[] signingKey, byte[] validBody, _, _) = LoadHmacFixtureBodies();
+        (Mock<IChannel> channelMock, List<AckNackCall> calls) = FakeChannel();
+        var logger = new RecordingLogger();
+        int handled = 0;
+
+        AsyncEventHandler<BasicDeliverEventArgs> received = NewHandler(
+            channelMock.Object,
+            signingKey,
+            (_, _) => ++handled == 1
+                ? throw new InvalidOperationException("transient downstream failure")
+                : Task.CompletedTask,
+            logger,
+            NewGuard());
+
+        await received(new object(), Delivery(14, validBody)); // handler fails: requeued
+        await received(new object(), Delivery(15, validBody)); // the redelivery: processed
+        await received(new object(), Delivery(16, validBody)); // and only then a replay
+
+        Assert.Equal(2, handled);
+        Assert.Equal(ArrNackAckNack, calls.Select(c => c.Type).ToArray());
+        Assert.Equal(new[] { true, false, false }, calls.Select(c => c.Requeue).ToArray());
+        Assert.Equal("replay", Assert.Single(logger.Events)["reason"]);
+    }
+
+    [Fact]
+    public async Task APoisonedDelivery_KeepsItsNonce_SoACopyIsAReplay()
+    {
+        (byte[] signingKey, byte[] validBody, _, _) = LoadHmacFixtureBodies();
+        (Mock<IChannel> channelMock, _) = FakeChannel();
+        var logger = new RecordingLogger();
+        int handled = 0;
+
+        AsyncEventHandler<BasicDeliverEventArgs> received = NewHandler(
+            channelMock.Object,
+            signingKey,
+            (_, _) => { handled++; throw new PoisonMessageException("poison"); },
+            logger,
+            NewGuard());
+
+        await received(new object(), Delivery(17, validBody));
+        await received(new object(), Delivery(18, validBody));
+
+        Assert.Equal(1, handled);
+        Assert.Equal("replay", Assert.Single(logger.Events)["reason"]);
+    }
+
     // ---- (e) NEW-4 replay protection: key_version < 2 -> nack(no requeue), handler never invoked ----
 
     [Fact]
