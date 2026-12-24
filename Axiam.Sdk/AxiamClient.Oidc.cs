@@ -887,7 +887,7 @@ public sealed partial class AxiamClient
         // federation success response carries no LoginUserInfo, so unlike LoginAsync
         // this leaves the §5.2 gate at "unknown" rather than repopulating it — see
         // OnCredentialChange's remarks.
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
@@ -1039,7 +1039,7 @@ public sealed partial class AxiamClient
     {
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
@@ -1074,7 +1074,7 @@ public sealed partial class AxiamClient
     {
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["code"] = @params.Code };

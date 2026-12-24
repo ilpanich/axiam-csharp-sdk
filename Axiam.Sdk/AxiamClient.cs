@@ -595,6 +595,12 @@ public sealed partial class AxiamClient : IDisposable
             return;
         }
 
+        // First, so that a caller waiting on a refresh sees a close and not a cancelled request.
+        if (_ownsResources)
+        {
+            _refreshGuard.Dispose();
+        }
+
         // Own per-handle state, always: this handle's HttpClient wrapper (built with
         // disposeHandler: true for the owning handle, false for a derived one — see the
         // constructors) and its own OIDC discovery semaphores/cache.
@@ -606,7 +612,6 @@ public sealed partial class AxiamClient : IDisposable
         {
             _decisionMemo.Clear();
             _anonymousHttpClient.Dispose();
-            _refreshGuard.Dispose();
         }
     }
 
@@ -670,6 +675,16 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     /// <summary>
+    /// <see cref="OnCredentialChange"/> for a call that establishes or ends a session (every one but
+    /// refresh): held for the whole call, so no refresh of the earlier session lands after it (§9 rule 8).
+    /// </summary>
+    private Task<IDisposable> BeginSessionChangeAsync(CancellationToken cancellationToken)
+    {
+        OnCredentialChange();
+        return _refreshGuard.SupersedeAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// CONTRACT.md &#167;6.1 rule 11 / N4.4 (C-12, contract 1.52 draft) — "held until
     /// replaced": releases this handle's device credential (if any), so it falls back to
     /// the cookie jar exactly like a handle that was never device-credentialed. Called
@@ -728,7 +743,7 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
 
@@ -822,7 +837,7 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> VerifyMfaAsync(Sensitive<string> challengeToken, string totpCode, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
 
         var body = new Dictionary<string, object?>
@@ -870,7 +885,7 @@ public sealed partial class AxiamClient : IDisposable
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ReleaseDeviceCredential();
         string? access = ReadCookie(AccessCookieName);
         if (access is null)
@@ -1058,7 +1073,7 @@ public sealed partial class AxiamClient : IDisposable
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(usernameOrEmail);
         ArgumentNullException.ThrowIfNull(password);
 

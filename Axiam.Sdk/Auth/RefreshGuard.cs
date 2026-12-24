@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Axiam.Sdk.Core;
 
 namespace Axiam.Sdk.Auth;
 
@@ -48,7 +49,10 @@ public sealed class RefreshGuard : IDisposable
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<CancellationToken, Task<TokenPair>> _doRefresh;
+    private readonly CancellationTokenSource _closed = new();
     private Task<TokenPair>? _inFlight;
+    private int _changes;
+    private int _epoch;
 
     /// <summary>Constructs a <see cref="RefreshGuard"/> around the given refresh delegate.</summary>
     /// <param name="doRefresh">
@@ -69,9 +73,17 @@ public sealed class RefreshGuard : IDisposable
     public async Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default)
     {
         Task<TokenPair> refresh;
+        int epoch;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            // Read before _changes, which SupersedeAsync raises first: no interleaving escapes both.
+            epoch = Volatile.Read(ref _epoch);
+            if (Volatile.Read(ref _changes) > 0 || _closed.IsCancellationRequested)
+            {
+                throw Superseded();
+            }
+
             // Join the refresh in flight, or a completed one that is still fresh. Anything else — none
             // yet, a failed one, a stale one — starts exactly one new refresh; a failure is never
             // cached (CONTRACT.md §9.3).
@@ -81,7 +93,7 @@ public sealed class RefreshGuard : IDisposable
             {
                 // §9 rule 8: no caller's token. The call is shared, so one caller giving up must neither
                 // abort it nor decide its outcome for the others.
-                _inFlight = _doRefresh(CancellationToken.None);
+                _inFlight = _doRefresh(_closed.Token);
             }
 
             refresh = _inFlight;
@@ -92,9 +104,65 @@ public sealed class RefreshGuard : IDisposable
         }
 
         // Awaited outside the gate; cancelling stops only this caller's wait.
-        return await refresh.WaitAsync(cancellationToken).ConfigureAwait(false);
+        TokenPair pair;
+        try
+        {
+            pair = await refresh.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (epoch != Volatile.Read(ref _epoch) && !cancellationToken.IsCancellationRequested)
+        {
+            throw Superseded();
+        }
+
+        return epoch == Volatile.Read(ref _epoch) ? pair : throw Superseded();
     }
 
-    /// <summary>Disposes the underlying <see cref="SemaphoreSlim"/> gate.</summary>
-    public void Dispose() => _gate.Dispose();
+    /// <summary>
+    /// CONTRACT.md &#167;9 rule 8: called before a login or a logout. Waits out a refresh in flight, so that
+    /// whatever it writes is written before the new request is sent; its callers fail with
+    /// <see cref="AuthError"/>, as does anyone asking for a refresh until the result is disposed.
+    /// </summary>
+    internal async Task<IDisposable> SupersedeAsync(CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _changes);
+        Interlocked.Increment(ref _epoch);
+        var change = new Change(this);
+        try
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            Task<TokenPair>? live = _inFlight;
+            _gate.Release();
+            if (live is not null)
+            {
+                await ((Task)live.WaitAsync(cancellationToken)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Nothing can have replaced it: no refresh starts while _changes is raised.
+                _inFlight = null;
+            }
+
+            return change;
+        }
+        catch
+        {
+            change.Dispose();
+            throw;
+        }
+    }
+
+    private static AuthError Superseded() =>
+        new("the session was replaced or closed while this call was waiting for a token refresh");
+
+    private sealed class Change(RefreshGuard guard) : IDisposable
+    {
+        public void Dispose() => Interlocked.Decrement(ref guard._changes);
+    }
+
+    /// <summary>Closes the guard: a refresh in flight is aborted and its callers fail with <see cref="AuthError"/>.</summary>
+    public void Dispose()
+    {
+        Interlocked.Increment(ref _epoch);
+        _closed.Cancel();
+        _gate.Dispose();
+    }
 }
