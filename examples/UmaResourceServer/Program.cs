@@ -35,7 +35,7 @@ string clientSecret = builder.Configuration["Axiam:OidcClientSecret"] ?? "resour
 
 // The decisions about a caller are asked by this service's own service account, holding
 // authz:check_as (the PAT below is an OAuth2 client's token, which the check endpoint does not
-// admit). Registered before AddAxiamAspNetCore, so it replaces the SDK's default handler.
+// admit). This handler replaces the SDK's default one.
 ServiceAccountSession serviceAccount = await ServiceAccountSession.SignInAsync(baseUrl, tenantId);
 builder.Services.AddHostedService(_ => serviceAccount);
 builder.Services.AddTransient<IAuthorizationHandler>(sp => new AxiamPolicyHandler(

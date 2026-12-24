@@ -194,8 +194,6 @@ library default.
 A service that serves people expects `axiam:user`, one that serves machines `axiam:m2m`:
 
 ```csharp
-// AddAxiamAspNetCore goes BEFORE AddControllers()/AddAuthorization(): those register ASP.NET Core's
-// own policy provider and result handler, and the SDK's are only added where none is registered yet.
 services.AddAxiamAspNetCore(options =>
 {
     options.BaseUrl = new Uri("https://axiam.example.com");
@@ -205,6 +203,18 @@ services.AddAxiamAspNetCore(options =>
 });
 services.AddControllers();
 ```
+
+**Registration order does not matter** between `AddControllers()`, `AddAuthorization()` and
+`AddAxiamAspNetCore`. What your application registered before it is kept:
+
+- A policy registered under a name (`AddPolicy("documents:read", …)`, or by your own
+  `IAuthorizationPolicyProvider`) wins; the SDK synthesizes a `resource:action` policy only where there is none.
+  `[AxiamAccess]` is replaced only by a policy added to `AuthorizationOptions` under its exact name.
+- Your `IAuthorizationMiddlewareResultHandler` runs for every success and for denials of your own policies;
+  denials of AXIAM policies get the SDK's JSON answers.
+- Your own `AxiamPolicyHandler`, or another `AuthorizationHandler<AxiamRequirement>`, replaces the default one.
+
+A provider or result handler registered with `AddSingleton` *after* `AddAxiamAspNetCore` replaces the SDK's.
 
 **Policy guards ask the server as your application**, about the request's user (`subject_id`), so the
 `AxiamClient` the handler uses must be signed in as a service account whose role grants

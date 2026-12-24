@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes: what stops working, and what to set
 
+- **AXIAM's authorization services now apply whatever the registration order.** An application that called
+  `AddControllers()` or `AddAuthorization()` first had the framework's ones, so AXIAM policies did not work;
+  they do now. An application that registered its own result handler or policy provider first keeps it for
+  everything that is not AXIAM's, and AXIAM policy denials get the SDK's answers. A custom
+  `IAuthorizationHandler` for `AxiamRequirement` that does not derive from
+  `AuthorizationHandler<AxiamRequirement>` now runs beside the default one.
+- **A policy you registered under a `resource:action` name is now the one that applies.** It used to be replaced
+  by a synthesized AXIAM permission check. Remove it, or add the requirement to it, if you relied on that.
 - **A tolerance over 3650 days is refused** with `ArgumentOutOfRangeException` (AMQP and reactor skew, DPoP
   leeway, webhook tolerance, SSF replay window). Set a real one.
 - **A guard without an audience no longer starts.** `AxiamAuthMiddleware` throws `ValidationError` while the

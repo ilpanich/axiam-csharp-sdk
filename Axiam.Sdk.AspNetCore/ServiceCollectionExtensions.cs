@@ -2,6 +2,7 @@ using Axiam.Sdk;
 using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Options;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -16,8 +17,8 @@ namespace Axiam.Sdk.AspNetCore;
 /// (CONTRACT.md &#167;10) remains available and works with either registration path.
 /// </summary>
 /// <remarks>
-/// Every registration uses <c>TryAdd*</c> (never <c>AddSingleton</c>) so an explicit
-/// consumer registration made BEFORE calling these methods always wins — the .NET
+/// An explicit consumer registration made BEFORE calling these methods always wins (the authorization
+/// services are wrapped around it, see <see cref="AddAxiamAspNetCore"/>) — the .NET
 /// equivalent of Java's <c>AxiamAutoConfiguration</c> <c>@ConditionalOnMissingBean</c>
 /// precedence (PATTERNS.md "ServiceCollectionExtensions.cs"). This is exercised
 /// directly by the SC#3 integration test, which registers a test-seam
@@ -59,6 +60,8 @@ public static class ServiceCollectionExtensions
     /// consuming app never calls it itself — safe to call even when the app already
     /// has, since ASP.NET Core's own <c>AddAuthorization()</c> uses <c>TryAdd*</c>
     /// internally.
+    /// The order relative to <c>AddControllers</c> and <c>AddAuthorization</c> does not matter. A policy provider
+    /// or result handler that the application registered before this call is kept, wrapped.
     /// </summary>
     public static IServiceCollection AddAxiamAspNetCore(this IServiceCollection services, Action<AxiamOptions> configure)
     {
@@ -66,20 +69,65 @@ public static class ServiceCollectionExtensions
 
         services.AddAxiam(configure);
 
-        // IMPORTANT: register our own TryAdd* singletons for the single-slot
-        // IAuthorizationPolicyProvider/IAuthorizationMiddlewareResultHandler services
-        // BEFORE calling AddAuthorization() below. AddAuthorization() itself registers
-        // its OWN defaults (DefaultAuthorizationPolicyProvider, the framework's default
-        // result handler) via TryAdd — whichever registration for a given service type
-        // runs FIRST wins the TryAdd race. Calling AddAuthorization() first here would
-        // silently lock in the framework defaults and AxiamPolicyProvider would never
-        // be used, even though our own TryAddSingleton call would appear to "succeed"
-        // (TryAdd never throws) — order is load-bearing, not just style.
-        services.TryAddSingleton<IAuthorizationHandler, AxiamPolicyHandler>();
-        services.TryAddSingleton<IAuthorizationPolicyProvider, AxiamPolicyProvider>();
-        services.TryAddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, AxiamAuthorizationMiddlewareResultHandler>();
+        // The order of the application's own registrations does not matter. AddAuthorization() runs first, so
+        // there is always a policy provider and a result handler: the framework's own are replaced, and one the
+        // application registered is wrapped.
         services.AddAuthorization();
+
+        // Typed as AxiamPolicyHandler, so that it is added once and not beside an application's own
+        // registration of that type. A registration through a factory cannot be told apart here; the default
+        // handler then stands aside when it runs.
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IAuthorizationHandler, AxiamPolicyHandler>(
+            AxiamPolicyHandler.CreateDefault));
+
+        Decorate<IAuthorizationPolicyProvider, AxiamPolicyProvider, DefaultAuthorizationPolicyProvider>(
+            services,
+            (sp, inner) => new AxiamPolicyProvider(sp.GetRequiredService<IOptions<AuthorizationOptions>>(), inner));
+        Decorate<IAuthorizationMiddlewareResultHandler, AxiamAuthorizationMiddlewareResultHandler, AuthorizationMiddlewareResultHandler>(
+            services,
+            (sp, inner) => new AxiamAuthorizationMiddlewareResultHandler(sp.GetRequiredService<IOptions<AxiamOptions>>(), inner));
         return services;
+    }
+
+    // Registers TOurs in place of the framework's TDefault, or around whatever else is registered for TService.
+    private static void Decorate<TService, TOurs, TDefault>(
+        IServiceCollection services,
+        Func<IServiceProvider, TService, TService> wrap)
+        where TService : class
+        where TOurs : class, TService
+    {
+        ServiceDescriptor? current = services.LastOrDefault(d => d.ServiceType == typeof(TService) && !d.IsKeyedService);
+        if (current?.ImplementationType == typeof(TOurs) || current?.ImplementationInstance is TOurs
+            || current?.ImplementationFactory?.Target is Wrapper<TService>)
+        {
+            return;
+        }
+
+        if (current is null || current.ImplementationType == typeof(TDefault))
+        {
+            services.RemoveAll<TService>();
+            services.AddSingleton<TService, TOurs>();
+            return;
+        }
+
+        // Kept under a key of its own, so that the container still creates and disposes it as registered.
+        var key = new object();
+        services.Remove(current);
+        services.Add(current switch
+        {
+            { ImplementationInstance: { } instance } => new ServiceDescriptor(typeof(TService), key, instance),
+            { ImplementationFactory: { } factory } =>
+                new ServiceDescriptor(typeof(TService), key, (sp, _) => factory(sp), current.Lifetime),
+            _ => new ServiceDescriptor(typeof(TService), key, current.ImplementationType!, current.Lifetime),
+        });
+        var wrapper = new Wrapper<TService>(key, wrap);
+        services.Add(new ServiceDescriptor(typeof(TService), wrapper.Create, current.Lifetime));
+    }
+
+    private sealed class Wrapper<TService>(object key, Func<IServiceProvider, TService, TService> wrap)
+        where TService : class
+    {
+        public TService Create(IServiceProvider services) => wrap(services, services.GetRequiredKeyedService<TService>(key));
     }
 
     /// <summary>

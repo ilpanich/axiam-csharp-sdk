@@ -22,9 +22,8 @@ Uri baseUrl = new(builder.Configuration["Axiam:BaseUrl"] ?? "https://localhost:8
 // The tenant UUID, not its slug: a token's tenant_id claim is compared with it (CONTRACT.md §10.1 rule 4).
 string tenantId = builder.Configuration["Axiam:TenantId"] ?? "00000000-0000-0000-0000-000000000000";
 
-// The decisions are asked by the application's own service account, about the caller. Registered
-// BEFORE AddAxiamAspNetCore, so this handler replaces the SDK's default one, which would use the
-// shared client that never signs in. A sign-in that fails ends the program here, before it listens.
+// The decisions are asked by the application's own service account, about the caller. This
+// handler replaces the SDK's default one, which would use the shared client that never signs in. A sign-in that fails ends the program here, before it listens.
 ServiceAccountSession serviceAccount = await ServiceAccountSession.SignInAsync(baseUrl, tenantId);
 builder.Services.AddHostedService(_ => serviceAccount);
 builder.Services.AddTransient<IAuthorizationHandler>(sp =>
@@ -50,8 +49,6 @@ builder.Services.AddAxiamAspNetCore(options =>
     options.OidcClientId = builder.Configuration["Axiam:OidcClientId"] ?? "aspnetcore-sample";
 });
 
-// AFTER AddAxiamAspNetCore: AddControllers registers ASP.NET Core's own policy provider and result
-// handler, and the SDK's are only added where none is registered yet.
 builder.Services.AddControllers();
 
 var app = builder.Build();

@@ -8,6 +8,7 @@ using Axiam.Sdk.Mcp;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace Axiam.Sdk.AspNetCore;
@@ -106,6 +107,22 @@ public sealed class AxiamPolicyHandler : AuthorizationHandler<AxiamRequirement>
     private readonly UmaChallenger? _challenger;
     private readonly AxiamGuardChallenges? _mcpChallenges;
 
+    // Set on the handler AddAxiamAspNetCore registers, which stands aside for one of the application's own.
+    private IServiceProvider? _replaceableBy;
+
+    internal static AxiamPolicyHandler CreateDefault(IServiceProvider services) =>
+        new(
+            services.GetRequiredService<AxiamClient>(),
+            services.GetRequiredService<IOptions<AxiamOptions>>(),
+            services.GetService<UmaChallenger>())
+        {
+            _replaceableBy = services,
+        };
+
+    private bool IsReplaced() =>
+        _replaceableBy?.GetServices<IAuthorizationHandler>().Any(other =>
+            other is AuthorizationHandler<AxiamRequirement> and not AxiamPolicyHandler { _replaceableBy: not null }) == true;
+
     /// <summary>Constructs the handler over the shared <see cref="AxiamClient"/> registered by
     /// <see cref="ServiceCollectionExtensions.AddAxiamAspNetCore"/>.</summary>
     /// <param name="client">The shared client whose <c>Authz.CheckAccessDecisionAsync</c> this handler calls.</param>
@@ -146,6 +163,11 @@ public sealed class AxiamPolicyHandler : AuthorizationHandler<AxiamRequirement>
     /// <param name="requirement">The parsed access-check requirement to evaluate.</param>
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AxiamRequirement requirement)
     {
+        if (IsReplaced())
+        {
+            return;
+        }
+
         string? userIdClaim = context.User.FindFirst("user_id")?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out Guid subjectId))
         {
@@ -411,6 +433,14 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
 {
     private readonly AxiamGuardChallenges? _mcpChallenges;
 
+    private readonly IAuthorizationMiddlewareResultHandler? _inner;
+
+    // Around the result handler the application registered, which keeps every answer that is not AXIAM's.
+    internal AxiamAuthorizationMiddlewareResultHandler(
+        IOptions<AxiamOptions> optionsAccessor,
+        IAuthorizationMiddlewareResultHandler inner)
+        : this(optionsAccessor) => _inner = inner;
+
     /// <summary>Constructs the handler. Registered as a singleton by
     /// <see cref="ServiceCollectionExtensions.AddAxiamAspNetCore"/>.</summary>
     /// <param name="optionsAccessor">The singleton AXIAM options this app was configured
@@ -460,7 +490,7 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
 
         if (authorizeResult.Succeeded)
         {
-            return next(context);
+            return _inner is null ? next(context) : _inner.HandleAsync(next, context, policy, authorizeResult);
         }
 
         if (context.Items.TryGetValue(AxiamPolicyHandler.OutcomeItemKey, out object? outcomeValue) && outcomeValue is AxiamAuthzOutcome outcome)
@@ -476,6 +506,9 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
             }
         }
 
+        // A denial that is not AXIAM's is the application's to answer, where it has a handler for that.
+        bool delegated = _inner is not null && !policy.Requirements.Any(r => r is AxiamRequirement);
+
         bool isAuthenticated = context.User.Identity?.IsAuthenticated == true;
         if (!isAuthenticated)
         {
@@ -489,7 +522,18 @@ public sealed class AxiamAuthorizationMiddlewareResultHandler : IAuthorizationMi
             {
                 context.Response.Headers.WWWAuthenticate = _mcpChallenges.NoCredential;
             }
+
+            if (delegated)
+            {
+                return _inner!.HandleAsync(next, context, policy, authorizeResult);
+            }
+
             return WriteJsonAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "authentication required");
+        }
+
+        if (delegated)
+        {
+            return _inner!.HandleAsync(next, context, policy, authorizeResult);
         }
 
         // §20.3: AxiamPolicyHandler minted a ticket for the refused pair and left the
