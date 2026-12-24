@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -549,7 +550,7 @@ public sealed class SsfReceiver
         {
             foreach (JsonElement jwk in list.EnumerateArray())
             {
-                if (jwk.ValueKind == JsonValueKind.Object && Str(jwk, "kty") == "OKP" && Str(jwk, "crv") == "Ed25519" &&
+                if (jwk.ValueKind == JsonValueKind.Object && JwksVerifier.IsSigningKey(jwk) &&
                     Str(jwk, "kid") is { } kid && Str(jwk, "x") is { } x && TryB64(x, out byte[] raw))
                 {
                     keys[kid] = raw;

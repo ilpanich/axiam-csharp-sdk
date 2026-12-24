@@ -953,6 +953,16 @@ public sealed class JwksVerifier
         };
 
     /// <summary>
+    /// CONTRACT.md &#167;12.4 rule 1: an Ed25519 key whose <c>alg</c> is <c>EdDSA</c>, or absent. An
+    /// <c>alg</c> member that is present and anything else — <c>""</c>, <c>null</c> and a non-string
+    /// included — is not "unspecified": the key verifies nothing.
+    /// </summary>
+    internal static bool IsSigningKey(JsonElement jwk) =>
+        jwk.TryGetProperty("kty", out JsonElement kty) && kty.ValueKind == JsonValueKind.String && kty.GetString() == "OKP" &&
+        jwk.TryGetProperty("crv", out JsonElement crv) && crv.ValueKind == JsonValueKind.String && crv.GetString() == "Ed25519" &&
+        (!jwk.TryGetProperty("alg", out JsonElement alg) || (alg.ValueKind == JsonValueKind.String && alg.GetString() == Algorithm));
+
+    /// <summary>
     /// Refreshes the JWKS document when the cache is past its TTL OR <paramref name="unknownKid"/>
     /// is not already known — at most once per <see cref="VerifyAsync"/> call (no retry
     /// loop), and for an unknown <c>kid</c> on a fresh cache at most once per
@@ -1104,11 +1114,10 @@ public sealed class JwksVerifier
                     !entry.TryGetProperty("kty", out JsonElement kty) || kty.ValueKind != JsonValueKind.String)
                     continue;
                 validJwks++;
-                if (kty.GetString() != "OKP" ||
-                    !entry.TryGetProperty("crv", out JsonElement crv) || crv.ValueKind != JsonValueKind.String || crv.GetString() != "Ed25519" ||
+                if (!IsSigningKey(entry) ||
                     !entry.TryGetProperty("kid", out JsonElement kid) || kid.ValueKind != JsonValueKind.String ||
                     !entry.TryGetProperty("x", out JsonElement x) || x.ValueKind != JsonValueKind.String)
-                    continue; // not an EdDSA key (alg is pinned by the caller too) or unusable
+                    continue; // not an EdDSA key, or unusable
                 try
                 {
                     map[kid.GetString()!] = Base64UrlDecode(x.GetString()!); // raw 32-byte Ed25519 public key

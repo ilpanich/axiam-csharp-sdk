@@ -123,6 +123,13 @@ public sealed class SsfReceiverTests : IDisposable
         Assert.Null(array.Txn);
     }
 
+    [Fact]
+    public async Task AJwkNamingAnotherAlgorithmVerifiesNoSet()
+    {
+        _handler.Map("GET", JwksPath, _ => CapturingHandler.Json(200, Jwks(_key).Replace("\"alg\":\"EdDSA\"", "\"alg\":\"ES256\"")));
+        Assert.Equal(SetFailureReason.InvalidKey, await Refused(Receiver(), Set(_key, Claims())));
+    }
+
     /// <summary>&#167;32.8 helper (2): typ absent or JWT → invalid_type; alg none or HS256 → invalid_key; garbage → malformed.</summary>
     [Fact]
     public async Task TypeAndAlgorithmAreChecked()
