@@ -54,7 +54,7 @@ public static class AxiamWebhooks
     /// </param>
     /// <returns>The verified, parsed <see cref="WebhookEvent"/>.</returns>
     /// <exception cref="WebhookVerificationException">
-    /// The header is malformed (no <c>v1</c>, more than one <c>t</c>, non-numeric <c>t</c>, or
+    /// The secret is empty; or the header is malformed (no <c>v1</c>, more than one <c>t</c>, non-numeric <c>t</c>, or
     /// empty), no supplied <c>v1</c> matches the recomputed MAC, or <c>t</c> falls outside the
     /// freshness tolerance. The exception message is always a fixed, generic reason string —
     /// never the expected signature or the secret (CONTRACT.md &#167;13.3 rule 6).
@@ -67,6 +67,13 @@ public static class AxiamWebhooks
         TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(signatureHeader);
+
+        // §13.3 rule 8: HMAC accepts an empty key, so an unconfigured secret would verify whatever
+        // anybody signed with it.
+        if (string.IsNullOrEmpty(secret.Reveal()))
+        {
+            throw new WebhookVerificationException("The webhook secret is empty; configure the secret the webhook was registered with.");
+        }
 
         TimeSpan effectiveTolerance = tolerance is { } t && t > TimeSpan.Zero ? t : DefaultTolerance;
         TimeProvider clock = timeProvider ?? TimeProvider.System;

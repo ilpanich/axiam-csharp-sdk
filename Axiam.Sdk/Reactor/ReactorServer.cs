@@ -107,6 +107,7 @@ public sealed class ReactorServer : IAsyncDisposable
         _options = options;
         _channel = options.Channel;
         _signingKey = options.SigningKey.Expose();
+        Hmac.RequireKey(_signingKey, nameof(ReactorServeOptions.SigningKey));
         _logger = options.Logger ?? NullLogger.Instance;
         _freshnessSkew = options.FreshnessSkew is { } skew && skew > TimeSpan.Zero
             ? skew

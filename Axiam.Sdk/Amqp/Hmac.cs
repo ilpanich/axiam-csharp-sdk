@@ -29,6 +29,17 @@ namespace Axiam.Sdk.Amqp;
 /// </summary>
 public static class Hmac
 {
+    /// <summary>CONTRACT.md &#167;8 rule 1: HMAC accepts a key of zero bytes, so an unconfigured key would verify
+    /// whatever anybody signed with the empty one. It is refused.</summary>
+    internal static void RequireKey(byte[] signingKey, string name)
+    {
+        ArgumentNullException.ThrowIfNull(signingKey, name);
+        if (signingKey.Length == 0)
+        {
+            throw new ArgumentException($"{name} is empty: set the tenant's AMQP signing key (CONTRACT.md §8)", name);
+        }
+    }
+
     /// <summary>
     /// Returns <c>true</c> iff <paramref name="body"/> ends in a <c>hmac_signature</c> member whose value is
     /// HMAC-SHA256(<paramref name="signingKey"/>, the body with that trailing member removed), computed via a
@@ -45,6 +56,7 @@ public static class Hmac
     /// <returns><c>true</c> if the signature is valid, <c>false</c> otherwise.</returns>
     public static bool Verify(byte[] signingKey, byte[] body)
     {
+        RequireKey(signingKey, nameof(signingKey));
         try
         {
             if (SignedJson.HasAmbiguousKeys(body))

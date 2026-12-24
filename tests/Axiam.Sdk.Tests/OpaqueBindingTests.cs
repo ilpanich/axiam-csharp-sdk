@@ -56,6 +56,19 @@ public sealed class OpaqueBindingTests : IDisposable
     // -----------------------------------------------------------------
 
     [Fact]
+    public void AMissingServerMessageDoesNotLeakTheState()
+    {
+        using (RegistrationExchange registration = OpaqueProtocol.StartRegistration("pw".ToCharArray()))
+        using (LoginExchange login = OpaqueProtocol.StartLogin("pw".ToCharArray()))
+        {
+            Assert.Throws<ArgumentNullException>(() => registration.Finish("pw".ToCharArray(), null!, Argon2id()));
+            Assert.Throws<ArgumentNullException>(() => login.Finish("pw".ToCharArray(), null!, Argon2id()));
+        }
+
+        Assert.Equal(0, _lib.StatesAlive);
+    }
+
+    [Fact]
     public void AvailableIsTrueWhenTheLibraryLoadsAndSaysYes() => Assert.True(OpaqueProtocol.Available());
 
     [Fact]

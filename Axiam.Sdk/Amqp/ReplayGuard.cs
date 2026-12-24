@@ -197,10 +197,13 @@ public sealed class ReplayGuard
     }
 
     /// <summary>
-    /// Releases a nonce <see cref="Evaluate"/> recorded, for a delivery that is going back to the broker
-    /// unprocessed.
+    /// Releases a nonce <see cref="Check"/> recorded, for a delivery that is going back to the broker
+    /// unprocessed (CONTRACT.md &#167;8, "A nonce is spent by a message that was handled"). A consumer of your
+    /// own that requeues calls this BEFORE the nack, or the redelivery is refused as a replay. Never call it
+    /// after an ack, after a nack without requeue, or for a message that was refused.
     /// </summary>
-    internal void Forget(string nonce) => _seenNonces.TryRemove(nonce, out _);
+    /// <param name="nonce">The nonce of the message being requeued.</param>
+    public void Forget(string nonce) => _seenNonces.TryRemove(nonce, out _);
 
     /// <summary>
     /// Atomically records <paramref name="nonce"/> with a TTL of 2×<see cref="Skew"/>

@@ -1,3 +1,4 @@
+using Axiam.Sdk.Amqp;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -201,6 +202,7 @@ public static class ReactorProtocol
     /// <returns><c>true</c> only when the MAC matches, compared in constant time.</returns>
     public static bool VerifyEvent(byte[] signingKey, byte[] body)
     {
+        Hmac.RequireKey(signingKey, nameof(signingKey));
         try
         {
             JsonObject node = ParseObject(body);
@@ -277,6 +279,7 @@ public static class ReactorProtocol
         Guid nonce,
         DateTimeOffset issuedAt)
     {
+        Hmac.RequireKey(signingKey, nameof(signingKey));
         JsonObject node = ReplyObject(correlationId, tenantId, eventName, decision, nonce, issuedAt);
         byte[] mac = HMACSHA256.HashData(signingKey, Encoding.UTF8.GetBytes(node.ToJsonString()));
         node[SignatureField] = Convert.ToHexString(mac).ToLowerInvariant();

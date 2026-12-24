@@ -109,6 +109,7 @@ public sealed class RegistrationExchange : OpaqueExchange
     /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public string Finish(char[] password, string registrationResponse, KsfParams ksf)
     {
+        ArgumentNullException.ThrowIfNull(registrationResponse);
         ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(ksf);
 
@@ -191,6 +192,7 @@ public sealed class LoginExchange : OpaqueExchange
     /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public string Finish(char[] password, string ke2, KsfParams ksf)
     {
+        ArgumentNullException.ThrowIfNull(ke2);
         ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(ksf);
 

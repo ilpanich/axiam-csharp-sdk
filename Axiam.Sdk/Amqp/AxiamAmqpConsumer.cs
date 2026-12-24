@@ -101,7 +101,7 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     {
         logger ??= NullLogger.Instance;
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
-        ArgumentNullException.ThrowIfNull(signingKey);
+        Hmac.RequireKey(signingKey, nameof(signingKey));
         ArgumentNullException.ThrowIfNull(handler);
 
         // §8b rules 1 and 5: amqps:// or nothing, checked before a socket opens

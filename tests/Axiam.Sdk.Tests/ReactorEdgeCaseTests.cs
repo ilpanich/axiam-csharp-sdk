@@ -95,14 +95,13 @@ public class ReactorEdgeCaseTests
     [Fact]
     public void ADifferentSigningKey_NeverVerifiesABodySignedWithTheTenantSubkey()
     {
-        // HMAC-SHA256 accepts a key of any length (including empty) rather than throwing, so
-        // "wrong key" is a verification failure and not an exception — which is exactly what a
-        // reactor wants: an attacker must not be able to kill the consumer with a bad body.
+        // "Wrong key" is a verification failure and not an exception — an attacker must not be able
+        // to kill the consumer with a bad body. An EMPTY key is a configuration error and throws.
         byte[] signed = ReactorProtocol.SignedReply(
             Key, Correlation, Tenant, ReactorEvents.LoginPostAuth, ReactorDecision.Allowed(), Nonce, Now);
 
         Assert.True(ReactorProtocol.VerifyEvent(Key, signed));
-        Assert.False(ReactorProtocol.VerifyEvent(Array.Empty<byte>(), signed));
+        Assert.Throws<ArgumentException>(() => ReactorProtocol.VerifyEvent(Array.Empty<byte>(), signed));
         Assert.False(ReactorProtocol.VerifyEvent(new byte[32], signed));
         Assert.False(ReactorProtocol.VerifyEvent(Enumerable.Repeat((byte)0xAB, 32).ToArray(), signed));
     }

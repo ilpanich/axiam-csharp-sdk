@@ -662,6 +662,22 @@ public class ReactorServerTests
         Assert.Empty(_published);
     }
 
+    [Fact]
+    public async Task AnEmptySigningKeyIsRefusedBeforeConsuming()
+    {
+        var channel = new Mock<IChannel>(MockBehavior.Strict);
+        ReactorServeOptions options = BaseOptions(channel);
+        ArgumentException refused = await Assert.ThrowsAsync<ArgumentException>(() => ReactorServer.ReactorServeAsync(new ReactorServeOptions
+        {
+            Channel = options.Channel,
+            TenantId = TenantId,
+            ReactorId = ReactorId,
+            SigningKey = Sensitive<byte[]>.Wrap([]),
+            Handler = AlwaysAllow,
+        }));
+        Assert.Contains("empty", refused.Message, StringComparison.Ordinal);
+    }
+
     private ReactorServeOptions BaseOptions(
         Mock<IChannel> channel,
         TelemetryHook? telemetry = null,

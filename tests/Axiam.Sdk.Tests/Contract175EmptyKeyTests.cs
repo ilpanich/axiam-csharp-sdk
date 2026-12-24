@@ -1,0 +1,37 @@
+using System.Text;
+using Axiam.Sdk.Amqp;
+using Axiam.Sdk.Core;
+using Axiam.Sdk.Reactor;
+using Axiam.Sdk.Webhooks;
+using Xunit;
+
+namespace Axiam.Sdk.Tests;
+
+/// <summary>CONTRACT.md (1.75) &#167;8 rule 1 and &#167;13.3 rule 8: an empty key or secret verifies nothing.</summary>
+public sealed class Contract175EmptyKeyTests
+{
+    [Fact]
+    public void TheAmqpAndReactorPrimitivesRefuseAnEmptyKey()
+    {
+        byte[] body = "{}"u8.ToArray();
+        Assert.Contains("empty", Assert.Throws<ArgumentException>(() => Hmac.Verify([], body)).Message, StringComparison.Ordinal);
+        Assert.Throws<ArgumentException>(() => ReactorProtocol.VerifyEvent([], body));
+        Assert.Throws<ArgumentException>(() => ReactorProtocol.SignedReply(
+            [], Guid.NewGuid(), Guid.NewGuid(), ReactorEvents.LoginPostAuth, ReactorDecision.Allowed(), Guid.NewGuid(), DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public async Task TheConsumerRefusesAnEmptyKeyBeforeItConnects() =>
+        await Assert.ThrowsAsync<ArgumentException>(() => new AxiamAmqpConsumer().StartAsync(
+            "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "acme", [], (_, _) => Task.CompletedTask));
+
+    [Fact]
+    public void ADeliverySignedWithAnEmptySecretIsRejected()
+    {
+        long t = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        string mac = Convert.ToHexString(System.Security.Cryptography.HMACSHA256.HashData(
+            Array.Empty<byte>(), Encoding.ASCII.GetBytes($"{t}.{{}}"))).ToLowerInvariant();
+        Assert.Throws<WebhookVerificationException>(
+            () => AxiamWebhooks.Verify(Sensitive.Of(string.Empty), $"t={t},v1={mac}", "{}"u8));
+    }
+}
