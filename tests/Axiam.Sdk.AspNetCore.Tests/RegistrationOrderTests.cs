@@ -250,4 +250,51 @@ public sealed class RegistrationOrderTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(host, $"/docs/{Resource}", "https://other.test")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await GetAsync(host, $"/docs/{Resource}", "https://issuer.test")).StatusCode);
     }
+
+    public static TheoryData<string> Unverified => new() { "claim-only", "other-request", "with-permissions" };
+
+    /// <summary>
+    /// The handler takes the user only from an identity AXIAM's middleware verified in this request: another
+    /// scheme's <c>user_id</c> claim is not one, and there is then no call to the server (§11.2 rule 13).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Unverified))]
+    public async Task APrincipalAxiamDidNotVerifyInThisRequestIsNeverAskedAbout(string kind)
+    {
+        using IHost host = await StartAsync();
+        IAuthorizationService authorization = host.Services.GetRequiredService<IAuthorizationService>();
+        var requirement = new AxiamRequirement("docs", "read");
+        var request = new DefaultHttpContext();
+        request.Request.RouteValues["id"] = Resource.ToString();
+        ClaimsPrincipal principal = kind == "other-request"
+            ? (await VerifiedAsync(host)).User
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim("user_id", Guid.NewGuid().ToString())], "Cookies"));
+
+        Assert.False((await authorization.AuthorizeAsync(principal, request, requirement)).Succeeded);
+        if (kind == "with-permissions")
+        {
+            // Added beside a verified identity, it neither replaces the user nor stands in for the token's list.
+            HttpContext verified = await VerifiedAsync(host);
+            verified.User.AddIdentity((ClaimsIdentity)principal.Identity!);
+            Assert.True((await authorization.AuthorizeAsync(verified.User, verified, requirement)).Succeeded);
+            Assert.Equal(1, _server.Checks);
+            return;
+        }
+
+        Assert.Equal(0, _server.Checks);
+    }
+
+    // A request the middleware has run on, with its principal copied as a framework would copy it.
+    private async Task<HttpContext> VerifiedAsync(IHost host)
+    {
+        var context = new DefaultHttpContext { RequestServices = host.Services };
+        context.Request.Method = "GET";
+        context.Request.RouteValues["id"] = Resource.ToString();
+        context.Request.Headers.Authorization = "Bearer " + Token(null);
+        var middleware = new AxiamAuthMiddleware(_ => Task.CompletedTask, host.Services.GetRequiredService<IOptions<AxiamOptions>>());
+        await middleware.InvokeAsync(
+            context, host.Services.GetRequiredService<AxiamClient>(), host.Services.GetRequiredService<IOptions<AxiamOptions>>());
+        context.User = context.User.Clone();
+        return context;
+    }
 }

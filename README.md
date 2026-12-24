@@ -303,6 +303,13 @@ lifetime (15 minutes by default). Role names compare **exactly** — `roles: ["A
 `roles` claim from one whose `roles` is `[]`: both yield a principal with no role claims. If you must tell them
 apart, read the claim from `JwksVerifier.VerifyAsync`'s verified payload.
 
+**Who the policy guards ask about.** Only the user `AxiamAuthMiddleware` verified in the same request: a
+`user_id` claim of another scheme (a cookie sign-in, an external provider) is never sent to the server, and an
+AXIAM policy on such a request is refused. A bare `[Authorize]` is ASP.NET Core's own check and admits **any**
+authenticated principal, your cookie principal included; where only an AXIAM token may pass, require a policy
+or test `User.Identity.AuthenticationType == "Axiam"`. Keep `UseAuthentication()` before
+`AxiamAuthMiddleware`, or its default scheme replaces the verified identity.
+
 **SignalR.** Put `[Authorize]` on the hub. An AXIAM policy on a hub **method** is always denied: a method
 invocation carries no HTTP request to read the resource id from. The connection keeps the principal it was
 opened with for as long as it lives, also after its token has expired or been revoked, so close long-lived

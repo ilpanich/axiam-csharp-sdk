@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes: what stops working, and what to set
 
+- **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
+  your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
+  `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep
+  `UseAuthentication()` before it, and do not copy its identity into a new `ClaimsIdentity`.
 - **`AxiamOptions.ExpectedIssuer` is enforced also when you register your own `AxiamClient`.** A token from
   another issuer, or without `iss`, is now `401`.
 - **AXIAM's authorization services now apply whatever the registration order.** An application that called

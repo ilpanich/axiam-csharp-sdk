@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Axiam.Sdk;
@@ -168,7 +169,8 @@ public sealed class AxiamPolicyHandler : AuthorizationHandler<AxiamRequirement>
             return;
         }
 
-        string? userIdClaim = context.User.FindFirst("user_id")?.Value;
+        AxiamIdentity? identity = AxiamIdentity.Of(context.User, context.Resource as HttpContext);
+        string? userIdClaim = identity?.FindFirst("user_id")?.Value;
         if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out Guid subjectId))
         {
             // No verified identity (AxiamAuthMiddleware never ran, the request carried
@@ -208,7 +210,7 @@ public sealed class AxiamPolicyHandler : AuthorizationHandler<AxiamRequirement>
 
         // CONTRACT.md §11.2 rule 12: an RPT must list this very resource and action before the
         // server is asked at all; the server's answer is then final.
-        if (context.User.GetAxiamPermissions() is { } listed &&
+        if (new ClaimsPrincipal(identity!).GetAxiamPermissions() is { } listed &&
             !listed.Any(p => p.ResourceId == resourceId && p.ResourceScopes.Contains(requirement.PolicyName, StringComparer.Ordinal)))
         {
             context.Fail(new AuthorizationFailureReason(this, "the permission token does not list this resource and action"));

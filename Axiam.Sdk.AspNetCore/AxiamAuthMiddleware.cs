@@ -264,7 +264,7 @@ public sealed class AxiamAuthMiddleware
                 return;
             }
 
-            var identity = new ClaimsIdentity("Axiam");
+            AxiamIdentity identity = AxiamIdentity.VerifiedIn(context);
             identity.AddClaim(new Claim("user_id", userId));
             identity.AddClaim(new Claim("tenant_id", tenantId));
             if (claims.Value.TryGetProperty("permissions", out JsonElement permissions))

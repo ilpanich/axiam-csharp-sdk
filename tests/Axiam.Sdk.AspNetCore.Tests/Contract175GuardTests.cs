@@ -90,7 +90,10 @@ public sealed class Contract175GuardTests
         }).StartAsync();
     }
 
-    /// <summary>&#167;11.2 rule 13: the question is about the principal the handler is asked about, never another.</summary>
+    /// <summary>
+    /// &#167;11.2 rule 13: the question is about the principal the handler is asked about, never another. A
+    /// principal the middleware did not verify is refused without a call.
+    /// </summary>
     [Fact]
     public async Task TheHandlerAsksAboutThePrincipalItIsGiven_AndNotAtAllWithoutOne()
     {
@@ -98,16 +101,20 @@ public sealed class Contract175GuardTests
         var handler = new AxiamPolicyHandler(
             host.Services.GetRequiredService<AxiamClient>(), host.Services.GetRequiredService<IOptions<AxiamOptions>>());
         IAuthorizationService authorization = host.Services.GetRequiredService<IAuthorizationService>();
-        var request = new DefaultHttpContext();
+        var request = new DefaultHttpContext { RequestServices = host.Services };
+        request.Request.Method = "GET";
         request.Request.RouteValues["id"] = Resource.ToString();
-        request.User = Principal(Guid.NewGuid());
-        var other = Guid.NewGuid();
+        request.Request.Headers.Authorization = "Bearer " + Token();
+        IOptions<AxiamOptions> options = host.Services.GetRequiredService<IOptions<AxiamOptions>>();
+        await new AxiamAuthMiddleware(_ => Task.CompletedTask, options)
+            .InvokeAsync(request, host.Services.GetRequiredService<AxiamClient>(), options);
         var requirement = new AxiamRequirement("docs", "read");
 
-        Assert.True((await authorization.AuthorizeAsync(Principal(other), request, requirement)).Succeeded);
-        Assert.Contains($"\"subject_id\":\"{other}\"", _server.LastCheck, StringComparison.Ordinal);
+        Assert.True((await authorization.AuthorizeAsync(request.User, request, requirement)).Succeeded);
+        Assert.Contains($"\"subject_id\":\"{request.User.FindFirst("user_id")!.Value}\"", _server.LastCheck, StringComparison.Ordinal);
 
         int checks = _server.Checks;
+        Assert.False((await authorization.AuthorizeAsync(Principal(Guid.NewGuid()), request, requirement)).Succeeded);
         Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity("cookie")), request, requirement)).Succeeded);
         var emptySubject = new ClaimsPrincipal(new ClaimsIdentity([new Claim("user_id", "")], "Axiam"));
         Assert.False((await authorization.AuthorizeAsync(emptySubject, request, requirement)).Succeeded);
