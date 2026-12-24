@@ -2907,7 +2907,9 @@ still exist until it expires). The server needs a valid access token to end a se
 `LogoutAsync()` uses the refresh cookie once, for that logout only, and nothing of it is stored. A refresh refused
 with `401` means the session is already over, and the call succeeds. `Dispose()` clears them too, so a gRPC client that outlives it has no token.
 Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
-its own (a §6.1 client certificate) is not affected.
+its own (a §6.1 client certificate) is not affected over REST. Over gRPC the server wants an access token from
+everybody, so a call without one fails with `AuthError` and is not sent, also with a client certificate, and also
+when your own code supplies the token to `AuthInterceptor`.
 
 **One client, one session at a time** (§9 rules 8 and 9). Every answer belongs to the session its request was sent
 under. After a sign-in, a logout or `Dispose`:

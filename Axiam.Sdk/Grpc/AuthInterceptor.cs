@@ -1,4 +1,5 @@
 using Axiam.Sdk.Auth;
+using Axiam.Sdk.Core;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 
@@ -46,8 +47,9 @@ public sealed class AuthInterceptor : Interceptor
     private readonly Func<bool> _refreshExempt;
 
     /// <param name="tokenAccessor">
-    /// A non-blocking accessor for the currently cached access token (<c>null</c> when
-    /// none is available yet). MUST NOT acquire <see cref="RefreshGuard"/>'s lock or
+    /// A non-blocking accessor for the currently cached access token. When it returns <c>null</c> or an empty
+    /// string the call fails with <see cref="AuthError"/> and is not sent, also with a client certificate: the
+    /// server refuses every gRPC call without a bearer token. MUST NOT acquire <see cref="RefreshGuard"/>'s lock or
     /// perform I/O — this runs on the hot RPC path (mirrors the REST
     /// <c>AxiamHttpMessageHandler</c> and the Java/Go sibling interceptors' token-accessor
     /// discipline).
@@ -197,11 +199,12 @@ public sealed class AuthInterceptor : Interceptor
         // Non-blocking read — NEVER refresh synchronously on this hot path (mirrors the
         // REST AxiamHttpMessageHandler and the Java/Go sibling interceptors' token-accessor
         // discipline).
-        string? token = _tokenAccessor();
-        if (token is not null)
+        if (_tokenAccessor() is not { Length: > 0 } token)
         {
-            headers.Add(AuthorizationHeader, $"Bearer {token}");
+            throw new AuthError("no access token for this gRPC call — sign in first; it was refused locally and not sent");
         }
+
+        headers.Add(AuthorizationHeader, $"Bearer {token}");
         headers.Add(TenantHeader, _tenantId);
 
         CallOptions newOptions = context.Options.WithHeaders(headers);

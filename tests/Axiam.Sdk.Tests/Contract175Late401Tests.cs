@@ -118,6 +118,47 @@ public class Contract175Late401Tests
         Assert.Equal(afterTheRefresh ? 1 : 0, refreshes);
     }
 
+    private static readonly Method<CheckAccessRequest, CheckAccessResponse> CheckMethod = new(
+        MethodType.Unary, "axiam.v1.AuthorizationService", "CheckAccess",
+        Marshallers.Create(_ => Array.Empty<byte>(), _ => new CheckAccessRequest()),
+        Marshallers.Create(_ => Array.Empty<byte>(), _ => new CheckAccessResponse()));
+
+    private static AsyncUnaryCall<CheckAccessResponse> Call(
+        AuthInterceptor interceptor, Func<string?, Task<CheckAccessResponse>> server) =>
+        interceptor.AsyncUnaryCall(
+            new CheckAccessRequest(),
+            new ClientInterceptorContext<CheckAccessRequest, CheckAccessResponse>(CheckMethod, null, default),
+            (_, context) => new AsyncUnaryCall<CheckAccessResponse>(
+                server(context.Options.Headers?.GetValue("authorization")),
+                Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => new Metadata(), () => { }));
+
+    /// <summary>The server refuses a gRPC call without a bearer token, whatever client certificate comes with it.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task AGrpcCallWithoutAnAccessToken_FailsLocallyAndIsNotSent(string? token)
+    {
+        int refreshes = 0;
+        using var guard = new RefreshGuard(_ =>
+        {
+            refreshes++;
+            return Task.FromException<TokenPair>(new AuthError("refused"));
+        });
+        int sent = 0;
+
+        await Assert.ThrowsAsync<AuthError>(async () =>
+        {
+            using AsyncUnaryCall<CheckAccessResponse> call = Call(new AuthInterceptor(() => token, "tenant-1", guard), _ =>
+            {
+                sent++;
+                return Task.FromException<CheckAccessResponse>(new RpcException(new Status(StatusCode.Unauthenticated, "missing bearer token")));
+            });
+            await call.ResponseAsync;
+        });
+
+        Assert.Equal((0, 0), (sent, refreshes));
+    }
+
     private sealed class Server : HttpMessageHandler
     {
         public bool HoldFirstPost;

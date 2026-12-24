@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was. It used to be reported as a success. The usual cause is a server that marks its cookies `Secure` while
   `BaseUrl` is plain `http`, or a proxy that drops `Set-Cookie`. **Tests** whose fake server answers a sign-in must
   set the `axiam_access` cookie.
+- **A gRPC call without an access token fails with `AuthError` and is not sent**, also with a client certificate and
+  also when your own function supplies `AuthInterceptor`'s token (`null` or empty). The server refused such calls
+  with `UNAUTHENTICATED`, so catch `AuthError` where you caught that `RpcException`.
 - **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
   SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
   tenant.
@@ -105,6 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   answer that set no refresh cookie left the earlier user's, and the next refresh signed that user in again.
 - A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
   are not bound on the wrong one.
+- A gRPC call without an access token is refused locally.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
 - Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
   stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that
