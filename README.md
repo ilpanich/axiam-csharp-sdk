@@ -916,7 +916,8 @@ using AxiamClient client = new(baseUrl, "acme", new AxiamClientOptions
   fixed at the moment the gRPC client was built: a gRPC client built from a device handle
   starts refreshing normally again the moment a later `LoginAsync()` on that same handle
   succeeds and releases the device credential (see "Held until replaced" below).
-- **Held until replaced.** `LogoutAsync()` clears the device credential unconditionally.
+- **Held until replaced.** `LogoutAsync()` discards the device credential, sends nothing and succeeds: the
+  token names no session at the server.
   Any later session-establishing call made ON the returned handle itself — `LoginAsync`,
   `VerifyMfaAsync`, `LoginOpaqueAsync`, `MfaSetupConfirmAsync`, a WebAuthn ceremony
   completion, or an SSO completion — replaces it **only once that call has actually
@@ -2922,6 +2923,11 @@ under. After a sign-in, a logout or `Dispose`:
 - `ListAllAsync`, manifest `PlanAsync`/`ApplyAsync`, a waiting §16 retry, `DeviceLoginAsync` and `CibaAwaitAsync`
   stop with `AuthError` before their next request;
 - the decision memo is empty.
+
+**`LogoutAsync()` ends only the session this client signed in to.** The token sets that `DeviceLoginAsync`,
+`CibaAwaitAsync`, `LoginWithProviderIdTokenAsync` and `LoginClientCredentialsAsync` return are yours: the client never adopts
+them, and a logout does not touch them. If you hold a refresh token of a device grant or CIBA, end that grant with
+`RevokeAsync`, passing the newest refresh token, from a client with the `OidcClientId` the grant was issued to.
 
 A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies, and the tenant
 `OpaqueEnrollmentForSelfAsync` uses, go in the same step. An answer that signs nobody in changes nothing: a `200`

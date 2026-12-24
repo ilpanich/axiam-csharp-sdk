@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
   SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
   tenant.
+- **`LogoutAsync()` on a device handle succeeds** and sends nothing. It threw `AuthError`; remove a `catch` you had
+  for that.
 - **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
   your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
   `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep

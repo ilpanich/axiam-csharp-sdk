@@ -986,6 +986,12 @@ public sealed partial class AxiamClient : IDisposable
     /// logout only; nothing of it is stored. A refused refresh (<c>401</c>) means the session is already over,
     /// and the call succeeds. The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
     /// cancellation, or no session to name. The error still surfaces.
+    /// <para>
+    /// On a handle of <see cref="AuthenticateDeviceAsync"/> the call discards the device token, sends nothing and
+    /// succeeds: that token names no session (&#167;6.1 rule 11). Tokens this client returned without adopting them
+    /// (device grant, CIBA, native sign-in, client credentials) are not touched; end such a grant with
+    /// <see cref="RevokeAsync"/>.
+    /// </para>
     /// </remarks>
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
@@ -996,6 +1002,11 @@ public sealed partial class AxiamClient : IDisposable
         // to answer, can then leave a credential behind, or touch a session signed in meanwhile.
         DetachedSession session = DetachSession();
         cancellationToken.ThrowIfCancellationRequested();
+        if (session.DeviceToken)
+        {
+            return;
+        }
+
         if (session.Access is null && !session.CanRefresh)
         {
             throw new AuthError("no active session to log out");
@@ -1042,6 +1053,8 @@ public sealed partial class AxiamClient : IDisposable
 
         public required bool CanRefresh { get; init; }
 
+        public required bool DeviceToken { get; init; }
+
         public required SessionIds? Ids { get; init; }
 
         public string? Access { get; set; }
@@ -1060,6 +1073,7 @@ public sealed partial class AxiamClient : IDisposable
             {
                 Jar = jar,
                 CanRefresh = _authHandler.HoldsRefreshCookie,
+                DeviceToken = _authHandler.StaticBearerToken is not null,
                 Ids = ReadSessionIds(access) ?? _session.Ids,
                 Access = access,
                 Csrf = _authHandler.CsrfToken,

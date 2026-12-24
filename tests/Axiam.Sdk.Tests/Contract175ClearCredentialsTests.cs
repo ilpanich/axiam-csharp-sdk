@@ -233,7 +233,10 @@ public class Contract175ClearCredentialsTests
         Assert.True((await Check(view)).Allowed);
         Assert.Equal("Bearer device-token", server.For(CheckPath)[^1].Headers["authorization"]);
 
-        await Assert.ThrowsAsync<AuthError>(() => device.LogoutAsync());
+        int before = server.Requests.Count;
+        await device.LogoutAsync(); // the token names no session: there is nothing to send
+        Assert.Equal(before, server.Requests.Count);
+        await Assert.ThrowsAsync<AuthError>(() => device.LogoutAsync()); // nothing is left to log out
         Assert.Null(device.CurrentAccessToken);
         Assert.Null(view.CurrentAccessToken);
 
