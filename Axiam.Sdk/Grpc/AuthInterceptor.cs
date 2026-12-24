@@ -117,7 +117,7 @@ public sealed class AuthInterceptor : Interceptor
         AsyncUnaryCall<TResponse> call = continuation(request, authedContext);
 
         return new AsyncUnaryCall<TResponse>(
-            HandleResponseAsync(call, request, context, continuation, generation),
+            HandleResponseAsync(call, request, context, continuation, generation, SentToken(authedContext.Options.Headers)),
             call.ResponseHeadersAsync,
             call.GetStatus,
             call.GetTrailers,
@@ -129,7 +129,8 @@ public sealed class AuthInterceptor : Interceptor
         TRequest request,
         ClientInterceptorContext<TRequest, TResponse> originalContext,
         AsyncUnaryCallContinuation<TRequest, TResponse> continuation,
-        int generation)
+        int generation,
+        string? sent)
         where TRequest : class
         where TResponse : class
     {
@@ -147,7 +148,7 @@ public sealed class AuthInterceptor : Interceptor
             // wrapper this method feeds into (its dispose delegate is wired to this same
             // `call.Dispose`, see the AsyncUnaryCall<TRequest,TResponse> override above) —
             // not here, avoiding a double-dispose of the same underlying call.
-            await _refreshGuard.RefreshForRequestAsync(generation, originalContext.Options.CancellationToken).ConfigureAwait(false);
+            await _refreshGuard.RefreshForRequestAsync(generation, sent, originalContext.Options.CancellationToken).ConfigureAwait(false);
 
             ClientInterceptorContext<TRequest, TResponse> retryContext = InjectAuthMetadata(originalContext);
             if (!_refreshGuard.IsCurrent(generation))
@@ -162,6 +163,11 @@ public sealed class AuthInterceptor : Interceptor
             return await retryCall.ResponseAsync.ConfigureAwait(false);
         }
     }
+
+    private static string? SentToken(Metadata? headers) =>
+        headers?.GetValue(AuthorizationHeader) is { } value && value.StartsWith("Bearer ", StringComparison.Ordinal)
+            ? value["Bearer ".Length..]
+            : null;
 
     private ClientInterceptorContext<TRequest, TResponse> InjectAuthMetadata<TRequest, TResponse>(
         ClientInterceptorContext<TRequest, TResponse> context)

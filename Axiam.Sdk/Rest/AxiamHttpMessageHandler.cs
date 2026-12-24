@@ -358,6 +358,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         int generation = _refreshGuard.Generation;
 
         ApplyHeaders(request);
+        string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         CaptureCsrfToken(response);
@@ -377,7 +378,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             try
             {
                 // Refuses without a refresh when a login, logout or close has happened since the request was sent.
-                refreshed = await _refreshGuard.RefreshForRequestAsync(generation, cancellationToken).ConfigureAwait(false);
+                refreshed = await _refreshGuard.RefreshForRequestAsync(generation, sent, cancellationToken).ConfigureAwait(false);
             }
             catch
             {

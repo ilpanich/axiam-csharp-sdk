@@ -120,27 +120,21 @@ public class RefreshGuardSingleFlightTests
     }
 
     /// <summary>
-    /// A call made after an already-fresh result exists reuses it without invoking
-    /// the delegate again — proves the "still fresh" branch of the double-check, not
-    /// just the concurrent-queue branch exercised above.
+    /// &#167;9 rule 6(d): a caller arriving after a refresh has settled gets its own wire call, and that call's
+    /// outcome, not the earlier one's.
     /// </summary>
     [Fact]
-    public async Task SubsequentCall_ReusesStillFreshResult_WithoutRefreshing()
+    public async Task ACallerArrivingAfterSettlement_GetsASecondWireCall_AndItsOutcome()
     {
         int callCount = 0;
-        TokenPair produced = FreshTokenPair(sequence: 7);
-        var guard = new RefreshGuard(ct =>
-        {
-            Interlocked.Increment(ref callCount);
-            return Task.FromResult(produced);
-        });
+        var guard = new RefreshGuard(_ => Task.FromResult(FreshTokenPair(Interlocked.Increment(ref callCount))));
 
-        TokenPair firstResult = await guard.RefreshIfNeededAsync();
-        TokenPair secondResult = await guard.RefreshIfNeededAsync();
+        TokenPair first = await guard.RefreshIfNeededAsync();
+        TokenPair second = await guard.RefreshIfNeededAsync();
 
-        Assert.Equal(1, callCount);
-        Assert.Same(produced, firstResult);
-        Assert.Same(produced, secondResult);
+        Assert.Equal(2, callCount);
+        Assert.Equal("access-1", first.AccessToken.Reveal());
+        Assert.Equal("access-2", second.AccessToken.Reveal());
     }
 
     /// <summary>&#167;9 rule 8 (contract 1.75): a cancelled caller neither aborts the shared refresh nor keeps the guard.</summary>
@@ -166,7 +160,10 @@ public class RefreshGuardSingleFlightTests
         TokenPair produced = FreshTokenPair(sequence: 1);
         response.SetResult(produced);
         Assert.Same(produced, await (cancelTheLeader ? waiter : leader));
-        Assert.Same(produced, await guard.RefreshIfNeededAsync());
         Assert.Equal(1, callCount);
+
+        // The guard is not left held, and a later caller gets a refresh of its own (6d).
+        await guard.RefreshIfNeededAsync();
+        Assert.Equal(2, callCount);
     }
 }

@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   holds nothing to authenticate with** (never signed in, or after a logout or close). A client with an access or
   refresh cookie, a device token or a client certificate is unaffected. **Tests** that drive a client against a
   fake transport must give it a session (the fake sets no cookie).
+- **`RefreshAsync` always calls the server.** It used to return without a call while the last refreshed token was
+  still fresh. A `401` on the refreshed token now gets a new refresh too. Each call rotates the refresh token, so
+  do not call it in a loop.
 - **SSF:** a SET whose `iat` is older than the replay window or more than 300 s ahead is refused. Keep the
   clock synchronized. `IReplayStore.CheckAndRecord` now receives the window plus 600 s.
 - **Empty AMQP signing keys and webhook secrets are refused**, and infinite tolerances (`TimeSpan.MaxValue`,
@@ -78,6 +81,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A settled refresh is no longer handed out as if it were current (§9 rule 6(d)): an access token invalidated
+  early is refreshed again instead of failing until it nears expiry. A late `401` of a request sent with the
+  previous token is still served by the settled refresh.
 - Cancelling one caller no longer aborts the token refresh the others are waiting for, and all callers
   waiting on a failing refresh receive that one failure instead of each sending their own.
 - `OpaqueExchange` no longer leaks its native state when a server message is missing.

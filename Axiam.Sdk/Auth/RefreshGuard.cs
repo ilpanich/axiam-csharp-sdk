@@ -13,34 +13,14 @@ namespace Axiam.Sdk.Auth;
 /// instance per transport.
 /// </summary>
 /// <remarks>
-/// Correctness invariants (mirrors the Java sibling's <c>RefreshGuard</c> double-check-
-/// after-lock structure, adapted to <see cref="SemaphoreSlim"/> + <see cref="Task{T}"/>
-/// per CONTRACT.md &#167;9's locked C# mechanism):
+/// Correctness invariants (CONTRACT.md &#167;9):
 /// <list type="bullet">
-/// <item>
-/// <description>
-/// The refresh delegate is deliberately awaited WHILE still holding the gate. This is
-/// what makes every concurrent caller queue on <c>_gate.WaitAsync</c>: the first caller
-/// to acquire the gate assigns <c>_inFlight</c> and awaits it before releasing; any
-/// caller that later acquires the gate finds <c>_inFlight</c> already completed (and,
-/// if still fresh, reuses it) instead of starting a redundant refresh (SC#2: 5
-/// concurrent callers against an expired token ⇒ exactly 1 underlying refresh).
-/// </description>
-/// </item>
-/// <item>
-/// <description>
-/// On failure, <c>_inFlight</c> is cleared before rethrowing so a failed refresh is
-/// NEVER cached for the next caller — the next call always starts a fresh refresh
-/// attempt (&#167;9.3: no retry loop inside the guard itself; the caller must
-/// re-authenticate from scratch).
-/// </description>
-/// </item>
-/// <item>
-/// <description>
-/// A subsequent call reuses an already-completed result only when it is still fresh
-/// (more than <see cref="FreshnessMargin"/> from expiry) — never a stale or faulted one.
-/// </description>
-/// </item>
+/// <item><description>Concurrent callers join the refresh in flight and receive that one call's outcome.</description></item>
+/// <item><description>A failed refresh is never handed to a later caller: the next one starts a new call
+/// (&#167;9.3: no retry loop inside the guard itself).</description></item>
+/// <item><description>A settled refresh is not handed out again as current (rule 6(d)). The one exception is a
+/// request refused with an earlier token than the one that refresh issued: it is replayed with the settled
+/// result instead of rotating the refresh token once per late <c>401</c>.</description></item>
 /// </list>
 /// </remarks>
 public sealed class RefreshGuard : IDisposable
@@ -89,26 +69,29 @@ public sealed class RefreshGuard : IDisposable
     internal bool IsCurrent(int generation) => generation >= 0 && generation == Generation;
 
     /// <summary>
-    /// <see cref="RefreshIfNeededAsync(CancellationToken)"/> for a request sent in <paramref name="generation"/>:
-    /// refuses with <see cref="AuthError"/>, without a refresh, when the session has changed since.
+    /// The refresh for a request sent in <paramref name="generation"/> with <paramref name="refused"/> as its
+    /// access token: refuses with <see cref="AuthError"/>, without a refresh, when the session has changed since.
+    /// A settled refresh serves it only if that issued a different token from the refused one.
     /// </summary>
-    internal async Task<TokenPair> RefreshForRequestAsync(int generation, CancellationToken cancellationToken)
+    internal async Task<TokenPair> RefreshForRequestAsync(int generation, string? refused, CancellationToken cancellationToken)
     {
         if (!IsCurrent(generation))
         {
             throw Superseded();
         }
 
-        TokenPair pair = await RefreshIfNeededAsync(cancellationToken).ConfigureAwait(false);
+        TokenPair pair = await RefreshAsync(refused, cancellationToken).ConfigureAwait(false);
         return IsCurrent(generation) ? pair : throw Superseded();
     }
 
     /// <summary>
-    /// Called by both the reactive (401 / gRPC <c>UNAUTHENTICATED</c>) and proactive
-    /// (near-expiry, JWKS-driven) refresh paths. Guarantees exactly one underlying
-    /// refresh call regardless of how many callers invoke this concurrently.
+    /// Refreshes: joins the refresh in flight, or starts one. A refresh that has already settled is not handed
+    /// out again (CONTRACT.md &#167;9 rule 6(d)), so a call made after it goes to the wire.
     /// </summary>
-    public async Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default)
+    public Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default) =>
+        RefreshAsync(refused: null, cancellationToken);
+
+    private async Task<TokenPair> RefreshAsync(string? refused, CancellationToken cancellationToken)
     {
         Task<TokenPair> refresh;
         int epoch;
@@ -122,12 +105,11 @@ public sealed class RefreshGuard : IDisposable
                 throw Superseded();
             }
 
-            // Join the refresh in flight, or a completed one that is still fresh. Anything else — none
-            // yet, a failed one, a stale one — starts exactly one new refresh; a failure is never
-            // cached (CONTRACT.md §9.3).
-            if (_inFlight is not { } current ||
-                (current.IsCompleted &&
-                 !(current.IsCompletedSuccessfully && current.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin)))
+            // Join the refresh in flight. A settled one serves only a request that was refused with an EARLIER
+            // token than the one it issued (a late 401), and only while that is still fresh. Anything else —
+            // none yet, a failed one, a stale one, a caller with no refused token — starts exactly one new
+            // refresh; a failure is never cached (CONTRACT.md §9.3).
+            if (_inFlight is not { } current || (current.IsCompleted && !Supersedes(current, refused)))
             {
                 // §9 rule 8: no caller's token. The call is shared, so one caller giving up must neither
                 // abort it nor decide its outcome for the others.
@@ -197,6 +179,12 @@ public sealed class RefreshGuard : IDisposable
             throw;
         }
     }
+
+    private static bool Supersedes(Task<TokenPair> settled, string? refused) =>
+        refused is not null
+        && settled.IsCompletedSuccessfully
+        && !string.Equals(settled.Result.AccessToken.Reveal(), refused, StringComparison.Ordinal)
+        && settled.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin;
 
     private static AuthError Superseded() =>
         new("the session was replaced or closed while this call was waiting for a token refresh");
