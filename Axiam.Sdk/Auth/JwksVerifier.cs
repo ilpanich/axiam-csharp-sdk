@@ -384,11 +384,17 @@ public sealed class JwksVerifier
     /// </summary>
     internal async Task<JsonElement?> VerifyForGuardAsync(
         string jwt, string expectedTenantId, PresentedProofs proofs, string[]? audiences, bool acceptPermissionTokens,
-        CancellationToken cancellationToken)
+        string? issuer, CancellationToken cancellationToken)
     {
         JsonElement? claims = await VerifyBoundAsync(jwt, expectedTenantId, proofs, acceptPermissionTokens, cancellationToken)
             .ConfigureAwait(false);
-        return claims is { } resolved && (audiences is null || AudienceContains(resolved, audiences)) ? claims : null;
+        // The guard's own issuer, besides the client's: an application's client may have none set.
+        return claims is { } resolved
+            && (audiences is null || AudienceContains(resolved, audiences))
+            && (issuer is null || (resolved.TryGetProperty("iss", out JsonElement iss)
+                && iss.ValueKind == JsonValueKind.String && iss.GetString() == issuer))
+            ? claims
+            : null;
     }
 
     /// <summary>The SDK reading its OWN session token, for which no guard rule applies.</summary>

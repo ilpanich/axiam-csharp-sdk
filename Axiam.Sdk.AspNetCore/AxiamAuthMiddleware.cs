@@ -100,6 +100,7 @@ public sealed class AxiamAuthMiddleware
     private readonly AxiamGuardChallenges? _mcpChallenges;
     private readonly string[]? _audiences;
     private readonly bool _acceptPermissionTokens;
+    private readonly string? _issuer;
 
     /// <summary>Constructs the middleware. Registered by the ASP.NET Core pipeline
     /// (<c>app.UseMiddleware&lt;AxiamAuthMiddleware&gt;()</c>), which supplies
@@ -125,6 +126,7 @@ public sealed class AxiamAuthMiddleware
         _audiences = AudienceRule.Require(
             nameof(AxiamAuthMiddleware), options.ExpectedAudience, options.ExpectedAudiences, options.AcceptAnyTenantAudience);
         _acceptPermissionTokens = options.AcceptPermissionTokens;
+        _issuer = string.IsNullOrWhiteSpace(options.ExpectedIssuer) ? null : options.ExpectedIssuer;
     }
 
     /// <summary>
@@ -230,7 +232,8 @@ public sealed class AxiamAuthMiddleware
                 : PresentedProofs.Certificate(JwksVerifier.CertificateThumbprintS256(peerCertificate.RawData));
 
             JsonElement? claims = await client.JwksVerifier
-                .VerifyForGuardAsync(token, tenantId, proofs, _audiences, _acceptPermissionTokens, context.RequestAborted)
+                .VerifyForGuardAsync(
+                    token, tenantId, proofs, _audiences, _acceptPermissionTokens, _issuer, context.RequestAborted)
                 .ConfigureAwait(false);
             if (claims is null)
             {

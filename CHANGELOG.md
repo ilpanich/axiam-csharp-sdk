@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes: what stops working, and what to set
 
+- **`AxiamOptions.ExpectedIssuer` is enforced also when you register your own `AxiamClient`.** A token from
+  another issuer, or without `iss`, is now `401`.
 - **AXIAM's authorization services now apply whatever the registration order.** An application that called
   `AddControllers()` or `AddAuthorization()` first had the framework's ones, so AXIAM policies did not work;
   they do now. An application that registered its own result handler or policy provider first keeps it for

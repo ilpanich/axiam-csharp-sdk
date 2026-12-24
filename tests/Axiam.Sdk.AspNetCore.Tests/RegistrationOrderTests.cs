@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Text;
 using Axiam.Sdk.AspNetCore.Tests.Fixtures;
 using Axiam.Sdk.Options;
@@ -114,17 +115,27 @@ public sealed class RegistrationOrderTests
             });
         }).StartAsync();
 
-    private async Task<HttpResponseMessage> GetAsync(IHost host, string path)
+    private string Token(string? issuer)
+    {
+        var claims = new Dictionary<string, object?>
+        {
+            ["sub"] = Guid.NewGuid().ToString(),
+            ["tenant_id"] = Tenant,
+            ["aud"] = "axiam:user",
+            ["exp"] = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds(),
+        };
+        if (issuer is not null)
+        {
+            claims["iss"] = issuer;
+        }
+
+        return _fixture.SignIdToken(claims);
+    }
+
+    private async Task<HttpResponseMessage> GetAsync(IHost host, string path, string? issuer = null)
     {
         HttpClient http = host.GetTestClient();
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _fixture.SignIdToken(
-            new Dictionary<string, object?>
-            {
-                ["sub"] = Guid.NewGuid().ToString(),
-                ["tenant_id"] = Tenant,
-                ["aud"] = "axiam:user",
-                ["exp"] = DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeSeconds(),
-            }));
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token(issuer));
         return await http.GetAsync(path);
     }
 
@@ -227,5 +238,16 @@ public sealed class RegistrationOrderTests
         await AssertAxiamGuardsWork(host);
         _server.Allow = true;
         Assert.True((await GetAsync(host, $"/docs/{Resource}")).Headers.Contains("X-App-Handler"));
+    }
+
+    /// <summary>The issuer the guard is configured with applies also to a client the application registered.</summary>
+    [Fact]
+    public async Task TheExpectedIssuerIsRequiredAlsoWithAnApplicationsOwnClient()
+    {
+        using IHost host = await StartAsync(after: s => s.Configure<AxiamOptions>(o => o.ExpectedIssuer = "https://issuer.test"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(host, $"/docs/{Resource}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await GetAsync(host, $"/docs/{Resource}", "https://other.test")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await GetAsync(host, $"/docs/{Resource}", "https://issuer.test")).StatusCode);
     }
 }
