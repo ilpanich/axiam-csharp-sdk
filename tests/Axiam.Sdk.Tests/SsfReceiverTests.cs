@@ -54,13 +54,16 @@ public sealed class SsfReceiverTests : IDisposable
         TimeProvider = _clock,
     });
 
+    /// <summary>The instant <see cref="ManualClock"/> starts at: a SET's <c>iat</c> is bounded on both sides of it.</summary>
+    private static readonly long Now = new ManualClock().GetUtcNow().ToUnixTimeSeconds();
+
     private static JsonObject Claims(Action<JsonObject>? edit = null)
     {
         var claims = new JsonObject
         {
             ["iss"] = Issuer,
             ["aud"] = Audience,
-            ["iat"] = 1_760_000_000,
+            ["iat"] = Now,
             ["jti"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant(),
             ["txn"] = "txn-1",
             ["sub_id"] = new JsonObject { ["format"] = "iss_sub", ["iss"] = Issuer, ["sub"] = Guid.NewGuid().ToString() },
@@ -106,7 +109,7 @@ public sealed class SsfReceiverTests : IDisposable
         JsonObject claims = Claims();
         SecurityEvent e = await receiver.VerifySetAsync(Set(_key, claims));
         Assert.Equal(claims["jti"]!.GetValue<string>(), e.Jti);
-        Assert.Equal(1_760_000_000, e.Iat);
+        Assert.Equal(Now, e.Iat);
         Assert.Equal(Issuer, e.Iss);
         Assert.Equal(Audience, e.Aud.GetString());
         Assert.Equal("txn-1", e.Txn);
@@ -121,6 +124,50 @@ public sealed class SsfReceiverTests : IDisposable
         }), typ: "APPLICATION/SECEVENT+JWT"));
         Assert.Equal(JsonValueKind.Array, array.Aud.ValueKind);
         Assert.Null(array.Txn);
+    }
+
+    /// <summary>&#167;32.7 step 8 (contract 1.75): <c>iat</c> is bounded on both sides, inclusively.</summary>
+    [Fact]
+    public async Task IatIsBoundedByTheReplayWindowAndThreeHundredSecondsAhead()
+    {
+        SsfReceiver receiver = Receiver();
+        long window = (long)TimeSpan.FromDays(7).TotalSeconds;
+        await receiver.VerifySetAsync(Set(_key, Claims(c => c["iat"] = Now - window)));
+        await receiver.VerifySetAsync(Set(_key, Claims(c => c["iat"] = Now + 300)));
+        foreach (JsonNode iat in new JsonNode[] { Now - window - 1, Now + 301, 1e300, -1e300, long.MaxValue })
+        {
+            Assert.Equal(SetFailureReason.InvalidRequest, await Refused(receiver, Set(_key, Claims(c => c["iat"] = iat.DeepClone()))));
+        }
+
+        // A refused SET leaves its jti unrecorded.
+        string jti = Guid.NewGuid().ToString("N");
+        await Refused(receiver, Set(_key, Claims(c => { c["jti"] = jti; c["iat"] = Now + 301; })));
+        await receiver.VerifySetAsync(Set(_key, Claims(c => c["jti"] = jti)));
+
+        // 1e400 has no JsonNode: it overflows a double, so it is refused while the claim is read.
+        string set = Set(_key, Claims()).Split('.')[0];
+        string payload = B64(Encoding.UTF8.GetBytes(Claims().ToJsonString().Replace($"\"iat\":{Now}", "\"iat\":1e400")));
+        string input = $"{set}.{payload}";
+        SetFailureReason reason = await Refused(receiver, $"{input}.{B64(_key.Sign(Encoding.ASCII.GetBytes(input)))}");
+        Assert.Contains(reason, new[] { SetFailureReason.InvalidRequest, SetFailureReason.Malformed });
+    }
+
+    /// <summary>The <c>jti</c> outlives every second at which step 8 still accepts the SET.</summary>
+    [Fact]
+    public async Task ASetStaysAReplayForAsLongAsItsIatIsAccepted()
+    {
+        SsfReceiver receiver = Receiver();
+        long window = (long)TimeSpan.FromDays(7).TotalSeconds;
+        string set = Set(_key, Claims(c => c["iat"] = Now + 300));
+        await receiver.VerifySetAsync(set);
+        foreach (long step in new[] { 1L, window - 1, 300 })
+        {
+            _clock.Advance(TimeSpan.FromSeconds(step));
+            Assert.Equal(SetFailureReason.Replayed, await Refused(receiver, set));
+        }
+
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(SetFailureReason.InvalidRequest, await Refused(receiver, set));
     }
 
     [Fact]
@@ -740,6 +787,7 @@ public sealed class SsfReceiverTests : IDisposable
             Issuer = Issuer,
             Audience = Audience,
             Keys = SsfKeySource.FromDiscoveryUrl("https://axiam.test/.well-known/ssf-configuration?tenant_id=7c1e"),
+            TimeProvider = _clock,
         });
         await receiver.VerifySetAsync(Set(_key, Claims()));
         Assert.Single(_handler.To(JwksPath));
