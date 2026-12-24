@@ -2529,7 +2529,9 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   added before unlisted ones are removed, and a new one sends no `tenant_scope` of its own. Only a
   change of `Inherit` is still unassign then assign (there is no update endpoint): `tenant_scope` is
   carried across, and a failed re-assign restores the previous binding, reported on
-  `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. Several resources for one role need an
+  `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
+  calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
+  grant, losing it widens access meanwhile. Several resources for one role need an
   AXIAM 1.75 server; an older one answers `409`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the
   server does not enforce it unique, so a name matching more than one existing account
