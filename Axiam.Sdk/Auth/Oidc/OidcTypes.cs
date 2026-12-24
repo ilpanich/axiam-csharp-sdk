@@ -315,8 +315,8 @@ public sealed class IntrospectParams
     public OidcConfiguration? Configuration { get; init; }
 }
 
-/// <summary>Arguments to <see cref="AxiamClient.RevokeAsync"/> (RFC 7009). Requires
-/// confidential-client credentials (&#167;12.1 note 4).</summary>
+/// <summary>Arguments to <see cref="AxiamClient.RevokeAsync"/> (RFC 7009). A public
+/// client needs no secret (&#167;12.1 rule 4).</summary>
 public sealed class RevokeParams
 {
     /// <summary>The token to revoke.</summary>

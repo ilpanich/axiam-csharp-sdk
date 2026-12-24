@@ -144,6 +144,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `RevokeAsync` works for a public client: without `OidcClientSecret` it sends `client_id` alone. It failed before
+  the request, so such an application could not end a grant.
 - The principal tenant that `OpaqueEnrollmentForSelfAsync` uses ends with its session, and is shared with the
   `ActingTenant` handles of one client. Before, it survived a logout and a sign-in as somebody else.
 - A passkey-setup sign-in replaces the session whole: both cookies are adopted, the earlier session's are

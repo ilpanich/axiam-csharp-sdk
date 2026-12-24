@@ -226,9 +226,9 @@ public sealed record AxiamClientOptions
 
     /// <summary>
     /// A confidential client's <c>client_secret</c> (CONTRACT.md &#167;12.1). Omit for a
-    /// public client: <c>LoginClientCredentialsAsync</c>, <c>IntrospectAsync</c>, and
-    /// <c>RevokeAsync</c> then throw <see cref="Core.AuthError"/>, client-side with no wire
-    /// call (&#167;12.1 note 4 — a public client cannot call them). Held behind
+    /// public client: <c>LoginClientCredentialsAsync</c> and <c>IntrospectAsync</c> then throw
+    /// <see cref="Core.AuthError"/>, client-side with no wire call (&#167;12.1 note 4 — a public
+    /// client cannot call them); <c>RevokeAsync</c> sends <c>client_id</c> alone. Held behind
     /// <see cref="Core.Sensitive{T}"/> internally once the client is constructed.
     /// </summary>
     public string? OidcClientSecret { get; init; }

@@ -536,9 +536,9 @@ Notes:
 - **`oidc_refresh` is distinct from `RefreshAsync`.** The §1 cookie/opaque-token session
   refresh and the §12 OAuth2 `refresh_token` grant are never merged, aliased, or made to
   fall back to one another.
-- **`IntrospectAsync`/`RevokeAsync`/`LoginClientCredentialsAsync` require a confidential
-  client** (`OidcClientSecret` configured) — a public client gets `AuthError`, client-side,
-  with no wire call.
+- **`IntrospectAsync`/`LoginClientCredentialsAsync` require a confidential client**
+  (`OidcClientSecret` configured) — a public client gets `AuthError`, client-side, with no
+  wire call. `RevokeAsync` works for both: a public client sends its `client_id` alone.
 - **`RevokeAsync` is idempotent** (RFC 7009): any `2xx`, including for a token the server
   has never seen, is success.
 - **A `401` from `/oauth2/introspect`/`/oauth2/revoke` never triggers the §9 refresh

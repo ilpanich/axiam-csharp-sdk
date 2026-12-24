@@ -710,20 +710,23 @@ public sealed partial class AxiamClient
     /// (&#167;12.1 note 5, &#167;12.3 rule 3); a 5xx is still a <see cref="NetworkError"/> —
     /// revoke returning void does not make a server error "success" (&#167;12 T1 reference
     /// judgment call 20).
+    /// <para>
+    /// A public client can call it: without a configured secret the request carries <c>client_id</c> alone
+    /// (&#167;12.1 rule 4). It is how an application ends a CIBA or device grant whose refresh token it holds.
+    /// </para>
     /// </remarks>
     public async Task RevokeAsync(RevokeParams @params, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(@params);
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
-        string clientSecret = RequireOidcClientSecret(nameof(RevokeAsync));
         Guid tenantId = ResolveOidcTenantId(@params.TenantId);
 
         var form = new Dictionary<string, string>
         {
             ["token"] = @params.Token.Reveal(),
             ["client_id"] = RequireOidcClientId(),
-            ["client_secret"] = clientSecret,
         };
+        AppendOidcClientSecretIfConfigured(form);
         if (@params.TokenTypeHint is not null)
         {
             form["token_type_hint"] = @params.TokenTypeHint;
