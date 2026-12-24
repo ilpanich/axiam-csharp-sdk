@@ -160,12 +160,13 @@ public sealed class Contract174Tests : ManagementTestBase
             Assert.IsType(expected, e);
         }
 
-        // Exactly one request each: no §16 retry, and no §9 refresh behind a 401.
-        Assert.Equal(1, list.Calls);
+        // No §16 retry. A 401 refreshes and replays the list once (§38.1 rule 12); the others are sent once.
+        int refreshes = status == 401 ? 1 : 0;
+        Assert.Equal(1 + refreshes, list.Calls);
         Assert.Equal(1, start.Calls);
         Assert.Equal(1, complete.Calls);
         Assert.Equal(1, unlink.Calls);
-        Assert.Equal(0, refresh.Calls);
+        Assert.Equal(refreshes, refresh.Calls);
     }
 
     private static async Task<Exception> Record(Func<Task> call)

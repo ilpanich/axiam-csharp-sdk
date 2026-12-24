@@ -625,8 +625,8 @@ Browser link operations (§38 row 1) sit on `AxiamClient` beside the §25 accoun
   call `CompleteProviderLinkAsync` on the same `AxiamClient`.
 - **The SDK does not run the browser leg** (rule 11): it returns `AuthorizeUrl` and `State`, opens
   nothing, follows no redirect, makes no PKCE or nonce, and passes `redirectUri` verbatim.
-- **No retry** on 400/401/403/409/429, and a request carrying `current_password` is not re-sent behind a
-  §9 refresh (rule 12). `AlreadyLinked: true` is a success. `Link.ExternalAccount` is always returned (rule 13).
+- **No retry** on 400/401/403/409/429 (rule 12). `ListMyProviderLinksAsync` is refreshed and sent once more on a
+  `401`, like any read; the three others are sent once. `AlreadyLinked: true` is a success. `Link.ExternalAccount` is always returned (rule 13).
 - `current_password`, `invitation_token` and `code` are `Sensitive<string>`.
 - Errors: 400 `ValidationError` (a `NetworkError`), 401 `AuthError`, 403 `AuthzError`, 404 `NotFoundError`,
   409 `ConflictError` (an `AuthzError`), 429 `NetworkError`.
@@ -2931,6 +2931,11 @@ A device grant or CIBA answer that arrives after such a change is dropped, and `
 `CibaAwaitAsync`, `LoginWithProviderIdTokenAsync` and `LoginClientCredentialsAsync` return are yours: the client never adopts
 them, and a logout does not touch them. If you hold a refresh token of a device grant or CIBA, end that grant with
 `RevokeAsync`, passing the newest refresh token, from a client with the `OidcClientId` the grant was issued to.
+
+**A password or a single-use proof is sent once** (§5.2 rule 4). A request that carries `current_password`, a TOTP
+code, a passkey answer, a provider's `state` and `code`, or a reset, verification or setup token is not sent again
+after a `401`, and its `401` starts no refresh: you get the server's error. When the access cookie has already
+expired, the client refreshes first and then sends the request.
 
 A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies, and the tenant
 `OpaqueEnrollmentForSelfAsync` uses, go in the same step. An answer that signs nobody in changes nothing: a `200`

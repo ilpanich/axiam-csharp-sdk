@@ -92,6 +92,28 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     /// <summary>The JSON member name (quoted) that marks a step-up body, &#167;5.2 rule 4.</summary>
     private static readonly byte[] StepUpMember = "\"current_password\""u8.ToArray();
 
+    // The operations that carry a single-use proof (a TOTP code, a WebAuthn answer, a state and code, a mailed or
+    // setup token). The sign-ins among them do not get here: a session change takes no part in the refresh.
+    private static readonly HashSet<string> SingleUseProofPaths =
+        new(StringComparer.Ordinal)
+        {
+            "/api/v1/admin/bootstrap", "/api/v1/auth/account/delete/cancel", "/api/v1/auth/email-change/report",
+            "/api/v1/auth/mfa/confirm", "/api/v1/auth/mfa/setup/enroll", "/api/v1/auth/reset/confirm",
+            "/api/v1/auth/reset/context", "/api/v1/auth/verify-email", "/api/v1/auth/webauthn/register/finish",
+            "/api/v1/auth/webauthn/setup/register/start", "/api/v1/federation/oidc/callback",
+        };
+
+    /// <summary>
+    /// CONTRACT.md &#167;5.2 rule 4: a request that carries the caller's <c>current_password</c> or a single-use
+    /// proof is sent once. Its <c>401</c> is the answer to that proof (a wrong password counts against the
+    /// lockout), which a refresh cannot cure. Of the &#167;38 link operations only the list is a plain read.
+    /// </summary>
+    private static bool IsSentOnce(string? path, byte[]? body) =>
+        (body is not null && ContainsAscii(body, StepUpMember))
+        || (path is not null
+            && (SingleUseProofPaths.Contains(path)
+                || path.StartsWith(FederationLinksPath + "/", StringComparison.Ordinal)));
+
     private static bool ContainsAscii(byte[] haystack, byte[] needle) =>
         haystack.AsSpan().IndexOf(needle) >= 0;
 
@@ -384,22 +406,23 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        ApplyHeaders(request);
+        // A request that is not replayed after a 401 gets its refresh before, when the access cookie has expired.
+        bool sentOnce = IsSentOnce(path, bodyBytes);
+        string? renewed = null;
+        if (sentOnce && !isRefreshExemptCall && change is null && NeedsSession(request)
+            && ReadAccessTokenFromCookieJar() is null && HoldsRefreshCookie)
+        {
+            renewed = (await _refreshGuard.RefreshForRequestAsync(generation, refused: null, cancellationToken).ConfigureAwait(false))
+                .AccessToken.Reveal();
+        }
+
+        ApplyHeaders(request, renewed);
         string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         await CommitAsync(request, response, generation, change, cancellationToken).ConfigureAwait(false);
 
-        // CONTRACT.md §5.2 rule 4 / §38.1 rule 12: a request that carries the caller's
-        // `current_password` is never re-sent behind a refresh. Its 401 is "wrong password"
-        // (counted against the tenant's lockout policy), which a refresh cannot cure, and a
-        // second attempt is a second wrong guess. The §38 link operations are exempt as a
-        // family: none of them is retried on a 401 (rule 12), `complete` included.
-        bool carriesStepUp = bodyBytes is not null && ContainsAscii(bodyBytes, StepUpMember);
-        bool isLinkOperation = path is not null && path.StartsWith(FederationLinksPath, StringComparison.Ordinal);
-
-        if (response.StatusCode == HttpStatusCode.Unauthorized && !isRefreshExemptCall && !isRetry
-            && !carriesStepUp && !isLinkOperation)
+        if (response.StatusCode == HttpStatusCode.Unauthorized && !isRefreshExemptCall && !isRetry && !sentOnce)
         {
             TokenPair refreshed;
             try

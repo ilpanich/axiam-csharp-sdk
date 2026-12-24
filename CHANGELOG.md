@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
   SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
   tenant.
+- **A `401` on a single-use proof is no longer refreshed and sent again**: `MfaConfirmAsync`,
+  `WebauthnRegisterFinishAsync`, `MfaSetupEnrollAsync`, `WebauthnSetupRegisterStartAsync`, `VerifyEmailAsync`,
+  `PasswordResetContextAsync`, `ConfirmPasswordResetAsync`, `Privacy.CancelDeleteAsync` and
+  `Federation.OidcCallbackAsync`. You get the server's `AuthError`. If the server ended the access token early, sign
+  in or call `RefreshAsync()`, then ask the user for a new code.
 - **`DeviceLoginAsync` and `CibaAwaitAsync` fail with `AuthError` when the client signed in, signed out or was
   closed while the grant was being answered.** They used to return the tokens. Start the grant again, or run it on a
   client of its own.
@@ -114,6 +119,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
   are not bound on the wrong one.
 - A gRPC call without an access token is refused locally.
+- A single-use proof (a TOTP code, a passkey answer, a state and code, a mailed or setup token) is sent once, as a
+  request with `current_password` already was.
 - The tokens of a device grant or CIBA that is answered after a login, logout or close are dropped.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
 - Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
@@ -152,6 +159,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `RevokeAsync` works for a public client: without `OidcClientSecret` it sends `client_id` alone. It failed before
   the request, so such an application could not end a grant.
+- `ListMyProviderLinksAsync` is refreshed and sent once more on a `401`. It failed until another call refreshed.
+- A request with a password or a single-use proof goes out with a fresh token when the access cookie has expired:
+  the refresh comes first. A request with a password used to go out without a token and was refused.
 - The principal tenant that `OpaqueEnrollmentForSelfAsync` uses ends with its session, and is shared with the
   `ActingTenant` handles of one client. Before, it survived a logout and a sign-in as somebody else.
 - A passkey-setup sign-in replaces the session whole: both cookies are adopted, the earlier session's are

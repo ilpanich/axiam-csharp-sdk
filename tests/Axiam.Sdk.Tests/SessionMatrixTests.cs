@@ -3,9 +3,11 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using Axiam.Sdk.Account;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Core;
+using Axiam.Sdk.Management.Models;
 using Axiam.Sdk.Options;
 using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
@@ -919,6 +921,114 @@ public sealed class SessionMatrixTests
         WireRequest refresh = Assert.Single(server.Wire.For(RefreshPath));
         Assert.Contains(TenantId, refresh.Body);
         Assert.Contains(OrgId, refresh.Body);
+    }
+
+    // ---- §5.2 rule 4: a password or a single-use proof is sent once ----
+
+    private static readonly Guid AnyId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
+    private static readonly Dictionary<string, (string Path, Func<AxiamClient, Task> Call)> Proofs = new()
+    {
+        ["mfa-confirm"] = ("/api/v1/auth/mfa/confirm", c => c.MfaConfirmAsync("000000")),
+        ["mfa-confirm-password"] = ("/api/v1/auth/mfa/confirm", c => c.MfaConfirmAsync("000000", Sensitive.Of("wrong"))),
+        ["passkey-register"] = ("/api/v1/auth/webauthn/register/finish", c => c.WebauthnRegisterFinishAsync(Sensitive.Of("s"), "key", "{}")),
+        ["link-start"] = ("/api/v1/users/me/federation-links/start", c => c.StartProviderLinkAsync(AnyId, "https://app.test/cb", Sensitive.Of("wrong"))),
+        ["link-complete"] = ("/api/v1/users/me/federation-links/complete", c => c.CompleteProviderLinkAsync("s", Sensitive.Of("c"))),
+        ["link-remove"] = ($"/api/v1/users/me/federation-links/{AnyId}", c => c.UnlinkProviderAsync(AnyId, Sensitive.Of("wrong"))),
+        ["user-update"] = ($"/api/v1/users/{AnyId}", c => c.Management.Users.UpdateAsync(AnyId, new UpdateUserRequest { Email = "a@b.test", CurrentPassword = Sensitive.Of("wrong") })),
+        ["user-reset-mfa"] = ($"/api/v1/users/{AnyId}/reset-mfa", c => c.Management.Users.ResetMfaAsync(AnyId, Sensitive.Of("wrong"))),
+        ["federation-callback"] = ("/api/v1/federation/oidc/callback", c => c.Management.Federation.OidcCallbackAsync(
+            new OidcCallbackRequest { Code = "c", ConfigId = AnyId, Nonce = "n", RedirectUri = "https://app.test/cb", State = "s" })),
+        ["verify-email"] = ("/api/v1/auth/verify-email", c => c.VerifyEmailAsync(Sensitive.Of("t"), AnyId)),
+        ["reset-context"] = ("/api/v1/auth/reset/context", c => c.PasswordResetContextAsync(Sensitive.Of("t"))),
+        ["reset-confirm"] = ("/api/v1/auth/reset/confirm", c => c.ConfirmPasswordResetAsync(new PasswordResetConfirmation { Token = Sensitive.Of("t"), NewPassword = Sensitive.Of("p"), TenantId = AnyId })),
+        ["setup-enroll"] = ("/api/v1/auth/mfa/setup/enroll", c => c.MfaSetupEnrollAsync(Sensitive.Of("t"))),
+        ["cancel-deletion"] = ("/api/v1/auth/account/delete/cancel", c => c.Management.Privacy.CancelDeleteAsync("t")),
+    };
+
+    public static TheoryData<string> ProofNames => new(Proofs.Keys);
+
+    [Theory]
+    [MemberData(nameof(ProofNames))]
+    public async Task ARequestWithAPasswordOrASingleUseProof_IsSentOnce_AndIts401StartsNoRefresh(string name)
+    {
+        (string path, Func<AxiamClient, Task> call) = Proofs[name];
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path.Split('?')[0] == path ? new ServerReply(401, "{}") : null;
+
+        await Assert.ThrowsAsync<AuthError>(() => call(client));
+
+        Assert.Equal((1, 0), (server.Wire.Requests.Count(r => r.Path.Split('?')[0] == path), server.Count(RefreshPath)));
+        AssertIs("alice", client);
+    }
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task ARefusedSignIn_IsSentOnce_AndStartsNoRefresh(string kind)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        int before = server.Wire.Requests.Count;
+        server.Answer = _ => new ServerReply(401, "{}");
+
+        await Assert.ThrowsAsync<AuthError>(() => SignInAsync(client, kind));
+
+        Assert.Equal(before + 1, server.Wire.Requests.Count);
+        Assert.Equal(0, server.Count(RefreshPath));
+    }
+
+    /// <summary>The access cookie is known to have expired: the refresh goes first, and the proof is still sent once.</summary>
+    [Theory]
+    [InlineData("mfa-confirm")]
+    [InlineData("link-start")]
+    [InlineData("user-reset-mfa")]
+    public async Task AProofWaitsForTheRefreshOfAnExpiredAccessCookie(string name)
+    {
+        (string path, Func<AxiamClient, Task> call) = Proofs[name];
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == path ? new ServerReply(401, "{}") : null;
+        ExpireAccessCookie(client);
+
+        await Assert.ThrowsAsync<AuthError>(() => call(client));
+
+        Assert.Equal(new[] { LoginPath, RefreshPath, path }, server.Wire.Requests.Select(r => r.Path));
+        Assert.EndsWith(".refreshed", server.Wire.Requests[^1].Headers["authorization"]);
+
+        ExpireAccessCookie(client);
+        server.Answer = r => r.Path == RefreshPath ? new ServerReply(401, "{}") : null;
+        await Assert.ThrowsAsync<AuthError>(() => call(client));
+        Assert.Equal(1, server.Count(path)); // a refused refresh: the proof is not spent
+    }
+
+    private static readonly Dictionary<string, (string Path, string Answer, Func<AxiamClient, Task> Call)> SelfService = new()
+    {
+        ["mfa-enroll"] = ("/api/v1/auth/mfa/enroll", "{\"secret_base32\":\"A\",\"totp_uri\":\"otpauth://x\"}", c => c.MfaEnrollAsync()),
+        ["resend-own"] = ("/api/v1/users/me/resend-verification", "", c => c.ResendOwnVerificationAsync()),
+        ["passkey-register-start"] = ("/api/v1/auth/webauthn/register/start", "{\"challenge\":{},\"state_token\":\"s\"}", c => c.WebauthnRegisterStartAsync()),
+        ["link-list"] = ("/api/v1/users/me/federation-links", "{\"links\":[],\"providers\":[]}", c => c.ListMyProviderLinksAsync()),
+    };
+
+    public static TheoryData<string> SelfServiceNames => new(SelfService.Keys);
+
+    /// <summary>&#167;9 rule 1: these take part in the refresh like any other request.</summary>
+    [Theory]
+    [MemberData(nameof(SelfServiceNames))]
+    public async Task AnAccountOperation_IsRefreshedAndReplayedOnce(string name)
+    {
+        (string path, string answer, Func<AxiamClient, Task> call) = SelfService[name];
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path != path ? null
+            : r.Headers["authorization"].EndsWith(".refreshed", StringComparison.Ordinal) ? new ServerReply(answer.Length == 0 ? 204 : 200, answer) : new ServerReply(401, "{}");
+
+        await call(client);
+        Assert.Equal((2, 1), (server.Count(path), server.Count(RefreshPath)));
+
+        server.Answer = r => r.Path == path ? new ServerReply(401, "{}") : null;
+        await Assert.ThrowsAsync<AuthError>(() => call(client));
+        Assert.Equal((4, 2), (server.Count(path), server.Count(RefreshPath)));
     }
 
     // ---- 18: a grant that succeeds while the session changes ----
