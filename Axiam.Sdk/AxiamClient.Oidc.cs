@@ -153,6 +153,7 @@ public sealed partial class AxiamClient
     /// </remarks>
     public async Task<OidcConfiguration> OidcDiscoverAsync(CancellationToken cancellationToken = default)
     {
+        EnsureNotDisposed();
         await _discoveryLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {

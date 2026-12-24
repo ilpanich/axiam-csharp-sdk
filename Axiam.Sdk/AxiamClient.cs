@@ -234,6 +234,7 @@ public sealed partial class AxiamClient : IDisposable
     /// this flag.
     /// </summary>
     private readonly bool _ownsResources;
+    private readonly bool _disposesTransport; // the handler chain below the gate is this handle's to dispose
 
     /// <summary>§18 shutdown flag, read on every operation.</summary>
     private int _disposed;
@@ -302,7 +303,7 @@ public sealed partial class AxiamClient : IDisposable
             HasClientCertificate = _options.ClientCertificatePem is not null && _options.ClientKeyPem is not null,
         };
 
-        _httpClient = new HttpClient(_authHandler)
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,
@@ -347,6 +348,7 @@ public sealed partial class AxiamClient : IDisposable
         _session = new SharedSession();
         _actingTenant = _options.ActingTenant;
         _ownsResources = true;
+        _disposesTransport = true;
         if (_actingTenant is { } configuredActingTenant)
         {
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
@@ -526,7 +528,7 @@ public sealed partial class AxiamClient : IDisposable
         // goes through THIS HttpClient instance and picks up its DefaultRequestHeaders
         // automatically, with no per-call-site change anywhere else in this class or
         // its partials.
-        _httpClient = new HttpClient(_authHandler, disposeHandler: false)
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,
@@ -654,7 +656,13 @@ public sealed partial class AxiamClient : IDisposable
         // Own per-handle state, always: this handle's HttpClient wrapper (built with
         // disposeHandler: true for the owning handle, false for a derived one — see the
         // constructors) and its own OIDC discovery semaphores/cache.
-        _httpClient.Dispose();
+        // The HttpClient itself stays: a later call reaches the gate and gets the SDK's own error.
+        _httpClient.CancelPendingRequests();
+        if (_disposesTransport)
+        {
+            _authHandler.Dispose();
+        }
+
         DisposeOidcState();
         DisposeSessionless();
 
@@ -708,12 +716,21 @@ public sealed partial class AxiamClient : IDisposable
     /// <remarks>
     /// Use-after-dispose is an error, not a silent reconnect: a client that quietly
     /// rebuilt its transport would make <see cref="Dispose"/> meaningless and hide the
-    /// lifecycle bug that caused the call. <see cref="ObjectDisposedException"/> is the
-    /// .NET-idiomatic answer here, and unlike the other SDKs' NetworkError it is what a
-    /// .NET caller's existing handlers already expect.
+    /// lifecycle bug that caused the call. <see cref="ClientClosedError"/> is an
+    /// <see cref="ObjectDisposedException"/>, which is what a .NET caller's existing handlers expect.
     /// </remarks>
-    private void EnsureNotDisposed() =>
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+    private void EnsureNotDisposed()
+    {
+        if (IsClosed)
+        {
+            throw new ClientClosedError();
+        }
+    }
+
+    // This handle is closed, or the client it is a view of.
+    private bool IsClosed => Volatile.Read(ref _disposed) != 0 || _refreshGuard.IsClosed;
+
+    private ClosedGate Gated() => new(_authHandler, () => IsClosed);
 
     /// <summary>
     /// Drops memoized decisions (CONTRACT.md §17.1 rule 9) and resets the &#167;5.2
@@ -1337,6 +1354,7 @@ public sealed partial class AxiamClient : IDisposable
         char[] password,
         CancellationToken cancellationToken = default)
     {
+        EnsureNotDisposed();
         if (_principalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
         {
             // FromMessage, not `new`: the constructor is protected so that FromResponse

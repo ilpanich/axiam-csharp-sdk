@@ -278,7 +278,8 @@ public sealed partial class AxiamClient
         // disposing this handle must never tear down a transport `source` (or a sibling
         // handle) is still using. In production `primaryHandler` is this handle's own,
         // so disposing it here is correct and matches the public constructor.
-        _httpClient = new HttpClient(_authHandler, disposeHandler: _transportOverride is null)
+        _disposesTransport = _transportOverride is null;
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,

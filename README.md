@@ -2889,8 +2889,8 @@ gets you 3; setting 1 gets you 1. The same applies to `RetryBaseDelay` and `Retr
 
 `Dispose()` releases the client's local resources. It is idempotent — `Interlocked` means even a
 concurrent double-dispose does the work once — and any call afterwards throws
-`ObjectDisposedException` rather than silently reconnecting. That is the .NET-idiomatic answer,
-and it is what a caller's existing handlers already expect.
+`ClientClosedError` rather than silently reconnecting. It is an `ObjectDisposedException`, the
+.NET-idiomatic type, so a caller's existing handlers keep working.
 
 **`Dispose()` does not log out.** It never reaches the network. The server-side session
 deliberately outlives the client object — that is what lets a process restart and resume — so a

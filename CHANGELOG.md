@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
 - **A `nbf` in the future is refused** on logout tokens (beyond the clock skew, at most 60 s) and on SSF SETs
   (beyond 300 s).
+- **A call on a closed client raises `ClientClosedError`**, a new `ObjectDisposedException`. A `catch` for
+  `ObjectDisposedException` still catches it; a test that expects exactly that type (`Assert.Throws<T>`) must name
+  the new one. It now also covers the calls of an `ActingTenant` view whose client was disposed. A gRPC client
+  that outlives `Dispose` keeps failing with `AuthError`.
 - **Of two sign-ins that overlap on one client, only the later one is kept.** The earlier one fails with
   `AuthError`, as does a sign-in that a logout or `Dispose` overtakes. Before, whichever answered last won.
 - **`ListAllAsync` and manifest `PlanAsync`/`ApplyAsync` stop with `AuthError` when you sign in, sign out or close
