@@ -879,6 +879,7 @@ public sealed partial class AxiamClient
     /// </remarks>
     public async Task<SsoCompleteResult> SsoCompleteAsync(SsoCompleteParams @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // CONTRACT.md §5.2 rule 1 "For C-12" item 5: this establishes a session,
         // possibly as a different principal than whatever this client last held — the
         // same reasoning LoginAsync/VerifyMfaAsync/etc. already apply to their own
@@ -888,7 +889,6 @@ public sealed partial class AxiamClient
         // this leaves the §5.2 gate at "unknown" rather than repopulating it — see
         // OnCredentialChange's remarks.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
-        ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
         using HttpResponseMessage response = await PostJsonAsync(SsoCompletePath, body, cancellationToken).ConfigureAwait(false);
@@ -1037,10 +1037,10 @@ public sealed partial class AxiamClient
     /// <returns>The established session's identifiers and post-login destination.</returns>
     public async Task<SsoCompleteResult> SsoCompleteOauth2Async(SsoCompleteOauth2Params @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
-        ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
         return await CompleteFederationSessionAsync(SsoOAuth2CompletePath, body, "sso_complete_oauth2", cancellationToken).ConfigureAwait(false);
@@ -1072,10 +1072,10 @@ public sealed partial class AxiamClient
     /// <returns>The established session's identifiers and post-login destination.</returns>
     public async Task<SsoCompleteResult> SsoCompleteHandoffAsync(SsoCompleteHandoffParams @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
-        ArgumentNullException.ThrowIfNull(@params);
 
         var body = new Dictionary<string, object?> { ["code"] = @params.Code };
         return await CompleteFederationSessionAsync(SsoHandoffPath, body, "sso_complete_handoff", cancellationToken).ConfigureAwait(false);

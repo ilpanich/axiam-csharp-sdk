@@ -111,8 +111,8 @@ public sealed partial class AxiamClient
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {

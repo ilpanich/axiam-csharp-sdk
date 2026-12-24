@@ -273,9 +273,6 @@ public sealed partial class AxiamClient
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
-        // changes the subject — exactly as MfaSetupConfirmAsync's own call to this does.
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(credentialName);
 
         string body = WebauthnFinishBody(
@@ -285,6 +282,9 @@ public sealed partial class AxiamClient
             ("setup_token", setupToken.Reveal()),
             ("credential_name", credentialName));
 
+        // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
+        // changes the subject — exactly as MfaSetupConfirmAsync's own call to this does.
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         using HttpResponseMessage http = await PostAnonymousRawJsonAsync(
             WebauthnSetupRegisterFinishPath, body, cancellationToken).ConfigureAwait(false);
         if (http.StatusCode != HttpStatusCode.OK)
@@ -346,11 +346,10 @@ public sealed partial class AxiamClient
         CancellationToken cancellationToken)
     {
         EnsureNotDisposed();
+        string body = WebauthnFinishBody(stateToken, response, operation);
         // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
         // changes the subject.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
-
-        string body = WebauthnFinishBody(stateToken, response, operation);
         using HttpResponseMessage http =
             await PostRawJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
         if (http.StatusCode != HttpStatusCode.OK)

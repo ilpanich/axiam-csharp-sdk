@@ -705,6 +705,8 @@ public sealed partial class AxiamClient : IDisposable
     /// </summary>
     private Task<IDisposable> BeginSessionChangeAsync(CancellationToken cancellationToken)
     {
+        // A call that is not going to be made changes nothing: callers waiting on a refresh keep it.
+        cancellationToken.ThrowIfCancellationRequested();
         OnCredentialChange();
         return _refreshGuard.SupersedeAsync(cancellationToken);
     }
@@ -764,9 +766,9 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {
@@ -858,8 +860,8 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> VerifyMfaAsync(Sensitive<string> challengeToken, string totpCode, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {
@@ -1104,9 +1106,9 @@ public sealed partial class AxiamClient : IDisposable
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         ArgumentException.ThrowIfNullOrWhiteSpace(usernameOrEmail);
         ArgumentNullException.ThrowIfNull(password);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         using LoginExchange exchange = OpaqueProtocol.StartLogin(password);
 

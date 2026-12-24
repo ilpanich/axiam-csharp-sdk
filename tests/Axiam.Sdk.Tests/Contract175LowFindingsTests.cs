@@ -53,4 +53,32 @@ public class Contract175LowFindingsTests
         await Assert.ThrowsAsync<AuthError>(() => first);
         await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
     }
+
+    [Fact]
+    public async Task ALoginThatChangesNothing_LeavesAWaitingRefreshAlone()
+    {
+        using var handler = new RoutingHandler();
+        using AxiamClient client = AxiamClient.CreateForTesting(
+            new Uri("https://axiam.example.test"),
+            Tenant,
+            new AxiamClientOptions { BaseUrl = new Uri("https://axiam.example.test"), TenantId = Tenant },
+            handler);
+        int generation = client.RefreshGuard.Generation;
+        var cancelled = new CancellationToken(canceled: true);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => client.LoginAsync(" ", "pw"));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.VerifyMfaAsync(default, " "));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.LoginOpaqueAsync(" ", "pw".ToCharArray()));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.MfaSetupConfirmAsync(default, " "));
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => client.WebauthnSetupRegisterFinishAsync(default, default, " ", "{}"));
+        await Assert.ThrowsAsync<AuthError>(() => client.WebauthnAuthenticateFinishAsync(default, "not json"));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => client.SsoCompleteAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => client.SsoCompleteOauth2Async(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => client.SsoCompleteHandoffAsync(null!));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.LoginAsync("a@example.test", "pw", cancelled));
+
+        Assert.Equal(generation, client.RefreshGuard.Generation);
+        Assert.Empty(handler.Requests);
+    }
 }

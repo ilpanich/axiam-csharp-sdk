@@ -83,6 +83,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A sign-in call that is refused locally (a blank or missing argument, an already cancelled token) no longer
+  fails the requests that are waiting on a token refresh.
 - Closing the refresh guard no longer disposes its gate: a queued caller cannot hang, and later calls get
   `AuthError`.
 - The text of `AxiamClientOptions`, `DpopVerifier.DpopRequest` and `CibaUserHint` no longer contains the client
