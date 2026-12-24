@@ -50,7 +50,7 @@ public class AccountLifecycleTests
             BaseUrl,
             TenantGuid,
             options ?? new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid, OrgSlug = OrgSlug },
-            handler);
+            handler).SignedIn();
 
     private static HttpResponseMessage EnrollmentResponse() => OidcTestKit.JsonOk($$"""
         {"secret_base32":"{{Secret}}",

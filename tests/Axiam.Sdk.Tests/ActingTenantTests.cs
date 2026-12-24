@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -32,7 +33,7 @@ public sealed class ActingTenantTests
 
     private static AxiamClient Client(RoutingHandler handler, AxiamClientOptions? options = null) =>
         AxiamClient.CreateForTesting(
-            BaseUrl, TenantGuid, options ?? new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid }, handler);
+            BaseUrl, TenantGuid, options ?? new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid }, handler).SignedIn();
 
     private static HttpResponseMessage JsonOk(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -255,6 +256,8 @@ public sealed class ActingTenantTests
         // The gate is unknown again — no client-side refusal; the request reaches the
         // (fake) wire, where the server would decide.
         using AxiamClient acting = original.ActingTenant(OtherTenant);
+        // The logout cleared the credentials (§9 rule 9): signed in again without a login result.
+        SeedAccessTokenCookie(original);
         await acting.Management.Resources.ListAsync();
         Assert.Contains(handler.Requests, r => r.RequestUri!.AbsolutePath == "/api/v1/resources");
     }

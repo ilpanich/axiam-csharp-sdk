@@ -27,7 +27,7 @@ internal sealed class ManagementTransport
     private readonly HttpClient _http;
     private readonly AxiamClientOptions _options;
     private readonly TelemetryDispatcher _telemetry;
-    private readonly Func<string?> _accessToken;
+    private readonly Func<bool> _holdsCredential;
     private readonly Func<Guid?> _resolvedOrgId;
     private readonly Func<Guid?> _resolvedTenantId;
     private readonly Action _throwIfDisposed;
@@ -37,7 +37,7 @@ internal sealed class ManagementTransport
         HttpClient http,
         AxiamClientOptions options,
         TelemetryDispatcher telemetry,
-        Func<string?> accessToken,
+        Func<bool> holdsCredential,
         Func<Guid?> resolvedOrgId,
         Func<Guid?> resolvedTenantId,
         Action throwIfDisposed,
@@ -46,7 +46,7 @@ internal sealed class ManagementTransport
         _http = http;
         _options = options;
         _telemetry = telemetry;
-        _accessToken = accessToken;
+        _holdsCredential = holdsCredential;
         _resolvedOrgId = resolvedOrgId;
         _resolvedTenantId = resolvedTenantId;
         _throwIfDisposed = throwIfDisposed;
@@ -120,7 +120,7 @@ internal sealed class ManagementTransport
     /// </remarks>
     private void RequireSession(string operation)
     {
-        if (_accessToken() is null)
+        if (!_holdsCredential())
         {
             throw new AuthError(
                 $"{operation}: no active session. The management API acts as the logged-in " +

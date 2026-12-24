@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -337,7 +338,7 @@ public sealed class McpResourceServerTests
             BaseUrl,
             TenantId,
             new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantId, ExpectedAudience = mcpEnabled ? Resource : null },
-            serverHandler);
+            serverHandler).SignedIn();
 
         ProtectedResourceMetadata? metadata = mcpEnabled
             ? AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions

@@ -40,7 +40,7 @@ public sealed partial class AxiamClient
         _httpClient,
         _options,
         _telemetry,
-        () => CurrentAccessToken,
+        () => HoldsCredential,
         () => ResolvedOrgId,
         () => ResolvedTenantId,
         EnsureNotDisposed,

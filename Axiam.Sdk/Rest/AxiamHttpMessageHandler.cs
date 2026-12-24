@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using Axiam.Sdk.Auth;
+using Axiam.Sdk.Core;
 
 namespace Axiam.Sdk.Rest;
 
@@ -155,6 +156,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
     private const string AccessCookieName = "axiam_access";
     private const string CsrfCookieName = "axiam_csrf";
+    private const string RefreshCookieName = "axiam_refresh";
     private const string CsrfHeaderName = "X-CSRF-Token";
     private const string TenantHeaderName = "X-Tenant-Id";
     private const string AuthorizationHeaderName = "Authorization";
@@ -208,6 +210,64 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     /// </summary>
     private volatile string? _staticBearerToken;
 
+    /// <summary>The device credential in force, the one copy of it that every handle over this handler reads.</summary>
+    internal string? StaticBearerToken => _staticBearerToken;
+
+    /// <summary>
+    /// Set by <see cref="AxiamClient"/>: a call that needs a signed-in caller is refused here, without a wire
+    /// call, when <see cref="HoldsCredential"/> is false (CONTRACT.md &#167;9 rule 9). Off for a handler the
+    /// application builds itself, which the SDK cannot know the credentials of.
+    /// </summary>
+    internal bool RefuseWithoutCredential { get; init; }
+
+    /// <summary>Set by <see cref="AxiamClient"/> when it was configured with a &#167;6.1 client certificate.</summary>
+    internal bool HasClientCertificate { get; init; }
+
+    /// <summary>
+    /// Whether there is anything to authenticate a call with: a device bearer token, an access cookie, a
+    /// refresh cookie (the access one may have expired while this one is still good) or a client certificate.
+    /// </summary>
+    internal bool HoldsCredential =>
+        HasClientCertificate || HoldsSessionCredential;
+
+    /// <summary><see cref="HoldsCredential"/> without the client certificate.</summary>
+    internal bool HoldsSessionCredential =>
+        _staticBearerToken is not null
+        || ReadAccessTokenFromCookieJar() is not null
+        || HoldsRefreshCookie;
+
+    /// <summary>Whether the jar holds a refresh cookie, which is scoped to the refresh path alone.</summary>
+    internal bool HoldsRefreshCookie =>
+        _cookieContainer.GetCookies(new Uri(_baseUri, RefreshPath))[RefreshCookieName] is not null;
+
+    // The /api/v1 operations openapi.json declares without a security requirement. Everything else under
+    // /api/v1 needs a signed-in caller.
+    private static readonly HashSet<string> PublicApiPaths =
+        new(StringComparer.Ordinal)
+        {
+            "/api/v1/admin/bootstrap", "/api/v1/auth/account/delete/cancel", "/api/v1/auth/device",
+            "/api/v1/auth/email-change/report", "/api/v1/auth/federation/handoff",
+            "/api/v1/auth/federation/oauth2/callback", "/api/v1/auth/federation/oauth2/start",
+            "/api/v1/auth/federation/oidc/callback", "/api/v1/auth/federation/oidc/callback/form",
+            "/api/v1/auth/federation/oidc/start", "/api/v1/auth/federation/providers", LoginPath,
+            "/api/v1/auth/mfa/setup/confirm", "/api/v1/auth/mfa/setup/enroll", MfaVerifyPath,
+            "/api/v1/auth/opaque/login/finish", "/api/v1/auth/opaque/login/start",
+            "/api/v1/auth/opaque/register/start", RefreshPath, "/api/v1/auth/resend-verification",
+            "/api/v1/auth/reset", "/api/v1/auth/reset/confirm", "/api/v1/auth/reset/context",
+            "/api/v1/auth/verify-email", "/api/v1/auth/webauthn/authenticate/discoverable/finish",
+            "/api/v1/auth/webauthn/authenticate/discoverable/start", "/api/v1/auth/webauthn/authenticate/finish",
+            "/api/v1/auth/webauthn/authenticate/start", "/api/v1/auth/webauthn/setup/register/finish",
+            "/api/v1/auth/webauthn/setup/register/start",
+        };
+
+    // Logout is not listed here: LogoutAsync refuses by itself when there is no session to name.
+    private bool NeedsSession(HttpRequestMessage request) =>
+        !IsForeignHost(request)
+        && request.RequestUri?.AbsolutePath is { } path
+        && path.StartsWith("/api/v1/", StringComparison.Ordinal)
+        && !PublicApiPaths.Contains(path)
+        && request.Headers.Authorization is null;
+
     /// <summary>Constructs the handler. Register as the outermost link of the client's
     /// <see cref="HttpClient"/> handler chain, with the SDK's cookie-jar/TLS handler
     /// (<c>AxiamHttpClientFactory.CreatePrimaryHandler</c>) as <see cref="DelegatingHandler.InnerHandler"/>.</summary>
@@ -238,11 +298,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         _staticBearerToken = staticBearerToken;
     }
 
-    /// <summary>
-    /// Clears locally-cached derived state after logout. The cookie jar itself is
-    /// cleared by the server's clear-cookie <c>Set-Cookie</c> response headers,
-    /// captured automatically by the shared <see cref="CookieContainer"/>.
-    /// </summary>
+    /// <summary>Forgets the CSRF token captured from a response header (logout and close).</summary>
     internal void ResetCsrfToken() => _csrfToken = null;
 
     /// <summary>
@@ -290,6 +346,12 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         {
             bodyBytes = await request.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
             contentType = request.Content.Headers.ContentType?.ToString();
+        }
+
+        // §9 rule 9: an authenticated call without any credential never reaches the wire.
+        if (RefuseWithoutCredential && NeedsSession(request) && !HoldsCredential)
+        {
+            throw new AuthError("no active session — call LoginAsync() first; this request was refused locally and never reached the network");
         }
 
         // §9 rule 8: the request belongs to the session it is sent under. Read before the first send.

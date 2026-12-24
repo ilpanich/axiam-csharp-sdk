@@ -575,7 +575,7 @@ public class WebauthnTests
             return response;
         });
         handler.Map("/api/v1/authz/check", _ => OidcTestKit.JsonOk("""{"allowed":true}"""));
-        using AxiamClient client = Client(handler);
+        using AxiamClient client = Client(handler).SignedIn(); // the fake transport sets no cookie
 
         await client.WebauthnSetupRegisterFinishAsync(
             Sensitive.Of(SetupToken), Sensitive.Of(StateToken), "key", RegistrationResponse);

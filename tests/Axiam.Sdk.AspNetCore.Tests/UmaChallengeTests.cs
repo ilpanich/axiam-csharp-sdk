@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -232,7 +233,7 @@ public sealed class UmaChallengeTests
             BaseUrl,
             TenantId,
             new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantId },
-            serverHandler);
+            serverHandler).SignedIn();
 
         IHostBuilder builder = new HostBuilder()
             .ConfigureWebHost(webHost =>

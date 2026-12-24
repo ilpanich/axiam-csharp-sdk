@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A `401` that arrives after a login, a logout or a close is final.** The request is not refreshed and not sent
   again, over REST and gRPC: the caller gets `AuthError` and decides whether to repeat it. This also holds when the
   login was refused, or is still running.
+- **`LogoutAsync` and `Dispose` clear the client's credentials whatever the server answers.** After a failed,
+  timed-out or cancelled logout you are signed out locally; sign in again to retry anything, and note that the
+  server-side session may still exist until it expires. A logout also waits for a running token refresh even
+  when its own token is cancelled.
+- **A call that needs a signed-in caller fails with `AuthError`, without reaching the server, when the client
+  holds nothing to authenticate with** (never signed in, or after a logout or close). A client with an access or
+  refresh cookie, a device token or a client certificate is unaffected. **Tests** that drive a client against a
+  fake transport must give it a session (the fake sets no cookie).
 - **SSF:** a SET whose `iat` is older than the replay window or more than 300 s ahead is refused. Keep the
   clock synchronized. `IReplayStore.CheckAndRecord` now receives the window plus 600 s.
 - **Empty AMQP signing keys and webhook secrets are refused**, and infinite tolerances (`TimeSpan.MaxValue`,
@@ -43,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A JWKS key naming another algorithm is unusable.
 - A SET's `iat` is bounded on both sides.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
+- Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
+  stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that
+  outlives `Dispose` has no token.
 - A request belongs to the session it was sent under: its late `401` never refreshes or replays it under a newer
   one (§9 rule 8).
 - `ServeProtectedResourceMetadata` accepts the one audience whether `ExpectedAudience` or `ExpectedAudiences`

@@ -43,6 +43,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Axiam.Sdk.Tests/Fixtures/TestSession.cs" Link="Fixtures/TestSession.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../Axiam.Sdk.AspNetCore/Axiam.Sdk.AspNetCore.csproj" />
     <ProjectReference Include="../../Axiam.Sdk/Axiam.Sdk.csproj" />
   </ItemGroup>

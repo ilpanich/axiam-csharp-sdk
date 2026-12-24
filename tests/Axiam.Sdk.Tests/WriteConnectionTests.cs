@@ -95,6 +95,7 @@ public sealed class WriteConnectionTests
             server.BaseUri,
             "7c1e0a52-52a4-4b2c-9d50-0d0a8f3c1b11",
             new AxiamClientOptions { BaseUrl = server.BaseUri, TenantId = "7c1e0a52-52a4-4b2c-9d50-0d0a8f3c1b11", MaxRetryAttempts = 1 });
+        client.SignedIn();
 
         // A retry-eligible POST (authz/check) shares the pool and leaves a keep-alive connection in it.
         await client.Authz.CheckAccessAsync("documents:read", Guid.NewGuid());

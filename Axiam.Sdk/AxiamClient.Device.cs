@@ -237,7 +237,6 @@ public sealed partial class AxiamClient
         _actingTenant = source._actingTenant;
         _ownsResources = true; // a genuinely independent transport, not a view over source's
         _transportOverride = source._transportOverride;
-        _staticBearerToken = deviceAccessToken;
 
         // The SAME fake transport `CreateForTesting` gave `source`, when there is one —
         // never a real socket-dialing handler in a unit test. In production
@@ -266,6 +265,8 @@ public sealed partial class AxiamClient
             _cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard, staticBearerToken: deviceAccessToken)
         {
             InnerHandler = primaryHandler,
+            RefuseWithoutCredential = true,
+            HasClientCertificate = true,
         };
 
         // disposeHandler: false whenever the inner handler is the SHARED test override —

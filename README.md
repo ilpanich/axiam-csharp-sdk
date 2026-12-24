@@ -2875,6 +2875,13 @@ deliberately outlives the client object — that is what lets a process restart 
 `Dispose()` that logged out would silently end every user's session on each deploy. Call
 `LogoutAsync()` first if ending the session is what you want.
 
+**What logout and close leave behind: nothing** (§9 rule 9, §18.1 rule 3). `LogoutAsync()` clears the client's
+cookies at every path, its stored tokens, a device token and the CSRF token **whatever the server answers**: an
+error status, a timeout or no answer included (the error still surfaces, and the server-side session may then
+still exist until it expires). `Dispose()` clears them too, so a gRPC client that outlives it has no token.
+Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
+its own (a §6.1 client certificate) is not affected.
+
 ### Telemetry hooks (§19)
 
 Wire metrics without this package depending on any metrics library:

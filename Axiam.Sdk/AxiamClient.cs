@@ -175,17 +175,6 @@ public sealed partial class AxiamClient : IDisposable
     private readonly Guid? _actingTenant;
 
     /// <summary>
-    /// CONTRACT.md &#167;6.1 rule 6 — the &#167;6.1 device credential this handle was built
-    /// with (see <see cref="AuthenticateDeviceAsync"/>'s <see cref="BuildDeviceHandle"/>),
-    /// or <c>null</c> for every ordinary handle. Read by <see cref="CurrentAccessToken"/>
-    /// so the &#167;27 management surface's own session check
-    /// (<c>ManagementTransport.RequireSession</c>) sees a device handle as holding a
-    /// credential too — it has one, just not a cookie-jar one. Mutable: N4.4's "held
-    /// until replaced" — see <see cref="ReleaseDeviceCredential"/>.
-    /// </summary>
-    private volatile string? _staticBearerToken;
-
-    /// <summary>
     /// <c>true</c> for the handle the public constructor built — the one that owns the
     /// transport, the cookie jar, the refresh guard and the JWKS verifier, and tears them
     /// down on <see cref="Dispose"/>. <c>false</c> for a handle <see cref="ActingTenant"/>
@@ -257,6 +246,8 @@ public sealed partial class AxiamClient : IDisposable
         _authHandler = new AxiamHttpMessageHandler(_cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard)
         {
             InnerHandler = primaryHandler,
+            RefuseWithoutCredential = true,
+            HasClientCertificate = _options.ClientCertificatePem is not null && _options.ClientKeyPem is not null,
         };
 
         _httpClient = new HttpClient(_authHandler)
@@ -469,7 +460,6 @@ public sealed partial class AxiamClient : IDisposable
         _telemetry = source._telemetry;
         _session = source._session; // shared: one login result, one gate, for every handle
         _transportOverride = source._transportOverride;
-        _staticBearerToken = source._staticBearerToken; // §6.1: an ActingTenant() view of a device handle is still a device handle
         _actingTenant = actingTenant;
         _ownsResources = false;
 
@@ -552,8 +542,15 @@ public sealed partial class AxiamClient : IDisposable
 
     internal string TenantId => _tenant.TenantId;
 
-    /// <summary>Non-blocking read of the current access token from the shared cookie jar; <c>null</c> if never logged in.</summary>
-    internal string? CurrentAccessToken => _staticBearerToken ?? ReadCookie(AccessCookieName);
+    /// <summary>
+    /// Non-blocking read of the current access token (the &#167;6.1 device credential, else the access cookie);
+    /// <c>null</c> if never logged in, after a logout, and once this handle is disposed.
+    /// </summary>
+    internal string? CurrentAccessToken =>
+        Volatile.Read(ref _disposed) != 0 ? null : _authHandler.StaticBearerToken ?? ReadCookie(AccessCookieName);
+
+    /// <summary>Whether this handle has anything to authenticate a call with (see the handler's own remarks).</summary>
+    internal bool HoldsCredential => Volatile.Read(ref _disposed) == 0 && _authHandler.HoldsCredential;
 
     /// <summary>
     /// CONTRACT.md &#167;6.1 rule 6 / N4.5 (C-12, contract 1.52 draft) — <c>true</c> for a
@@ -565,12 +562,13 @@ public sealed partial class AxiamClient : IDisposable
     /// does for REST via its own <c>staticBearerToken is not null</c> check — "never
     /// refreshed, on either transport" means both transports check for it, not just REST.
     /// </summary>
-    internal bool HasStaticBearerToken => _staticBearerToken is not null;
+    internal bool HasStaticBearerToken => _authHandler.StaticBearerToken is not null;
 
     /// <summary>
     /// Disposes this handle's own <see cref="HttpClient"/> wrapper and OIDC discovery
     /// state, and — for the handle the public constructor built — the shared transport's
-    /// handler chain, the <see cref="RefreshGuard"/> and the &#167;17 memo. Does not perform
+    /// handler chain, the <see cref="RefreshGuard"/>, the &#167;17 memo and every credential the client holds
+    /// (cookies, the stored token pair, a device bearer token, the CSRF token; &#167;18.1 rule 3). Does not perform
     /// a server-side logout — call <see cref="LogoutAsync"/> first if an active session
     /// should be terminated server-side.
     /// </summary>
@@ -612,6 +610,33 @@ public sealed partial class AxiamClient : IDisposable
         {
             _decisionMemo.Clear();
             _anonymousHttpClient.Dispose();
+            // Last: nothing can write to the jars any more.
+            ClearCredentials();
+        }
+    }
+
+    /// <summary>
+    /// CONTRACT.md &#167;9 rule 9 and &#167;18.1 rule 3: drops every credential the client holds, whatever the server
+    /// answered or did not: every cookie at every path in both jars, the device bearer token and the CSRF
+    /// token. The guard's stored pair goes with the session change that precedes this.
+    /// </summary>
+    private void ClearCredentials()
+    {
+        ExpireAll(_cookieContainer);
+        if (_anonymousPrimaryHandler is HttpClientHandler anonymous)
+        {
+            ExpireAll(anonymous.CookieContainer);
+        }
+
+        ReleaseDeviceCredential();
+        _authHandler.ResetCsrfToken();
+
+        static void ExpireAll(CookieContainer jar)
+        {
+            foreach (Cookie cookie in jar.GetAllCookies())
+            {
+                cookie.Expired = true;
+            }
         }
     }
 
@@ -698,7 +723,7 @@ public sealed partial class AxiamClient : IDisposable
     /// ("refresh does not clear it"). <see cref="LogoutAsync"/> is the one exception to
     /// "only on success": it releases unconditionally, at the top, because logout clears
     /// the credential whatever the server answers. A no-op for a handle that was never
-    /// device-credentialed (<see cref="_staticBearerToken"/> already <c>null</c>).
+    /// device-credentialed (no device token held already).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -724,11 +749,7 @@ public sealed partial class AxiamClient : IDisposable
     /// up presenting on the wire.
     /// </para>
     /// </remarks>
-    private void ReleaseDeviceCredential()
-    {
-        _staticBearerToken = null;
-        _authHandler.ReleaseStaticBearerToken();
-    }
+    private void ReleaseDeviceCredential() => _authHandler.ReleaseStaticBearerToken();
 
     // ------------------------------------------------------------------
     // Auth methods (CONTRACT.md §1): LoginAsync / VerifyMfaAsync / RefreshAsync / LogoutAsync
@@ -877,37 +898,47 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     /// <summary>
-    /// <c>POST /api/v1/auth/logout</c> (CONTRACT.md &#167;1) and clears in-memory
-    /// session state. The session id comes from the current access token's <c>jti</c>
-    /// claim (unverified decode — an operational hint only, never an authorization
-    /// decision).
+    /// <c>POST /api/v1/auth/logout</c> (CONTRACT.md &#167;1) and clears the client's credentials. The session id
+    /// comes from the current access token's <c>jti</c> claim (unverified decode — an operational hint only,
+    /// never an authorization decision).
     /// </summary>
+    /// <remarks>
+    /// The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
+    /// cancellation, or no session to name. The error still surfaces.
+    /// </remarks>
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
-        ReleaseDeviceCredential();
-        string? access = ReadCookie(AccessCookieName);
-        if (access is null)
+        // Not the caller's token: a logout that gave up waiting for a refresh would let it bring the session back.
+        using IDisposable change = await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
+        try
         {
-            throw new AuthError("no active session to log out");
-        }
+            cancellationToken.ThrowIfCancellationRequested();
+            ReleaseDeviceCredential();
+            string? access = ReadCookie(AccessCookieName);
+            if (access is null)
+            {
+                throw new AuthError("no active session to log out");
+            }
 
-        JsonElement? claims = JwtClaims.DecodeUnverified(access);
-        string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
-        if (jti is null)
+            JsonElement? claims = JwtClaims.DecodeUnverified(access);
+            string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
+            if (jti is null)
+            {
+                throw new AuthError("access token has no session id (jti) to log out");
+            }
+
+            var body = new Dictionary<string, object?> { ["session_id"] = jti };
+            using HttpResponseMessage response = await PostJsonAsync(LogoutPath, body, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                throw ErrorMapper.FromHttpResponse(response, "logout failed");
+            }
+        }
+        finally
         {
-            throw new AuthError("access token has no session id (jti) to log out");
+            ClearCredentials();
         }
-
-        var body = new Dictionary<string, object?> { ["session_id"] = jti };
-        using HttpResponseMessage response = await PostJsonAsync(LogoutPath, body, cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            throw ErrorMapper.FromHttpResponse(response, "logout failed");
-        }
-
-        _authHandler.ResetCsrfToken();
     }
 
     // ------------------------------------------------------------------

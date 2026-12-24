@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -499,7 +500,7 @@ public sealed class AspNetCoreMiddlewareTests
             BaseUrl,
             TenantId,
             new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantId },
-            serverHandler);
+            serverHandler).SignedIn();
 
         IHostBuilder builder = new HostBuilder()
             .ConfigureWebHost(webHost =>

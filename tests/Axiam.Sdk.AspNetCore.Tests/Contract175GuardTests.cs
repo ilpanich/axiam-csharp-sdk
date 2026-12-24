@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -58,7 +59,7 @@ public sealed class Contract175GuardTests
     private Task<IHost> StartAsync(Action<AxiamOptions> configure)
     {
         AxiamClient client = AxiamClient.CreateForTesting(
-            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, _server);
+            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, _server).SignedIn();
         return new HostBuilder().ConfigureWebHost(web =>
         {
             web.UseTestServer();
@@ -122,7 +123,7 @@ public sealed class Contract175GuardTests
     public async Task AnAxiamTokenDoesNotChangeTheApplicationsOwnSignIn()
     {
         AxiamClient client = AxiamClient.CreateForTesting(
-            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, _server);
+            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, _server).SignedIn();
         using IHost host = await new HostBuilder().ConfigureWebHost(web =>
         {
             web.UseTestServer();
