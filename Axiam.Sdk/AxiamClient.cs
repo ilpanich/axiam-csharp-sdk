@@ -989,7 +989,10 @@ public sealed partial class AxiamClient : IDisposable
     /// never an authorization decision).
     /// </summary>
     /// <remarks>
-    /// The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
+    /// Ending the session needs a valid access token. When the client has none (the cookie expired), or the
+    /// logout is answered <c>401</c>, and a refresh cookie is held, one private refresh obtains a token for this
+    /// logout only; nothing of it is stored. A refused refresh (<c>401</c>) means the session is already over,
+    /// and the call succeeds. The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
     /// cancellation, or no session to name. The error still surfaces.
     /// </remarks>
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
@@ -997,44 +1000,182 @@ public sealed partial class AxiamClient : IDisposable
         EnsureNotDisposed();
         // Not the caller's token: a logout that gave up waiting for a refresh would let it bring the session back.
         using IDisposable change = await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
-        // §9 rules 8 and 9: take what the request needs, clear, then send. Nothing the server answers, or fails
+        // §9 rules 8 and 9: take what the logout needs, clear, then send. Nothing the server answers, or fails
         // to answer, can then leave a credential behind, or touch a session signed in meanwhile.
-        string? access = ReadCookie(AccessCookieName);
-        string cookies = _cookieContainer.GetCookieHeader(new Uri(_baseUrl, LogoutPath));
-        string? csrf = _authHandler.CsrfToken;
-        ClearCredentials();
+        DetachedSession session = DetachSession();
         cancellationToken.ThrowIfCancellationRequested();
-
-        if (access is null)
+        if (session.Access is null && !session.CanRefresh)
         {
             throw new AuthError("no active session to log out");
         }
 
-        JsonElement? claims = JwtClaims.DecodeUnverified(access);
+        // The logout needs a valid access token. Without one, or when it is refused, the detached refresh token
+        // buys one for this logout only; a refused refresh (401) means the session is already over.
+        bool refreshed = session.Access is null;
+        if (refreshed && !await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        HttpResponseMessage response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized && !refreshed && session.CanRefresh)
+            {
+                if (!await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                response.Dispose();
+                response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw ErrorMapper.FromHttpResponse(response, "logout failed");
+            }
+        }
+        finally
+        {
+            response.Dispose();
+        }
+    }
+
+    // What a logout needs of the session the client is dropping. Its jar is private: nothing in it is ever the
+    // client's again.
+    private sealed class DetachedSession
+    {
+        public required CookieContainer Jar { get; init; }
+
+        public required bool CanRefresh { get; init; }
+
+        public required SessionIds? Ids { get; init; }
+
+        public string? Access { get; set; }
+
+        public string? Csrf { get; set; }
+    }
+
+    private DetachedSession DetachSession()
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            string? access = ReadCookie(AccessCookieName);
+            var jar = new CookieContainer();
+            CookieJarBridge.Copy(_cookieContainer, jar, _baseUrl);
+            var session = new DetachedSession
+            {
+                Jar = jar,
+                CanRefresh = _authHandler.HoldsRefreshCookie,
+                Ids = ReadSessionIds(access) ?? _session.Ids,
+                Access = access,
+                Csrf = _authHandler.CsrfToken,
+            };
+            DropCredentials();
+            return session;
+        }
+    }
+
+    // A request built from the detached session alone, which the handler neither adds to nor commits from.
+    private async Task<HttpResponseMessage> SendDetachedAsync(
+        DetachedSession session, string path, object body, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Options.Set(AxiamHttpMessageHandler.DetachedKey, true);
+        if (session.Access is { } access)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {access}");
+        }
+
+        if (session.Jar.GetCookieHeader(new Uri(_baseUrl, path)) is { Length: > 0 } cookies)
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", cookies);
+        }
+
+        if (session.Csrf is { } csrf)
+        {
+            request.Headers.TryAddWithoutValidation("X-CSRF-Token", csrf);
+        }
+
+        return await SendMappedAsync(
+            path, () => _httpClient.SendAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<HttpResponseMessage> SendLogoutAsync(DetachedSession session, CancellationToken cancellationToken)
+    {
+        JsonElement? claims = JwtClaims.DecodeUnverified(session.Access!);
         string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
         if (jti is null)
         {
             throw new AuthError("access token has no session id (jti) to log out");
         }
 
-        var request = new HttpRequestMessage(HttpMethod.Post, LogoutPath)
+        return await SendDetachedAsync(
+            session, LogoutPath, new Dictionary<string, object?> { ["session_id"] = jti }, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // False when the server refuses the refresh token: there is no session left to end.
+    private async Task<bool> RefreshDetachedAsync(DetachedSession session, CancellationToken cancellationToken)
+    {
+        session.Access = null;
+        using HttpResponseMessage response = await SendDetachedAsync(
+            session, RefreshPath, RefreshBody(session.Ids), cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
-            Content = JsonContent.Create(new Dictionary<string, object?> { ["session_id"] = jti }),
-        };
-        request.Options.Set(AxiamHttpMessageHandler.DetachedKey, true);
-        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {access}");
-        request.Headers.TryAddWithoutValidation("Cookie", cookies);
-        if (csrf is not null)
-        {
-            request.Headers.TryAddWithoutValidation("X-CSRF-Token", csrf);
+            return false;
         }
 
-        using HttpResponseMessage response = await SendMappedAsync(
-            LogoutPath, () => _httpClient.SendAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw ErrorMapper.FromHttpResponse(response, "logout failed");
+            throw ErrorMapper.FromHttpResponse(response, "logout failed: the token refresh it needs was not answered");
         }
+
+        var uri = new Uri(_baseUrl, RefreshPath);
+        if (response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+        {
+            foreach (string cookie in cookies)
+            {
+                try
+                {
+                    session.Jar.SetCookies(uri, cookie);
+                }
+                catch (CookieException)
+                {
+                    // A malformed cookie is dropped, as everywhere else.
+                }
+            }
+        }
+
+        if (response.Headers.TryGetValues("X-CSRF-Token", out IEnumerable<string>? csrf))
+        {
+            session.Csrf = csrf.FirstOrDefault();
+        }
+
+        session.Access = session.Jar.GetCookies(_baseUrl)[AccessCookieName]?.Value
+            ?? throw new AuthError("refresh response did not set the axiam_access cookie");
+        return true;
+    }
+
+    private Dictionary<string, object?> RefreshBody(SessionIds? ids)
+    {
+        if (ids?.TenantId is not { } tenantGuid)
+        {
+            throw new AuthError("tenant_id could not be resolved from the current access token; LoginAsync() must succeed before RefreshAsync()");
+        }
+
+        Guid? orgGuid = _tenant.OrgId ?? ids.OrgId;
+        if (orgGuid is null)
+        {
+            throw new AuthError("org_id could not be resolved; supply OrgId/OrgSlug via AxiamClientOptions or call LoginAsync() first");
+        }
+
+        return new Dictionary<string, object?>
+        {
+            ["tenant_id"] = tenantGuid.ToString(),
+            ["org_id"] = orgGuid.Value.ToString(),
+        };
     }
 
     // ------------------------------------------------------------------
@@ -1053,23 +1194,7 @@ public sealed partial class AxiamClient : IDisposable
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
 
-        SessionIds? ids = ReadSessionIds(access) ?? _session.Ids;
-        if (ids?.TenantId is not { } tenantGuid)
-        {
-            throw new AuthError("tenant_id could not be resolved from the current access token; LoginAsync() must succeed before RefreshAsync()");
-        }
-
-        Guid? orgGuid = _tenant.OrgId ?? ids.OrgId;
-        if (orgGuid is null)
-        {
-            throw new AuthError("org_id could not be resolved; supply OrgId/OrgSlug via AxiamClientOptions or call LoginAsync() first");
-        }
-
-        var body = new Dictionary<string, object?>
-        {
-            ["tenant_id"] = tenantGuid.ToString(),
-            ["org_id"] = orgGuid.Value.ToString(),
-        };
+        Dictionary<string, object?> body = RefreshBody(ReadSessionIds(access) ?? _session.Ids);
 
         using HttpResponseMessage response = await PostJsonAsync(RefreshPath, body, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)

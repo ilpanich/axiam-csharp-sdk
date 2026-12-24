@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
 - **A `nbf` in the future is refused** on logout tokens (beyond the clock skew, at most 60 s) and on SSF SETs
   (beyond 300 s).
+- **`LogoutAsync` now ends the session at the server after the access token has expired.** It used to fail with
+  `AuthError`. With a refresh cookie it refreshes once for the logout alone, stores nothing from it, and sends
+  the logout; the same happens when the logout is answered `401`. A refresh refused with `401` means the session
+  is already over, and the call succeeds, also where a `401` used to surface. So one `LogoutAsync` can make
+  three calls (logout, refresh, logout).
 - **A call on a closed client raises `ClientClosedError`**, a new `ObjectDisposedException`. A `catch` for
   `ObjectDisposedException` still catches it; a test that expects exactly that type (`Assert.Throws<T>`) must name
   the new one. It now also covers the calls of an `ActingTenant` view whose client was disposed. A gRPC client

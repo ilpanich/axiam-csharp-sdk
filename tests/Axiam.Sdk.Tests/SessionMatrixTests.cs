@@ -303,6 +303,136 @@ public sealed class SessionMatrixTests
         Assert.Equal(before, server.Wire.Requests.Count);
     }
 
+    // ---- 17: a logout when the access credential has expired ----
+
+    /// <summary>The logout was sent with the token of the private refresh, and the client kept nothing of it.</summary>
+    private static void AssertEndedWithTheRefreshedToken(Server server, AxiamClient client, int logouts)
+    {
+        WireRequest refresh = Assert.Single(server.Wire.For(RefreshPath));
+        Assert.Contains("refresh-alice", refresh.Headers["cookie"]);
+        Assert.Contains(TenantId, refresh.Body);
+        Assert.Contains(OrgId, refresh.Body);
+        WireRequest logout = server.Wire.For(LogoutPath)[logouts - 1];
+        Assert.Equal(logouts, server.Count(LogoutPath));
+        Assert.EndsWith(".refreshed", logout.Headers["authorization"]);
+        Assert.Contains("csrf-refreshed", logout.Headers["cookie"]);
+        Assert.Equal("csrf-refreshed", logout.Headers["x-csrf-token"]);
+        Assert.Contains("\"refreshed\"", logout.Body);
+        AssertHoldsNothing(client);
+    }
+
+    [Fact]
+    public async Task Row17_AnExpiredAccessCookieIsRefreshedOnceForTheLogout()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        ExpireAccessCookie(client);
+
+        await client.LogoutAsync();
+
+        AssertEndedWithTheRefreshedToken(server, client, logouts: 1);
+        Assert.Equal(new[] { LoginPath, RefreshPath, LogoutPath }, server.Wire.Requests.Select(r => r.Path));
+    }
+
+    [Fact]
+    public async Task Row17_ALogoutAnswered401IsRefreshedAndSentOnceMore()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == LogoutPath && !r.Headers["authorization"].EndsWith(".refreshed", StringComparison.Ordinal)
+            ? new ServerReply(401, "{}")
+            : null;
+
+        await client.LogoutAsync();
+
+        AssertEndedWithTheRefreshedToken(server, client, logouts: 2);
+    }
+
+    [Fact]
+    public async Task Row17_ASecond401IsReported()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == LogoutPath ? new ServerReply(401, "{}") : null;
+
+        await Assert.ThrowsAsync<AuthError>(() => client.LogoutAsync());
+
+        Assert.Equal((1, 2), (server.Count(RefreshPath), server.Count(LogoutPath)));
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Row17_ARefusedRefreshMeansTheSessionIsOver(bool cookieExpired)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path is LogoutPath or RefreshPath ? new ServerReply(401, "{}") : null;
+        if (cookieExpired)
+        {
+            ExpireAccessCookie(client);
+        }
+
+        await client.LogoutAsync();
+
+        Assert.Equal((1, cookieExpired ? 0 : 1), (server.Count(RefreshPath), server.Count(LogoutPath)));
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(403)]
+    public async Task Row17_AFailedRefreshIsReported_AndTheClientStaysCleared(int status)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == RefreshPath ? new ServerReply(status, "{}") : null;
+        ExpireAccessCookie(client);
+
+        Exception? error = await Record.ExceptionAsync(() => client.LogoutAsync());
+
+        Assert.True(status == 500 ? error is NetworkError : error is AuthzError, error?.GetType().Name ?? "no error");
+        Assert.Equal((1, 0), (server.Count(RefreshPath), server.Count(LogoutPath)));
+        AssertHoldsNothing(client);
+    }
+
+    [Fact]
+    public async Task Row17_ARefreshInFlightIsWaitedFor_AndItsTokenIsUsed()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        ExpireAccessCookie(client);
+        Held refresh = server.Hold(RefreshPath);
+        Task refreshing = client.RefreshAsync();
+        refresh.Arrived();
+
+        Task loggingOut = client.LogoutAsync();
+        refresh.Release();
+        await loggingOut.WaitAsync(Wait);
+
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+        AssertEndedWithTheRefreshedToken(server, client, logouts: 1); // one refresh: the token is single-use
+    }
+
+    [Fact]
+    public async Task Row17_TheLogoutsOwnRefreshDoesNotTouchASessionSignedInMeanwhile()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        ExpireAccessCookie(client);
+        Held refresh = server.Hold(RefreshPath);
+        Task loggingOut = client.LogoutAsync();
+        refresh.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        refresh.Release();
+        await loggingOut.WaitAsync(Wait);
+
+        AssertIs("bob", client);
+        Assert.EndsWith(".refreshed", Assert.Single(server.Wire.For(LogoutPath)).Headers["authorization"]);
+    }
+
     // ---- 8: logout or close while B's login is in flight ----
 
     [Theory]

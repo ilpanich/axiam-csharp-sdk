@@ -2900,7 +2900,9 @@ deliberately outlives the client object — that is what lets a process restart 
 **What logout and close leave behind: nothing** (§9 rule 9, §18.1 rule 3). `LogoutAsync()` clears the client's
 cookies at every path, its stored tokens, a device token and the CSRF token **whatever the server answers**: an
 error status, a timeout or no answer included (the error still surfaces, and the server-side session may then
-still exist until it expires). `Dispose()` clears them too, so a gRPC client that outlives it has no token.
+still exist until it expires). The server needs a valid access token to end a session: when yours has expired,
+`LogoutAsync()` uses the refresh cookie once, for that logout only, and nothing of it is stored. A refresh refused
+with `401` means the session is already over, and the call succeeds. `Dispose()` clears them too, so a gRPC client that outlives it has no token.
 Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
 its own (a §6.1 client certificate) is not affected.
 
