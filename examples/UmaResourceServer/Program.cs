@@ -3,7 +3,9 @@ using Axiam.Sdk.AspNetCore;
 using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Options;
+using Examples.Shared;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 
 // UMA 2.0 (CONTRACT.md §20) — the RESOURCE-SERVER half of the example pair.
 //
@@ -26,14 +28,28 @@ using Microsoft.AspNetCore.Authorization;
 var builder = WebApplication.CreateBuilder(args);
 
 Uri baseUrl = new(builder.Configuration["Axiam:BaseUrl"] ?? "https://localhost:8443");
-string tenantId = builder.Configuration["Axiam:TenantId"] ?? "acme";
+// The tenant UUID, not its slug: tokens carry it, and the /oauth2 endpoints take it.
+string tenantId = builder.Configuration["Axiam:TenantId"] ?? "00000000-0000-0000-0000-000000000000";
 string clientId = builder.Configuration["Axiam:OidcClientId"] ?? "invoices-resource-server";
 string clientSecret = builder.Configuration["Axiam:OidcClientSecret"] ?? "resource-server-secret";
+
+// The decisions about a caller are asked by this service's own service account, holding
+// authz:check_as (the PAT below is an OAuth2 client's token, which the check endpoint does not
+// admit). Registered before AddAxiamAspNetCore, so it replaces the SDK's default handler.
+ServiceAccountSession serviceAccount = await ServiceAccountSession.SignInAsync(baseUrl, tenantId);
+builder.Services.AddHostedService(_ => serviceAccount);
+builder.Services.AddTransient<IAuthorizationHandler>(sp => new AxiamPolicyHandler(
+    serviceAccount.Current, sp.GetRequiredService<IOptions<AxiamOptions>>(), sp.GetService<UmaChallenger>()));
 
 builder.Services.AddAxiamAspNetCore(options =>
 {
     options.BaseUrl = baseUrl;
     options.DefaultTenantId = tenantId;
+    options.ExpectedAudience = "axiam:user"; // an RPT's subject is the requesting party, a user
+    // This is a UMA resource server, so it takes the RPT its own challenge leads to (off by
+    // default, CONTRACT.md §10.1 rule 14). Such a token authorizes only what it lists: the
+    // policy below requires the listed permission before asking the server.
+    options.AcceptPermissionTokens = true;
     options.OidcClientId = clientId;
     // The Protection API needs a confidential client: the PAT below is a
     // client-credentials token, and that grant authenticates with the secret.
@@ -101,7 +117,14 @@ app.UseAuthorization();
 app.MapGet("/invoices/{id:guid}", (Guid id) => Results.Json(new { id, total = "42.00", currency = "EUR" }))
    .RequireAuthorization("invoices:read");
 
+// Behind a bare [Authorize] an RPT is admitted whatever it lists, so the handler looks itself.
+app.MapGet("/me", (HttpContext context) => Results.Json(new
+{
+    permissionToken = context.User.GetAxiamPermissions() is not null,
+    listed = context.User.GetAxiamPermissions()?.Count ?? 0,
+})).RequireAuthorization();
+
 Console.WriteLine($"registered invoice-7 as {registered.Id}");
 Console.WriteLine($"try:  curl -i http://127.0.0.1:5081/invoices/{registered.Id}");
 
-await app.RunAsync().ConfigureAwait(false);
+await app.RunAsync("http://127.0.0.1:5081").ConfigureAwait(false);

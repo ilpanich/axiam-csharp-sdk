@@ -8,9 +8,10 @@ using Axiam.Sdk.Options;
 //
 // A manifest states what should exist. It is not a diff and not a migration: running it
 // against a tenant that already matches writes nothing, and running it twice is the same
-// as running it once. What it never does is delete — something the manifest does not
-// mention is something the manifest has no opinion about, not something it wants gone
-// (§27.6 rule 4).
+// as running it once. It deletes no resource, role or subject. The one thing it removes is a
+// role ASSIGNMENT: the bindings listed for a role are that subject's whole set of it, so a direct
+// assignment of a named role that is not listed is removed (§27.6.1). Roles the manifest does
+// not name for a subject are left alone. Read the plan before applying.
 //
 // Run: AXIAM_BASE_URL=... AXIAM_TENANT=... AXIAM_ADMIN=... AXIAM_ADMIN_PASSWORD=...
 //      dotnet run --project examples/ManagementManifest -f net10.0 -- --apply
@@ -29,6 +30,7 @@ ManagementManifest manifest = ManagementManifest.Builder()
     .Resource("docs", "documents", "collection")
     .Scope("docs", "draft", "draft", "Unpublished work")
     .ChildResource("archive", "archive", "collection", "docs")
+    .Resource("reports", "reports", "collection")
     .Permission("read", "document:read", "Read a document")
     .Permission("purge", "document:purge", "Permanently delete a document")
     .Role("editor", "Editor", "Edits documents")
@@ -38,9 +40,14 @@ ManagementManifest manifest = ManagementManifest.Builder()
     // same principal, at any depth of the resource hierarchy. It is not "the more
     // specific rule wins".
     .Grant("editor", "purge", "deny")
-    .Group("staff", "Staff", "Everyone in the company", "editor")
+    // The group carries another role: a tenant-wide "editor" here would make alice's own bindings pointless.
+    .Role("reader", "Reader", "Reads documents")
+    .Grant("reader", "read")
+    .Group("staff", "Staff", "Everyone in the company", "reader")
     .User("alice", "alice", "alice@example.test", Sensitive<string>.Wrap("correct-horse-battery"))
-    .AssignRole("alice", "editor")
+    // One role on several resources for one subject (an AXIAM 1.75 server is needed for that).
+    .AssignRole("alice", "editor", "docs")
+    .AssignRole("alice", "editor", "reports")
     .AddToGroup("alice", "staff")
     .Build();
 

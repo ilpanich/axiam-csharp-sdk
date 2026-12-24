@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Axiam.Sdk.AspNetCore;
+using Examples.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 // AspNetCoreSample (SC#3): a runnable ASP.NET Core 8+ web app demonstrating
 // Axiam.Sdk.AspNetCore's middleware + ClaimsPrincipal injection (D-06/CONTRACT.md
@@ -16,7 +18,17 @@ using Microsoft.AspNetCore.Mvc;
 // /login/axiam/callback once the IdP redirects back.
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+Uri baseUrl = new(builder.Configuration["Axiam:BaseUrl"] ?? "https://localhost:8443");
+// The tenant UUID, not its slug: a token's tenant_id claim is compared with it (CONTRACT.md §10.1 rule 4).
+string tenantId = builder.Configuration["Axiam:TenantId"] ?? "00000000-0000-0000-0000-000000000000";
+
+// The decisions are asked by the application's own service account, about the caller. Registered
+// BEFORE AddAxiamAspNetCore, so this handler replaces the SDK's default one, which would use the
+// shared client that never signs in. A sign-in that fails ends the program here, before it listens.
+ServiceAccountSession serviceAccount = await ServiceAccountSession.SignInAsync(baseUrl, tenantId);
+builder.Services.AddHostedService(_ => serviceAccount);
+builder.Services.AddTransient<IAuthorizationHandler>(sp =>
+    new AxiamPolicyHandler(serviceAccount.Current, sp.GetRequiredService<IOptions<AxiamOptions>>()));
 
 // D-07: DI extensions + Options pattern. AddAxiamAspNetCore() registers the
 // typed AxiamOptions + a single shared AxiamClient (also registers a
@@ -26,14 +38,21 @@ builder.Services.AddControllers();
 // deny).
 builder.Services.AddAxiamAspNetCore(options =>
 {
-    options.BaseUrl = new Uri(builder.Configuration["Axiam:BaseUrl"] ?? "https://localhost:8443");
-    options.DefaultTenantId = builder.Configuration["Axiam:TenantId"] ?? "acme";
+    options.BaseUrl = baseUrl;
+    options.DefaultTenantId = tenantId;
+    // Required (contract 1.75): the middleware does not start without an audience. "axiam:user"
+    // serves people; a service that serves machines expects "axiam:m2m".
+    options.ExpectedAudience = builder.Configuration["Axiam:Audience"] ?? "axiam:user";
     // CONTRACT.md §12.1: client_id is client CONFIGURATION, not a per-call
     // argument — required before OidcBegin/OidcExchangeAsync/etc. can be used.
     // OidcClientSecret is omitted here: the authorization-code + PKCE flow does
     // not require a confidential client.
     options.OidcClientId = builder.Configuration["Axiam:OidcClientId"] ?? "aspnetcore-sample";
 });
+
+// AFTER AddAxiamAspNetCore: AddControllers registers ASP.NET Core's own policy provider and result
+// handler, and the SDK's are only added where none is registered yet.
+builder.Services.AddControllers();
 
 var app = builder.Build();
 

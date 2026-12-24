@@ -1,6 +1,6 @@
 # Axiam.Sdk (C#) — Examples
 
-Nine runnable example projects demonstrating the AXIAM C# SDK's public surface
+Fourteen runnable example projects demonstrating the AXIAM C# SDK's public surface
 (`Axiam.Sdk` + `Axiam.Sdk.AspNetCore`). Both build under `<Nullable>enable</Nullable>`
 and reference the SDK's projects directly (not the published NuGet packages), so
 they always exercise the current source tree.
@@ -28,9 +28,14 @@ dotnet build examples/AspNetCoreSample -c Release
 
 ```bash
 export Axiam__BaseUrl=https://your-axiam-instance
-export Axiam__TenantId=your-tenant-slug
+export Axiam__TenantId=<tenant-uuid>          # the UUID, not the slug
+export Axiam__Audience=axiam:user            # required by the middleware; this is the default here
+export AXIAM_SA_CERT=sa-cert.pem             # a service account holding authz:check_as ...
+export AXIAM_SA_KEY=sa-key.pem               # ... and its certificate key (see DeviceMtlsProvisioning)
 dotnet run --project examples/AspNetCoreSample
 ```
+
+The sample does not start listening if the service account cannot sign in.
 
 What to observe:
 
@@ -197,10 +202,16 @@ dotnet build examples/UmaClient -c Release
 export Axiam__BaseUrl=https://your-axiam-instance
 export Axiam__OidcClientId=invoices-resource-server
 export Axiam__OidcClientSecret=…
+export Axiam__TenantId=<tenant-uuid>
+export AXIAM_SA_CERT=sa-cert.pem AXIAM_SA_KEY=sa-key.pem   # service account with authz:check_as
 dotnet run --project examples/UmaResourceServer
 
-AXIAM_INVOICE_ID=<the id it printed> dotnet run --project examples/UmaClient
+AXIAM_TENANT_ID=<tenant-uuid> AXIAM_INVOICE_ID=<the id it printed> dotnet run --project examples/UmaClient
 ```
+
+The server listens on `http://127.0.0.1:5081`, accepts the RPT its challenge leads to
+(`AcceptPermissionTokens`, off by default) and shows on `/me` how a handler behind a bare
+`[Authorize]` looks at what such a token lists.
 
 The server shows the three setup steps in order: mint a PAT (a
 client-credentials token carrying `uma_protection` — §20.2 rule 1 requires a

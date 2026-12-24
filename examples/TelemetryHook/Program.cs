@@ -75,6 +75,11 @@ using AxiamClient client = new(baseUrl, tenantId, new AxiamClientOptions
     TenantId = tenantId,
     TelemetryHook = Sink,
 
+    // Optional: a service account's certificate (PEM file paths). Without one the check below is sent
+    // signed out, and a real server answers 401.
+    ClientCertificatePem = Environment.GetEnvironmentVariable("AXIAM_SA_CERT") is { } cert ? File.ReadAllBytes(cert) : null,
+    ClientKeyPem = Environment.GetEnvironmentVariable("AXIAM_SA_KEY") is { } key ? File.ReadAllBytes(key) : null,
+
     // Deliberately above the §17.1 rule 2 ceiling, so the run demonstrates the
     // ConfigClampedEvent warning above rather than leaving it theoretical.
     DecisionMemoTtl = TimeSpan.FromSeconds(60),
@@ -90,7 +95,11 @@ try
 {
     Guid documentId = Guid.Parse(
         Environment.GetEnvironmentVariable("AXIAM_RESOURCE_ID") ?? Guid.Empty.ToString());
-    AccessDecision decision = await client.Authz.CheckAccessDecisionAsync("documents:read", documentId);
+    // The handle a device sign-in returns reports to the same telemetry hook.
+    AxiamClient asking = Environment.GetEnvironmentVariable("AXIAM_SA_CERT") is null
+        ? client
+        : (await client.AuthenticateDeviceAsync()).Client;
+    AccessDecision decision = await asking.Authz.CheckAccessDecisionAsync("documents:read", documentId);
     Console.WriteLine($"allowed={decision.Allowed} reasonCode={decision.ReasonCode ?? "(absent)"}");
 }
 // The §2 taxonomy is three sealed exception types with no shared base in this
