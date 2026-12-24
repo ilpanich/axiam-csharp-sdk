@@ -89,25 +89,24 @@ public class RefreshGuardSingleFlightTests
     }
 
     /// <summary>
-    /// All waiters queued behind a failing refresh observe the same failure — none of
-    /// them silently succeed or hang, and every one of them independently re-triggers
-    /// the delegate (proving the guard never short-circuits a subsequent waiter onto a
-    /// cached faulted <c>_inFlight</c>).
+    /// &#167;9 rule 2: all waiters queued behind a failing refresh receive that one call's failure, and the
+    /// fault is not cached: the next call starts a new refresh.
     /// </summary>
     [Fact]
     public async Task ConcurrentCallers_AllObserveTheSameRefreshFailure()
     {
         int callCount = 0;
-        var guard = new RefreshGuard(async ct =>
+        var response = new TaskCompletionSource<TokenPair>();
+        var guard = new RefreshGuard(_ =>
         {
             Interlocked.Increment(ref callCount);
-            await Task.Delay(20, ct);
-            throw new AuthError("refresh rejected");
+            return response.Task;
         });
 
         Task<TokenPair>[] tasks = Enumerable.Range(0, 5)
             .Select(_ => guard.RefreshIfNeededAsync())
             .ToArray();
+        response.SetException(new AuthError("refresh rejected"));
 
         foreach (Task<TokenPair> task in tasks)
         {
@@ -115,10 +114,9 @@ public class RefreshGuardSingleFlightTests
             Assert.Equal("refresh rejected", error.Message);
         }
 
-        // Every one of the 5 waiters triggered its own fresh attempt because a
-        // faulted _inFlight is cleared before the gate is released to the next
-        // waiter (§9.3) — never cached as a single shared fault.
-        Assert.Equal(5, callCount);
+        Assert.Equal(1, callCount);
+        await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
+        Assert.Equal(2, callCount);
     }
 
     /// <summary>
@@ -143,5 +141,32 @@ public class RefreshGuardSingleFlightTests
         Assert.Equal(1, callCount);
         Assert.Same(produced, firstResult);
         Assert.Same(produced, secondResult);
+    }
+
+    /// <summary>&#167;9 rule 8 (contract 1.75): a cancelled caller neither aborts the shared refresh nor keeps the guard.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancelledCallerDoesNotDecideTheRefreshForTheOthers(bool cancelTheLeader)
+    {
+        int callCount = 0;
+        var response = new TaskCompletionSource<TokenPair>();
+        var guard = new RefreshGuard(ct =>
+        {
+            Interlocked.Increment(ref callCount);
+            return response.Task.WaitAsync(ct);
+        });
+        using var cancelled = new CancellationTokenSource();
+
+        Task<TokenPair> leader = guard.RefreshIfNeededAsync(cancelTheLeader ? cancelled.Token : CancellationToken.None);
+        Task<TokenPair> waiter = guard.RefreshIfNeededAsync(cancelTheLeader ? CancellationToken.None : cancelled.Token);
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelTheLeader ? leader : waiter);
+
+        TokenPair produced = FreshTokenPair(sequence: 1);
+        response.SetResult(produced);
+        Assert.Same(produced, await (cancelTheLeader ? waiter : leader));
+        Assert.Same(produced, await guard.RefreshIfNeededAsync());
+        Assert.Equal(1, callCount);
     }
 }

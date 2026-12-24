@@ -68,42 +68,31 @@ public sealed class RefreshGuard : IDisposable
     /// </summary>
     public async Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default)
     {
+        Task<TokenPair> refresh;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // Double-checked: another waiter may have already completed a refresh (or
-            // this call is the first to observe an in-flight one after it resolved) —
-            // reuse a still-fresh completed result instead of starting a redundant
-            // refresh.
-            if (_inFlight is { IsCompletedSuccessfully: true } done &&
-                done.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin)
+            // Join the refresh in flight, or a completed one that is still fresh. Anything else — none
+            // yet, a failed one, a stale one — starts exactly one new refresh; a failure is never
+            // cached (CONTRACT.md §9.3).
+            if (_inFlight is not { } current ||
+                (current.IsCompleted &&
+                 !(current.IsCompletedSuccessfully && current.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin)))
             {
-                return done.Result;
+                // §9 rule 8: no caller's token. The call is shared, so one caller giving up must neither
+                // abort it nor decide its outcome for the others.
+                _inFlight = _doRefresh(CancellationToken.None);
             }
 
-            // Start exactly one refresh. Deliberately awaited HERE, while still
-            // holding the gate — do not release the gate before awaiting. Every
-            // concurrent caller blocked on _gate.WaitAsync above will, in turn,
-            // observe this same completed Task<TokenPair> via the double-check
-            // above once it becomes their turn, rather than invoking _doRefresh a
-            // second time.
-            _inFlight = _doRefresh(cancellationToken);
-            return await _inFlight.ConfigureAwait(false);
-        }
-        catch
-        {
-            // Never cache a faulted refresh for the next caller — no retry loop
-            // inside the guard (CONTRACT.md §9.3). The exception propagates as-is
-            // (surfaces as AuthError from the delegate) to this waiter's caller;
-            // the next call — whether from this or another waiter — starts a
-            // brand-new refresh attempt rather than reusing the fault.
-            _inFlight = null;
-            throw;
+            refresh = _inFlight;
         }
         finally
         {
             _gate.Release();
         }
+
+        // Awaited outside the gate; cancelling stops only this caller's wait.
+        return await refresh.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Disposes the underlying <see cref="SemaphoreSlim"/> gate.</summary>
