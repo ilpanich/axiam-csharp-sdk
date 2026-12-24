@@ -77,8 +77,8 @@ using AxiamClient client = new(baseUrl, tenantId, new AxiamClientOptions
 
     // Optional: a service account's certificate (PEM file paths). Without one the check below is sent
     // signed out, and a real server answers 401.
-    ClientCertificatePem = Environment.GetEnvironmentVariable("AXIAM_SA_CERT") is { } cert ? File.ReadAllBytes(cert) : null,
-    ClientKeyPem = Environment.GetEnvironmentVariable("AXIAM_SA_KEY") is { } key ? File.ReadAllBytes(key) : null,
+    ClientCertificatePem = Environment.GetEnvironmentVariable("AXIAM_SA_CERT") is { } certFile ? File.ReadAllBytes(certFile) : null,
+    ClientKeyPem = Environment.GetEnvironmentVariable("AXIAM_SA_KEY") is { } keyFile ? File.ReadAllBytes(keyFile) : null,
 
     // Deliberately above the §17.1 rule 2 ceiling, so the run demonstrates the
     // ConfigClampedEvent warning above rather than leaving it theoretical.

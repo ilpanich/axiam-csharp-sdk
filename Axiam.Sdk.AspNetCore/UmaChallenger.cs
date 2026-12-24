@@ -34,7 +34,7 @@ namespace Axiam.Sdk.AspNetCore;
 /// consequence, and letting it turn into an allow would be a security bug.</para>
 ///
 /// <para>The guard refuses the permission token this challenge leads to unless
-/// <see cref="Axiam.Sdk.Options.AxiamOptions.AcceptPermissionTokens"/> is set.</para>
+/// <see cref="AxiamOptions.AcceptPermissionTokens"/> is set.</para>
 /// </remarks>
 public sealed class UmaChallenger
 {
