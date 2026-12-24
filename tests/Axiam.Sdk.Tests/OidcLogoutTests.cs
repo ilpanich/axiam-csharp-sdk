@@ -253,6 +253,23 @@ public class OidcLogoutTests
         }
     }
 
+    [Theory]
+    [InlineData("sid", "\"\"")]
+    [InlineData("sid", "null")]
+    [InlineData("sub", "null")]
+    public async Task VerifyLogoutTokenAsync_AMalformedIdentifierAlone_OrNull_IsRejected(string claim, string value)
+    {
+        var (_, client, jwks) = SetUp();
+        using (client)
+        {
+            foreach (Dictionary<string, object?> claims in new[] { LogoutClaims(), LogoutClaims(sid: null, subject: null) })
+            {
+                claims[claim] = System.Text.Json.JsonElement.Parse(value);
+                await Assert.ThrowsAsync<AuthError>(() => client.VerifyLogoutTokenAsync(jwks.SignIdToken(claims)));
+            }
+        }
+    }
+
     [Fact]
     public async Task VerifyLogoutTokenAsync_SubOnlyIsAccepted_AndSidIsPreferred()
     {
