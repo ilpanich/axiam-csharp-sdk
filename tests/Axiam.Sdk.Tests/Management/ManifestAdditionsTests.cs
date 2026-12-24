@@ -431,6 +431,34 @@ public sealed class ManifestAdditionsTests
     /// One (subject, role, resource) listed twice is rejected with zero wire calls, naming all
     /// three — plain twice and a difference in <c>inherit</c> alone included.
     /// </summary>
+    /// <summary>Two specs with one natural name are one server object: each would remove what the other lists.</summary>
+    [Theory]
+    [InlineData("user")]
+    [InlineData("group")]
+    [InlineData("role")]
+    [InlineData("service account")]
+    [InlineData("resource")]
+    public async Task TwoSpecsWithOneNaturalNameAreRefusedWithNoWireCall(string kind)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        ManifestBuilder builder = ManagementManifest.Builder().Role("r", "Reader", "reads").Resource("s1", "site-1", "site");
+        _ = kind switch
+        {
+            "user" => builder.User("first", "ann", "ann@example.test").User("second", "ann", "other@example.test"),
+            "group" => builder.Group("first", "staff", "a").Group("second", "staff", "b"),
+            "role" => builder.Role("first", "Editor", "a").Role("second", "Editor", "b"),
+            "resource" => builder.Resource("first", "docs", "collection").Resource("second", "docs", "collection"),
+            _ => builder.ServiceAccount("first", "robot", "a").ServiceAccount("second", "robot", "b"),
+        };
+
+        NetworkError thrown = await Assert.ThrowsAsync<NetworkError>(() => client.Management.Manifest.PlanAsync(builder.Build()));
+
+        Assert.Contains("'first'", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("'second'", thrown.Message, StringComparison.Ordinal);
+        Assert.Empty(fake.Requests);
+    }
+
     [Fact]
     public async Task TheSameRoleAndResourceListedTwiceIsRefusedWithNoWireCall()
     {
