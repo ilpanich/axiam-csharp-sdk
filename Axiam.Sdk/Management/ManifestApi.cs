@@ -164,6 +164,7 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
+        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
         Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
         RequireUnambiguousServiceAccountNames(manifest, snapshot);
         List<Step> steps = Derive(manifest, snapshot, new Resolved());
@@ -185,6 +186,7 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
+        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
         var resolved = new Resolved();
         Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
         RequireUnambiguousServiceAccountNames(manifest, snapshot);

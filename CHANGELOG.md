@@ -34,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
 - **A `nbf` in the future is refused** on logout tokens (beyond the clock skew, at most 60 s) and on SSF SETs
   (beyond 300 s).
+- **Of two sign-ins that overlap on one client, only the later one is kept.** The earlier one fails with
+  `AuthError`, as does a sign-in that a logout or `Dispose` overtakes. Before, whichever answered last won.
+- **`ListAllAsync` and manifest `PlanAsync`/`ApplyAsync` stop with `AuthError` when you sign in, sign out or close
+  the client while they run**, before their next request. An `apply` stopped this way is partly applied; run it
+  again in the session you mean.
 - **A login, logout or close that overtakes a token refresh** makes the callers waiting on that refresh fail with
   `AuthError`; their requests are not replayed. A login or logout waits for that refresh to finish first.
 - **A `401` that arrives after a login, a logout or a close is final.** The request is not refreshed and not sent
@@ -73,6 +78,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
   stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that
   outlives `Dispose` has no token.
+- A response belongs to the session its request was sent under: the cookies and CSRF token of a late answer are
+  not stored after a sign-in, logout or close (§9 rules 8 and 9). A logout drops the credentials before it is
+  sent, so its late answer cannot touch a session signed in meanwhile. A sign-in is stored whole, once its body
+  has arrived, and only from a `200`.
 - A request belongs to the session it was sent under: its late `401` never refreshes or replays it under a newer
   one (§9 rule 8).
 - `ServeProtectedResourceMetadata` accepts the one audience whether `ExpectedAudience` or `ExpectedAudiences`
@@ -118,6 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `OpaqueExchange` no longer leaks its native state when a server message is missing.
 - A permission check that was still in flight when you signed in as someone else is no longer kept in the
   decision memo, so the new user cannot get the previous user's answer from it.
+- A token refresh also clears the decision memo (§17.1 rule 9).
 - A device-credentialed client now keys memoized decisions by its `ActingTenant`, and can refresh its token once
   you have signed in with it. The device token itself is still never refreshed.
 

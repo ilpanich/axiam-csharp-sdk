@@ -1,0 +1,599 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using Axiam.Sdk.Auth;
+using Axiam.Sdk.Auth.Oidc;
+using Axiam.Sdk.Core;
+using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
+using Xunit;
+
+namespace Axiam.Sdk.Tests;
+
+/// <summary>
+/// One client, users A then B, and a server that holds and releases its answers (CONTRACT.md &#167;9 rules 8 and 9,
+/// &#167;17.1 rule 9, &#167;18.1 rule 3). The numbers are the rows of the cross-SDK session matrix. Rows 4 and 5 (a
+/// late <c>401</c>, and a login between the refresh and the replay) are <see cref="Contract175Late401Tests"/>.
+/// </summary>
+[Trait("Category", "Fast")]
+public sealed class SessionMatrixTests
+{
+    private const string TenantId = "11111111-1111-1111-1111-111111111111";
+    private const string OrgId = "22222222-2222-2222-2222-222222222222";
+    private const string LoginPath = "/api/v1/auth/login";
+    private const string RefreshPath = "/api/v1/auth/refresh";
+    private const string LogoutPath = "/api/v1/auth/logout";
+    private const string CheckPath = "/api/v1/authz/check";
+    private const string ResourcesPath = "/api/v1/resources";
+
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
+    private static string Jwt(string user)
+    {
+        static string B64(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            jti = user,
+            sub = "33333333-3333-3333-3333-333333333333",
+            tenant_id = TenantId,
+            org_id = OrgId,
+            exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
+        });
+        return $"{B64(Encoding.UTF8.GetBytes("{}"))}.{B64(payload)}.{user}";
+    }
+
+    private static string[] SessionHeaders(string user) =>
+    [
+        $"Set-Cookie: axiam_access={Jwt(user)}; Path=/; HttpOnly",
+        $"Set-Cookie: axiam_refresh=refresh-{user}; Path={RefreshPath}; HttpOnly",
+        $"Set-Cookie: axiam_csrf=csrf-{user}; Path=/",
+        $"X-CSRF-Token: csrf-{user}",
+    ];
+
+    private static ServerReply Session(string user, string body = "{}") => new(200, body, SessionHeaders(user));
+
+    /// <summary>A server that signs in whoever is named, and can hold the next request for a path.</summary>
+    private sealed class Server : IDisposable
+    {
+        private readonly ConcurrentDictionary<string, Held> _holds = new(StringComparer.Ordinal);
+
+        public Server()
+        {
+            Wire = new DroppingServer
+            {
+                Responder = request =>
+                {
+                    Held? held = _holds.TryRemove(request.Path.Split('?')[0], out Held? found) ? found : null;
+                    held?.Arrive();
+                    return held?.Reply ?? Answer?.Invoke(request) ?? Default(request);
+                },
+            };
+        }
+
+        public DroppingServer Wire { get; }
+
+        public Func<WireRequest, ServerReply?>? Answer { get; set; }
+
+        public int Count(string path) => Wire.For(path).Count;
+
+        public Held Hold(string path, ServerReply? reply = null) => _holds[path] = new Held(reply);
+
+        private static ServerReply Default(WireRequest request) => request.Path switch
+        {
+            LoginPath => Session(request.Body.Contains("bob", StringComparison.Ordinal) ? "bob" : "alice"),
+            RefreshPath => Session("refreshed"),
+            LogoutPath => new ServerReply(204, string.Empty),
+            CheckPath => new ServerReply(200, "{\"allowed\":true}"),
+            _ => new ServerReply(200, "{\"items\":[],\"total\":0,\"offset\":0,\"limit\":50}"),
+        };
+
+        public void Dispose() => Wire.Dispose();
+    }
+
+    private sealed class Held(ServerReply? reply)
+    {
+        private readonly ManualResetEventSlim _arrived = new();
+        private readonly ManualResetEventSlim _released = new();
+
+        public ServerReply? Reply { get; private set; } = reply;
+
+        public void Arrive()
+        {
+            _arrived.Set();
+            _released.Wait(TimeSpan.FromSeconds(30));
+        }
+
+        public void Arrived() => Assert.True(_arrived.Wait(Wait), "the request never arrived");
+
+        public void Release(ServerReply? with = null)
+        {
+            Reply = with ?? Reply;
+            _released.Set();
+        }
+    }
+
+    private static AxiamClient NewClient(Server server, TimeSpan? timeout = null, string tenant = TenantId) =>
+        new(server.Wire.BaseUri, tenant, new AxiamClientOptions
+        {
+            BaseUrl = server.Wire.BaseUri,
+            TenantId = tenant,
+            OrgSlug = "acme-org",
+            RequestTimeout = timeout ?? TimeSpan.FromSeconds(30),
+            MaxRetryAttempts = 1,
+        });
+
+    private static async Task<AxiamClient> AsAsync(Server server, string user, TimeSpan? timeout = null)
+    {
+        AxiamClient client = NewClient(server, timeout);
+        await client.LoginAsync($"{user}@example.com", "pw");
+        return client;
+    }
+
+    private static T Field<T>(object target, string name) =>
+        (T)target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(target)!;
+
+    private static CookieContainer Jar(AxiamClient client) => Field<CookieContainer>(client, "_cookieContainer");
+
+    private static string[] Cookies(AxiamClient client) =>
+        Jar(client).GetAllCookies().Where(c => !c.Expired).Select(c => c.Value).Order(StringComparer.Ordinal).ToArray();
+
+    private static string? Csrf(AxiamClient client) =>
+        Field<string?>(Field<object>(client, "_authHandler"), "_csrfToken");
+
+    /// <summary>The client holds exactly <paramref name="user"/>'s session.</summary>
+    private static void AssertIs(string user, AxiamClient client)
+    {
+        string[] cookies = Cookies(client);
+        Assert.Equal(3, cookies.Length);
+        Assert.Contains($"csrf-{user}", cookies);
+        Assert.Contains($"refresh-{user}", cookies);
+        Assert.EndsWith($".{user}", client.CurrentAccessToken);
+        Assert.Equal($"csrf-{user}", Csrf(client));
+    }
+
+    private static void AssertHoldsNothing(AxiamClient client)
+    {
+        Assert.Empty(Cookies(client));
+        Assert.Null(client.CurrentAccessToken);
+        Assert.Null(Csrf(client));
+        Assert.Null(client.ResolvedTenantId);
+    }
+
+    private static void ExpireAccessCookie(AxiamClient client)
+    {
+        foreach (Cookie cookie in Jar(client).GetAllCookies().Where(c => c.Name == "axiam_access"))
+        {
+            cookie.Expired = true;
+        }
+    }
+
+    private static Task<AccessDecision> Check(AxiamClient client) =>
+        client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid());
+
+    // ---- 1, 2: a refresh of A and a login of B ----
+
+    [Fact]
+    public async Task Row1And2_ALoginIsNotSentWhileARefreshIsOutstanding_AndTheRefreshAnswerComesFirst()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held refresh = server.Hold(RefreshPath);
+        Task refreshing = Task.Run(() => client.RefreshAsync());
+        refresh.Arrived();
+
+        Task login = Task.Run(() => client.LoginAsync("bob@example.com", "pw"));
+        await Task.WhenAny(login, Task.Delay(300));
+        Assert.Equal(1, server.Count(LoginPath)); // B's login waits: the refresh can only carry A's cookie
+        refresh.Release();
+
+        await login.WaitAsync(Wait);
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+        AssertIs("bob", client);
+        Assert.Contains("refresh-alice", Assert.Single(server.Wire.For(RefreshPath)).Headers["cookie"]);
+    }
+
+    [Fact]
+    public async Task Row2_ARefreshThatIsCreatedButNotSent_IsWaitedForBeforeALoginIsSent()
+    {
+        var send = new TaskCompletionSource<TokenPair>();
+        var guard = new RefreshGuard(_ => send.Task);
+        Task<TokenPair> refreshing = guard.RefreshIfNeededAsync();
+
+        Task<IDisposable> change = guard.SupersedeAsync(CancellationToken.None);
+
+        Assert.False(change.IsCompleted); // the login sends nothing until the refresh is done
+        send.SetResult(new TokenPair(Sensitive.Of("a"), Sensitive.Of("r"), DateTimeOffset.UtcNow.AddMinutes(5)));
+        (await change).Dispose();
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+    }
+
+    // ---- 3: a refresh of A, then logout or close ----
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Row3_ALogoutOrCloseDuringARefreshRestoresNothing(bool close)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held refresh = server.Hold(RefreshPath);
+        Task refreshing = Task.Run(() => client.RefreshAsync());
+        refresh.Arrived();
+
+        Task ending = close ? Task.Run(client.Dispose) : Task.Run(() => client.LogoutAsync());
+        if (close)
+        {
+            await ending.WaitAsync(Wait);
+        }
+
+        refresh.Release();
+        await ending.WaitAsync(Wait);
+        await Assert.ThrowsAnyAsync<Exception>(() => refreshing);
+
+        AssertHoldsNothing(client);
+        Assert.Equal(1, server.Count(RefreshPath));
+    }
+
+    // ---- 6: a late logout answer of A after B signed in ----
+
+    [Theory]
+    [InlineData("204")]
+    [InlineData("204 with Set-Cookie")]
+    [InlineData("500")]
+    [InlineData("timeout")]
+    public async Task Row6_ALateLogoutAnswerDoesNotTouchTheNextSession(string answer)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? TimeSpan.FromSeconds(1) : null);
+        Held logout = server.Hold(LogoutPath, answer switch
+        {
+            "204 with Set-Cookie" => new ServerReply(
+                204,
+                string.Empty,
+                "Set-Cookie: axiam_access=; Path=/; Max-Age=0",
+                $"Set-Cookie: axiam_refresh=; Path={RefreshPath}; Max-Age=0",
+                "Set-Cookie: axiam_csrf=; Path=/; Max-Age=0"),
+            "500" => new ServerReply(500, "{}"),
+            _ => new ServerReply(204, string.Empty),
+        });
+        Task loggingOut = Task.Run(() => client.LogoutAsync());
+        logout.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        if (answer != "timeout")
+        {
+            logout.Release();
+        }
+
+        Exception? error = await Record.ExceptionAsync(() => loggingOut.WaitAsync(Wait));
+        logout.Release();
+
+        Assert.Equal(answer is "500" or "timeout", error is not null);
+        AssertIs("bob", client);
+        WireRequest sent = Assert.Single(server.Wire.For(LogoutPath));
+        Assert.Contains(".alice", sent.Headers["authorization"]);
+    }
+
+    // ---- 7: a failed logout with the access cookie already expired ----
+
+    [Theory]
+    [InlineData("204")]
+    [InlineData("500")]
+    [InlineData("timeout")]
+    public async Task Row7_ALogoutWithAnExpiredAccessCookieStillClears(string answer)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? TimeSpan.FromSeconds(1) : null);
+        server.Answer = r => r.Path == LogoutPath && answer == "500" ? new ServerReply(500, "{}") : null;
+        ExpireAccessCookie(client);
+
+        await Record.ExceptionAsync(() => client.LogoutAsync());
+
+        AssertHoldsNothing(client);
+        int before = server.Wire.Requests.Count;
+        await Assert.ThrowsAsync<AuthError>(() => Check(client));
+        await Assert.ThrowsAsync<AuthError>(() => client.RefreshAsync());
+        Assert.Equal(before, server.Wire.Requests.Count);
+    }
+
+    // ---- 8: logout or close while B's login is in flight ----
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Row8_ALoginOvertakenByALogoutOrCloseIsNotAdopted(bool close)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held login = server.Hold(LoginPath);
+        Task signingIn = Task.Run(() => client.LoginAsync("bob@example.com", "pw"));
+        login.Arrived();
+
+        if (close)
+        {
+            client.Dispose();
+        }
+        else
+        {
+            await Record.ExceptionAsync(() => client.LogoutAsync()).WaitAsync(Wait);
+        }
+
+        login.Release(Session("bob"));
+
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => signingIn.WaitAsync(Wait));
+        Assert.True(error is AuthError or NetworkError, error.GetType().Name);
+        AssertHoldsNothing(client);
+    }
+
+    // ---- 9: a login answer that cannot be read, or asks for more ----
+
+    [Fact]
+    public async Task Row9_ALoginWithAnUnreadableBodyIsBobsSessionWhole()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == LoginPath ? Session("bob", "this is not json") : null;
+
+        await Record.ExceptionAsync(() => client.LoginAsync("bob@example.com", "pw"));
+
+        AssertIs("bob", client);
+    }
+
+    [Theory]
+    [InlineData("mfa")]
+    [InlineData("stalled")]
+    public async Task Row9_ALoginThatDoesNotCompleteLeavesAlicesSessionWhole(string answer)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice", TimeSpan.FromSeconds(1));
+        server.Answer = r => r.Path != LoginPath
+            ? null
+            : answer == "mfa"
+                ? new ServerReply(202, "{\"mfa_required\":true,\"challenge_token\":\"c\"}", SessionHeaders("bob"))
+                : new ServerReply(200, "{}", [.. SessionHeaders("bob"), DroppingServer.StallBody]);
+
+        await Record.ExceptionAsync(() => client.LoginAsync("bob@example.com", "pw")).WaitAsync(Wait);
+
+        AssertIs("alice", client);
+    }
+
+    // ---- 10: any other late answer of A ----
+
+    [Theory]
+    [InlineData(CheckPath)]
+    [InlineData(ResourcesPath)]
+    [InlineData("/api/v1/auth/mfa/enroll")]
+    [InlineData("/api/v1/users/me/federation-links")]
+    public async Task Row10_ALateAnswerOfTheEarlierSessionSetsNoCookieAndNoCsrfToken(string path)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held held = server.Hold(path, Session("alice", path == CheckPath ? "{\"allowed\":true}" : "{}"));
+        Task call = Task.Run(async () =>
+        {
+            Task request = path switch
+            {
+                CheckPath => Check(client),
+                ResourcesPath => client.Management.Resources.ListAsync(),
+                "/api/v1/auth/mfa/enroll" => client.MfaEnrollAsync(),
+                _ => client.ListMyProviderLinksAsync(),
+            };
+            await request;
+        });
+        held.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        held.Release();
+        await Record.ExceptionAsync(() => call.WaitAsync(Wait));
+
+        AssertIs("bob", client);
+    }
+
+    // ---- 11: the memo (a check in flight across a login: MemoAndDeviceHandleTests) ----
+
+    [Fact]
+    public async Task Row11_ARefreshClearsTheDecisionMemo()
+    {
+        using var server = new Server();
+        using var client = new AxiamClient(server.Wire.BaseUri, TenantId, new AxiamClientOptions
+        {
+            BaseUrl = server.Wire.BaseUri,
+            TenantId = TenantId,
+            DecisionMemoTtl = TimeSpan.FromSeconds(5),
+        });
+        await client.LoginAsync("alice@example.com", "pw");
+        Guid resource = Guid.NewGuid();
+        await client.Authz.CheckAccessDecisionAsync("read", resource);
+        server.Answer = r => r.Path.StartsWith(ResourcesPath, StringComparison.Ordinal) && !r.Headers["authorization"].EndsWith(".refreshed", StringComparison.Ordinal)
+            ? new ServerReply(401, "{}")
+            : null;
+
+        await client.Management.Resources.ListAsync(); // a reactive refresh, not an explicit one
+        await client.Authz.CheckAccessDecisionAsync("read", resource);
+
+        Assert.Equal(2, server.Count(CheckPath));
+    }
+
+    // ---- 12: an operation of several requests ----
+
+    [Theory]
+    [InlineData("login")]
+    [InlineData("logout")]
+    [InlineData("close")]
+    public async Task Row12_AnOperationOfSeveralRequestsStopsWhenTheSessionChanges(string change)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        const string item =
+            "{\"id\":\"44444444-4444-4444-4444-444444444444\",\"tenant_id\":\"" + TenantId + "\",\"name\":\"r\","
+            + "\"resource_type\":\"folder\",\"metadata\":{},\"created_at\":\"2026-01-01T00:00:00Z\",\"updated_at\":\"2026-01-01T00:00:00Z\"}";
+        var page = new ServerReply(200, "{\"items\":[" + item + "],\"total\":2,\"offset\":0,\"limit\":1}");
+        server.Answer = r => r.Path.StartsWith(ResourcesPath, StringComparison.Ordinal) ? page : null;
+        Held first = server.Hold(ResourcesPath);
+        Task walk = Task.Run(() => client.Management.Resources.ListAllAsync(new Axiam.Sdk.Management.PageRequest(0, 1)));
+        first.Arrived();
+
+        switch (change)
+        {
+            case "login":
+                await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+                break;
+            case "logout":
+                await client.LogoutAsync().WaitAsync(Wait);
+                break;
+            default:
+                client.Dispose();
+                break;
+        }
+
+        first.Release(page);
+
+        Exception? error = await Record.ExceptionAsync(() => walk.WaitAsync(Wait));
+        Assert.NotNull(error);
+        if (change != "close")
+        {
+            Assert.IsType<AuthError>(error);
+        }
+
+        Assert.Single(server.Wire.Requests, r => r.Path.StartsWith(ResourcesPath, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Row12_AManifestPlanStopsWhenTheSessionChanges()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held first = server.Hold(ResourcesPath);
+        var manifest = new Axiam.Sdk.Management.ManagementManifest { Resources = [new("r", "r", "folder")] };
+        Task plan = Task.Run(() => client.Management.Manifest.PlanAsync(manifest));
+        first.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        first.Release();
+
+        await Assert.ThrowsAsync<AuthError>(() => plan.WaitAsync(Wait));
+        Assert.Equal(1, server.Wire.Requests.Count(r => r.Path.Contains("/api/v1/", StringComparison.Ordinal)
+            && !r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal)));
+    }
+
+    // ---- 13: every kind of sign-in, on a slug-only client, then the access cookie expires ----
+
+    public static TheoryData<string> SignIns => new()
+    {
+        "password", "mfa", "mfa-setup", "sso-oidc", "sso-oauth2", "sso-handoff", "passkey", "passkey-discoverable", "passkey-setup",
+    };
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task Row13_AfterAnySignIn_AnExpiredAccessCookieStillRefreshes(string kind)
+    {
+        using var server = new Server();
+        const string passkeyBody =
+            "{\"access_token\":\"a\",\"refresh_token\":\"r\",\"session_id\":\"44444444-4444-4444-4444-444444444444\",\"expires_in\":900}";
+        server.Answer = r => r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal) && r.Path != RefreshPath
+            ? Session("alice", r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? passkeyBody : "{}")
+            : null;
+        using AxiamClient client = NewClient(server, tenant: "acme-tenant");
+
+        await (kind switch
+        {
+            "password" => client.LoginAsync("a@example.com", "pw"),
+            "mfa" => client.VerifyMfaAsync(Sensitive.Of("c"), "000000"),
+            "mfa-setup" => client.MfaSetupConfirmAsync(Sensitive.Of("s"), "000000"),
+            "sso-oidc" => client.SsoCompleteAsync(new SsoCompleteParams { State = "s", Code = "c" }),
+            "sso-oauth2" => client.SsoCompleteOauth2Async(new SsoCompleteOauth2Params { State = "s", Code = "c" }),
+            "sso-handoff" => client.SsoCompleteHandoffAsync(new SsoCompleteHandoffParams { Code = "c" }),
+            "passkey" => client.WebauthnAuthenticateFinishAsync(Sensitive.Of("s"), "{}"),
+            "passkey-discoverable" => (Task)client.WebauthnDiscoverableFinishAsync(Sensitive.Of("s"), "{}"),
+            _ => client.WebauthnSetupRegisterFinishAsync(Sensitive.Of("t"), Sensitive.Of("s"), "key", "{}"),
+        });
+        // The sign-in answer for "sso" may name no user; the session itself is what is under test.
+        ExpireAccessCookie(client);
+        await client.RefreshAsync();
+
+        WireRequest refresh = Assert.Single(server.Wire.For(RefreshPath));
+        Assert.Contains(TenantId, refresh.Body);
+        Assert.Contains(OrgId, refresh.Body);
+    }
+
+    // ---- 14: headers, then a body that never comes ----
+
+    [Theory]
+    [InlineData(LoginPath)]
+    [InlineData(RefreshPath)]
+    [InlineData(LogoutPath)]
+    public async Task Row14_AStalledBodyIsBoundedByTheTimeout(string path)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice", TimeSpan.FromSeconds(1));
+        server.Answer = r => r.Path == path
+            ? new ServerReply(200, "{}", [.. SessionHeaders("bob"), DroppingServer.StallBody])
+            : null;
+
+        Task call = path switch
+        {
+            LoginPath => client.LoginAsync("bob@example.com", "pw"),
+            RefreshPath => client.RefreshAsync(),
+            _ => client.LogoutAsync(),
+        };
+        await Assert.ThrowsAsync<NetworkError>(() => call.WaitAsync(Wait));
+
+        server.Answer = null;
+        if (path == LogoutPath)
+        {
+            AssertHoldsNothing(client);
+        }
+        else
+        {
+            await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait); // nothing is left held
+            AssertIs("bob", client);
+        }
+    }
+
+    // ---- 15: cancelled callers (a cancelled refresh waiter: RefreshGuardSingleFlightTests) ----
+
+    [Theory]
+    [InlineData(LoginPath)]
+    [InlineData(LogoutPath)]
+    public async Task Row15_ACancelledSignInOrLogoutLeavesOneSessionOrNone(string path)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held held = server.Hold(path, path == LoginPath ? Session("bob") : null);
+        using var cancel = new CancellationTokenSource();
+        Task call = path == LoginPath
+            ? client.LoginAsync("bob@example.com", "pw", cancel.Token)
+            : client.LogoutAsync(cancel.Token);
+        held.Arrived();
+
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(Wait));
+        held.Release();
+
+        if (path == LoginPath)
+        {
+            AssertIs("alice", client);
+        }
+        else
+        {
+            AssertHoldsNothing(client);
+        }
+    }
+
+    // ---- 16: after a refused refresh ----
+
+    [Fact]
+    public async Task Row16_ARefusedRefreshIsNeitherRepeatedInALoopNorReused()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path is CheckPath or RefreshPath ? new ServerReply(401, "{}") : null;
+
+        await Assert.ThrowsAsync<AuthError>(() => Check(client));
+        Assert.Equal((1, 1), (server.Count(CheckPath), server.Count(RefreshPath)));
+        await Assert.ThrowsAsync<AuthError>(() => Check(client));
+        Assert.Equal((2, 2), (server.Count(CheckPath), server.Count(RefreshPath)));
+    }
+}

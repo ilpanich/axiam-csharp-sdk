@@ -106,7 +106,7 @@ declarative form; there is no separate code-generation attribute to decline.
 | §1.1.1 | gRPC-only `TokenGrpcClient.ValidateTokenAsync`/`IntrospectTokenAsync` — full response modelling including `CnfClaim`, `TokenStatusHelper` classifying `Inactive`/`Bearer`/`SenderConstrained`/`Unverifiable`, `VerifyPossession(PresentedProofs)` applying §10.1 rule 9/§10.3; no caller session, zero wire calls | `Grpc/TokenGrpcClient.cs`, exercised by `tests/Axiam.Sdk.Tests/TokenGrpcClientTests.cs` |
 | §2 | `AuthError`/`AuthzError`/`NetworkError` taxonomy + HTTP/gRPC status mapping | `Core/ErrorMapper.cs`, `Core/AuthError.cs`, `Core/AuthzError.cs`, `Core/NetworkError.cs` |
 | §3 | Non-browser CSRF: capture `X-CSRF-Token` response header, echo on state-changing requests | `Rest/AxiamHttpMessageHandler.cs` |
-| §4 | Persistent cookie jar (`HttpClientHandler { UseCookies = true, CookieContainer = new() }`) | `Rest/AxiamHttpClientFactory.cs` |
+| §4 | Persistent cookie jar (a `CookieContainer` per client; `AxiamClient` sends and stores the cookies itself, so that a late answer of an earlier session stores nothing) | `Rest/AxiamHttpMessageHandler.cs`, `Rest/AxiamHttpClientFactory.cs` |
 | §5 | Tenant is a required, non-optional constructor parameter | `AxiamClient`'s single public constructor (SC#1) |
 | §6 | Strict TLS always on; only escape hatch is a `customCa` chain-trust callback — no bypass surface | `Rest/AxiamHttpClientFactory.CreatePrimaryHandler` (verified by the `TlsBypassGrepGateTests` xUnit test + a CI grep gate, SC#4) |
 | §6.1 | Optional client-certificate / mutual-TLS (mTLS) identity (`ClientCertificatePem` + `ClientKeyPem`), applied to **both** REST and gRPC transports; strict server verification stays on (separate code path from §6) | `Options/AxiamClientOptions.ClientCertificatePem`/`ClientKeyPem` → `Rest/AxiamHttpClientFactory.CreatePrimaryHandler`/`ConfigureFactoryHandler` + `Grpc/AxiamGrpcChannel.Create` |
@@ -2903,6 +2903,15 @@ error status, a timeout or no answer included (the error still surfaces, and the
 still exist until it expires). `Dispose()` clears them too, so a gRPC client that outlives it has no token.
 Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
 its own (a §6.1 client certificate) is not affected.
+
+**One client, one session at a time** (§9 rules 8 and 9). Every answer belongs to the session its request was sent
+under. After a sign-in, a logout or `Dispose`:
+
+- a late answer of the earlier session stores no cookie or CSRF token, and its late `401` is not refreshed or sent
+  again;
+- a sign-in that was overtaken by a later sign-in, a logout or `Dispose` fails with `AuthError` and is not adopted;
+- `ListAllAsync` and manifest `PlanAsync`/`ApplyAsync` stop with `AuthError` before their next request;
+- the decision memo is empty.
 
 ### Telemetry hooks (§19)
 

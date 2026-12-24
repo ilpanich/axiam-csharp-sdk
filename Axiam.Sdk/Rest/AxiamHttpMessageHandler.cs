@@ -268,6 +268,18 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         && !PublicApiPaths.Contains(path)
         && request.Headers.Authorization is null;
 
+    // AxiamClient turns the transport's own cookie handling off and sets this: cookies are then sent and, above
+    // all, stored here, where a response of an earlier session can be refused.
+    internal bool ManagesCookies { get; init; }
+
+    // Called under the guard's commit gate when a login's response has stored an access cookie.
+    internal Action? SessionAdopted { get; init; }
+
+    // A request that carries its own copy of credentials the client has already dropped (logout).
+    internal static readonly HttpRequestOptionsKey<bool> DetachedKey = new("axiam-sdk-detached");
+
+    internal string? CsrfToken => _csrfToken ?? ReadCsrfTokenFromCookieJar();
+
     /// <summary>Constructs the handler. Register as the outermost link of the client's
     /// <see cref="HttpClient"/> handler chain, with the SDK's cookie-jar/TLS handler
     /// (<c>AxiamHttpClientFactory.CreatePrimaryHandler</c>) as <see cref="DelegatingHandler.InnerHandler"/>.</summary>
@@ -348,20 +360,31 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             contentType = request.Content.Headers.ContentType?.ToString();
         }
 
+        bool detached = request.Options.TryGetValue(DetachedKey, out bool own) && own;
+
         // §9 rule 9: an authenticated call without any credential never reaches the wire.
-        if (RefuseWithoutCredential && NeedsSession(request) && !HoldsCredential)
+        if (RefuseWithoutCredential && !detached && NeedsSession(request) && !HoldsCredential)
         {
             throw new AuthError("no active session — call LoginAsync() first; this request was refused locally and never reached the network");
         }
 
         // §9 rule 8: the request belongs to the session it is sent under. Read before the first send.
         int generation = _refreshGuard.Generation;
+        long? change = _refreshGuard.ChangeOfThisFlow;
+        SessionPin.Check(_refreshGuard, generation);
+
+        if (detached)
+        {
+            request.Headers.Remove(TenantHeaderName);
+            request.Headers.TryAddWithoutValidation(TenantHeaderName, _tenantId);
+            return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        }
 
         ApplyHeaders(request);
         string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        CaptureCsrfToken(response);
+        await CommitAsync(request, response, generation, change, cancellationToken).ConfigureAwait(false);
 
         // CONTRACT.md §5.2 rule 4 / §38.1 rule 12: a request that carries the caller's
         // `current_password` is never re-sent behind a refresh. Its 401 is "wrong password"
@@ -431,7 +454,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
             response.Dispose();
             response = await base.SendAsync(retryRequest, cancellationToken).ConfigureAwait(false);
-            CaptureCsrfToken(response);
+            await CommitAsync(retryRequest, response, generation, change: null, cancellationToken).ConfigureAwait(false);
         }
 
         return response;
@@ -443,6 +466,80 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     /// case, resolved against the client's <c>BaseAddress</c>) is treated as
     /// same-origin. Host comparison is case-insensitive.
     /// </summary>
+    // The one place a response changes the session (§9 rules 8 and 9).
+    private async Task CommitAsync(
+        HttpRequestMessage request, HttpResponseMessage response, int generation, long? change,
+        CancellationToken cancellationToken)
+    {
+        string? path = request.RequestUri?.AbsolutePath;
+        if (path == LogoutPath || IsForeignHost(request) || IsOAuth2EndpointPath(path))
+        {
+            return;
+        }
+
+        // A sign-in is adopted whole or not at all: its body has arrived before anything is stored.
+        if (change is not null && path != RefreshPath)
+        {
+            await response.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        lock (_refreshGuard.CommitGate)
+        {
+            if (path == RefreshPath)
+            {
+                // A login or logout waits for a refresh in flight before it sends; only a close does not.
+                if (!_refreshGuard.IsClosed)
+                {
+                    Store(request, response);
+                }
+            }
+            else if (change is { } own)
+            {
+                if (!_refreshGuard.IsLatestChange(own))
+                {
+                    response.Dispose();
+                    throw new AuthError("a later logout, login or close replaced this sign-in; it was not adopted");
+                }
+
+                if (response.StatusCode == HttpStatusCode.OK && Store(request, response))
+                {
+                    SessionAdopted?.Invoke();
+                }
+            }
+            else if (_refreshGuard.IsCurrent(generation))
+            {
+                Store(request, response);
+            }
+        }
+    }
+
+    // Returns whether the response set an access cookie.
+    private bool Store(HttpRequestMessage request, HttpResponseMessage response)
+    {
+        CaptureCsrfToken(response);
+        if (!ManagesCookies || request.RequestUri is not { IsAbsoluteUri: true } uri
+            || !response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+        {
+            return false;
+        }
+
+        bool access = false;
+        foreach (string cookie in cookies)
+        {
+            try
+            {
+                _cookieContainer.SetCookies(uri, cookie);
+                access |= cookie.StartsWith(AccessCookieName + "=", StringComparison.Ordinal);
+            }
+            catch (CookieException)
+            {
+                // A malformed cookie is dropped, as the transport's own cookie handling does.
+            }
+        }
+
+        return access;
+    }
+
     private bool IsForeignHost(HttpRequestMessage request) =>
         request.RequestUri is { IsAbsoluteUri: true } uri
         && !string.Equals(uri.Host, _baseUri.Host, StringComparison.OrdinalIgnoreCase);
@@ -494,6 +591,18 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
         request.Headers.Remove(TenantHeaderName);
         request.Headers.TryAddWithoutValidation(TenantHeaderName, _tenantId);
+
+        if (ManagesCookies)
+        {
+            // Also on a retry's clone: only what the jar holds now.
+            request.Headers.Remove("Cookie");
+            if (!isForeignHost && !IsOAuth2EndpointPath(request.RequestUri?.AbsolutePath)
+                && request.RequestUri is { IsAbsoluteUri: true } target
+                && _cookieContainer.GetCookieHeader(target) is { Length: > 0 } header)
+            {
+                request.Headers.TryAddWithoutValidation("Cookie", header);
+            }
+        }
 
         if (isForeignHost)
         {

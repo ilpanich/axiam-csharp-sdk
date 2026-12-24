@@ -34,6 +34,20 @@ public sealed class RefreshGuard : IDisposable
     private int _changes;
     private int _epoch;
 
+    // §9 rules 8 and 9: which login or logout was issued last, and in which call flow. A response is committed to
+    // the session under CommitGate, so that a change or a close cannot come between the check and the write.
+    private long _latestChange;
+    private readonly AsyncLocal<long?> _changeOfThisFlow = new();
+
+    internal object CommitGate { get; } = new();
+
+    /// <summary>The login or logout the calling flow belongs to, or <c>null</c> outside one.</summary>
+    internal long? ChangeOfThisFlow => _changeOfThisFlow.Value;
+
+    internal bool IsClosed => _closed.IsCancellationRequested;
+
+    internal bool IsLatestChange(long change) => !IsClosed && change == Volatile.Read(ref _latestChange);
+
     // Test seam (InternalsVisibleTo): awaited after a refresh's outcome has been accepted and before the
     // caller gets it, so that a test can place a login between the guard's return and the replay.
     internal Func<Task>? AfterRefreshForTesting { get; set; }
@@ -152,10 +166,21 @@ public sealed class RefreshGuard : IDisposable
     /// whatever it writes is written before the new request is sent; its callers fail with
     /// <see cref="AuthError"/>, as does anyone asking for a refresh until the result is disposed.
     /// </summary>
-    internal async Task<IDisposable> SupersedeAsync(CancellationToken cancellationToken)
+    internal Task<IDisposable> SupersedeAsync(CancellationToken cancellationToken)
     {
-        Interlocked.Increment(ref _changes);
-        Interlocked.Increment(ref _epoch);
+        lock (CommitGate)
+        {
+            // Not an async method: the value has to flow to the caller, which sends the change's requests.
+            _changeOfThisFlow.Value = ++_latestChange;
+            Interlocked.Increment(ref _changes);
+            Interlocked.Increment(ref _epoch);
+        }
+
+        return WaitOutRefreshAsync(cancellationToken);
+    }
+
+    private async Task<IDisposable> WaitOutRefreshAsync(CancellationToken cancellationToken)
+    {
         var change = new Change(this);
         try
         {
@@ -202,7 +227,11 @@ public sealed class RefreshGuard : IDisposable
     /// <summary>Closes the guard: a refresh in flight is aborted and its callers fail with <see cref="AuthError"/>.</summary>
     public void Dispose()
     {
-        Interlocked.Increment(ref _epoch);
+        lock (CommitGate)
+        {
+            Interlocked.Increment(ref _epoch);
+        }
+
         _closed.Cancel();
         // The gate is not disposed: a caller queued on it would never be woken, and a later one gets this
         // guard's AuthError instead of an ObjectDisposedException. It holds nothing that needs releasing.

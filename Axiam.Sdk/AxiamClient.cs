@@ -136,6 +136,15 @@ public sealed partial class AxiamClient : IDisposable
         Volatile.Read(ref _disposed) != 0 ? null : ReadSessionIds(CurrentAccessToken) ?? _session.Ids;
 
     /// <summary>Whether a session whose access cookie has expired can still be refreshed.</summary>
+    // The message handler does the cookies; the jar object stays the transport's own.
+    private static void DisableTransportCookies(HttpMessageHandler transport)
+    {
+        if (transport is HttpClientHandler real)
+        {
+            real.UseCookies = false;
+        }
+    }
+
     private bool CanRenew => _session.Ids?.TenantId is not null && _authHandler.HoldsRefreshCookie;
 
     /// <summary>For the gRPC clients, which need the token before the call: refreshes if only the access cookie
@@ -283,8 +292,11 @@ public sealed partial class AxiamClient : IDisposable
 
         _refreshGuard = new RefreshGuard(DoHttpRefreshAsync);
 
+        DisableTransportCookies(primaryHandler);
         _authHandler = new AxiamHttpMessageHandler(_cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard)
         {
+            ManagesCookies = true,
+            SessionAdopted = AdoptSession,
             InnerHandler = primaryHandler,
             RefuseWithoutCredential = true,
             HasClientCertificate = _options.ClientCertificatePem is not null && _options.ClientKeyPem is not null,
@@ -662,6 +674,15 @@ public sealed partial class AxiamClient : IDisposable
     /// </summary>
     private void ClearCredentials()
     {
+        lock (_refreshGuard.CommitGate)
+        {
+            DropCredentials();
+        }
+    }
+
+    private void DropCredentials()
+    {
+        _decisionMemo.Clear();
         _session.Ids = null;
         ExpireAll(_cookieContainer);
         if (_anonymousPrimaryHandler is HttpClientHandler anonymous)
@@ -796,7 +817,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         _authHandler.ReleaseStaticBearerToken();
         _session.Ids = ReadSessionIds(ReadCookie(AccessCookieName));
-        _decisionMemo.Clear(); // also drops a question asked while the sign-in was running
+        _decisionMemo.Clear();
     }
 
     // ------------------------------------------------------------------
@@ -959,33 +980,43 @@ public sealed partial class AxiamClient : IDisposable
         EnsureNotDisposed();
         // Not the caller's token: a logout that gave up waiting for a refresh would let it bring the session back.
         using IDisposable change = await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
-        try
+        // §9 rules 8 and 9: take what the request needs, clear, then send. Nothing the server answers, or fails
+        // to answer, can then leave a credential behind, or touch a session signed in meanwhile.
+        string? access = ReadCookie(AccessCookieName);
+        string cookies = _cookieContainer.GetCookieHeader(new Uri(_baseUrl, LogoutPath));
+        string? csrf = _authHandler.CsrfToken;
+        ClearCredentials();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (access is null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            _authHandler.ReleaseStaticBearerToken();
-            string? access = ReadCookie(AccessCookieName);
-            if (access is null)
-            {
-                throw new AuthError("no active session to log out");
-            }
-
-            JsonElement? claims = JwtClaims.DecodeUnverified(access);
-            string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
-            if (jti is null)
-            {
-                throw new AuthError("access token has no session id (jti) to log out");
-            }
-
-            var body = new Dictionary<string, object?> { ["session_id"] = jti };
-            using HttpResponseMessage response = await PostJsonAsync(LogoutPath, body, cancellationToken).ConfigureAwait(false);
-            if (!response.IsSuccessStatusCode)
-            {
-                throw ErrorMapper.FromHttpResponse(response, "logout failed");
-            }
+            throw new AuthError("no active session to log out");
         }
-        finally
+
+        JsonElement? claims = JwtClaims.DecodeUnverified(access);
+        string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
+        if (jti is null)
         {
-            ClearCredentials();
+            throw new AuthError("access token has no session id (jti) to log out");
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Post, LogoutPath)
+        {
+            Content = JsonContent.Create(new Dictionary<string, object?> { ["session_id"] = jti }),
+        };
+        request.Options.Set(AxiamHttpMessageHandler.DetachedKey, true);
+        request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {access}");
+        request.Headers.TryAddWithoutValidation("Cookie", cookies);
+        if (csrf is not null)
+        {
+            request.Headers.TryAddWithoutValidation("X-CSRF-Token", csrf);
+        }
+
+        using HttpResponseMessage response = await SendMappedAsync(
+            LogoutPath, () => _httpClient.SendAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw ErrorMapper.FromHttpResponse(response, "logout failed");
         }
     }
 
@@ -1037,6 +1068,7 @@ public sealed partial class AxiamClient : IDisposable
             throw new AuthError("refresh response did not set the axiam_access cookie");
         }
         _session.Ids = ReadSessionIds(newAccess);
+        _decisionMemo.Clear();
         string? newRefresh = ReadCookie(RefreshCookieName);
 
         JsonElement? newClaims = JwtClaims.DecodeUnverified(newAccess);
@@ -1201,6 +1233,12 @@ public sealed partial class AxiamClient : IDisposable
             // Only AuthError falls through here. A NetworkError from Finish() is a configuration
             // fault (an unknown KSF, an out-of-range cost), not a credential check, and must not
             // put a plaintext password on the wire.
+            // The password must not go out after a logout, a close or another login (§9 rule 8).
+            if (_refreshGuard.ChangeOfThisFlow is { } own && !_refreshGuard.IsLatestChange(own))
+            {
+                throw new AuthError("a later logout, login or close replaced this sign-in");
+            }
+
             return await LoginAsync(usernameOrEmail, new string(password), cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -1530,11 +1568,15 @@ public sealed partial class AxiamClient : IDisposable
         }
     }
 
-    private async Task<HttpResponseMessage> PostJsonAsync(string path, object body, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> PostJsonAsync(string path, object body, CancellationToken cancellationToken) =>
+        SendMappedAsync(path, () => _httpClient.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
+
+    private static async Task<HttpResponseMessage> SendMappedAsync(
+        string path, Func<Task<HttpResponseMessage>> send, CancellationToken cancellationToken)
     {
         try
         {
-            return await _httpClient.PostAsJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
+            return await send().ConfigureAwait(false);
         }
         catch (HttpRequestException ex)
         {

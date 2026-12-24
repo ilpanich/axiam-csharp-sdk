@@ -47,6 +47,9 @@ public sealed class DroppingServer : IDisposable
         _ = Task.Run(AcceptLoopAsync);
     }
 
+    /// <summary>A reply header line that makes the server stop before the body is complete.</summary>
+    public const string StallBody = "X-Test-Stall: body";
+
     /// <summary>
     /// Which request targets the server reads and then drops unanswered; <c>/drop…</c> by default. A
     /// target that starts with <c>/drop-after-headers</c> is dropped as soon as the headers are read,
@@ -134,10 +137,15 @@ public sealed class DroppingServer : IDisposable
                     }
 
                     byte[] head = Encoding.ASCII.GetBytes(
-                        $"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\n{extra}" +
+                        $"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {payload.Length + (scripted?.Headers.Contains(StallBody) == true ? 1 : 0)}\r\n{extra}" +
                         $"{(close ? "Connection: close\r\n" : string.Empty)}\r\n");
                     byte[] reply = head.Concat(payload).ToArray();
                     await stream.WriteAsync(reply).ConfigureAwait(false);
+                    if (scripted?.Headers.Contains(StallBody) == true)
+                    {
+                        // The head announced one byte more than was written: the body never completes.
+                        await Task.Delay(Timeout.Infinite, _stop.Token).ConfigureAwait(false);
+                    }
                     await stream.FlushAsync().ConfigureAwait(false);
                     if (close)
                     {

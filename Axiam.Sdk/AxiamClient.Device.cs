@@ -263,9 +263,12 @@ public sealed partial class AxiamClient
             ? DoHttpRefreshAsync(cancellationToken)
             : throw new AuthError("a device credential is never refreshed (CONTRACT.md §6.1 rule 6)"));
 
+        DisableTransportCookies(primaryHandler);
         _authHandler = new AxiamHttpMessageHandler(
             _cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard, staticBearerToken: deviceAccessToken)
         {
+            ManagesCookies = true,
+            SessionAdopted = AdoptSession,
             InnerHandler = primaryHandler,
             RefuseWithoutCredential = true,
             HasClientCertificate = true,
