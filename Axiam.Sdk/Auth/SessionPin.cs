@@ -24,7 +24,7 @@ internal sealed class SessionPin : IDisposable
     internal static SessionPin? Open(RefreshGuard guard)
     {
         SessionPin? pin = Open();
-        Check(guard, guard.Generation);
+        Check(guard);
         return pin;
     }
 
@@ -34,6 +34,9 @@ internal sealed class SessionPin : IDisposable
         Current.Value = null; // in this method's flow only: the caller's pin is as it was on return
         await callersCode().ConfigureAwait(false);
     }
+
+    /// <summary>Before a polling loop returns: a grant answered after the session has changed is dropped.</summary>
+    internal static void Check(RefreshGuard guard) => Check(guard, guard.Generation);
 
     internal static void Check(RefreshGuard guard, int generation)
     {
@@ -49,7 +52,7 @@ internal sealed class SessionPin : IDisposable
         else if (pin._guard == guard && !guard.IsCurrent(pin._generation))
         {
             throw new Core.AuthError(
-                "the session changed or was closed while this operation was running; no further request was sent");
+                "the session changed or was closed while this operation was running; it was stopped and returns nothing");
         }
     }
 

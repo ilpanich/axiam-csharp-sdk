@@ -921,6 +921,46 @@ public sealed class SessionMatrixTests
         Assert.Contains(OrgId, refresh.Body);
     }
 
+    // ---- 18: a grant that succeeds while the session changes ----
+
+    [Theory]
+    [InlineData("device", "login")]
+    [InlineData("device", "logout")]
+    [InlineData("ciba", "login")]
+    [InlineData("ciba", "logout")]
+    [InlineData("device", null)]
+    [InlineData("ciba", null)]
+    public async Task Row18_AGrantAnsweredAfterASessionChangeIsDropped(string grant, string? change)
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path.Split('?')[0] == "/oauth2/device_authorization" ? DeviceAuthorized : null;
+        using AxiamClient client = await RetryingAsync(server);
+        Held poll = server.Hold("/oauth2/token", new ServerReply(200, "{\"access_token\":\"t\",\"token_type\":\"Bearer\",\"expires_in\":900}"));
+        client.DevicePollDelay = (_, _) => Task.CompletedTask;
+
+        Task<OidcTokenSet> loop = grant == "device"
+            ? client.DeviceLoginAsync(new DeviceLoginParams(_ => Task.CompletedTask, Configuration: OAuthAt(server)))
+            : client.CibaAwaitAsync(
+                new CibaInitiateResponse(Sensitive.Of("r"), 600, 1, DateTimeOffset.UtcNow),
+                new CibaAwaitParams(Configuration: OAuthAt(server), Clock: new Clock(() => Task.CompletedTask)));
+        poll.Arrived();
+        if (change is not null)
+        {
+            await ChangeAsync(client, change);
+        }
+
+        poll.Release();
+
+        if (change is null)
+        {
+            Assert.Equal("t", (await loop.WaitAsync(Wait)).AccessToken.Reveal());
+        }
+        else
+        {
+            await Assert.ThrowsAsync<AuthError>(() => loop.WaitAsync(Wait));
+        }
+    }
+
     // ---- 14: headers, then a body that never comes ----
 
     [Theory]

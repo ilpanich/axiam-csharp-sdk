@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
   SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
   tenant.
+- **`DeviceLoginAsync` and `CibaAwaitAsync` fail with `AuthError` when the client signed in, signed out or was
+  closed while the grant was being answered.** They used to return the tokens. Start the grant again, or run it on a
+  client of its own.
 - **`LogoutAsync()` on a device handle succeeds** and sends nothing. It threw `AuthError`; remove a `catch` you had
   for that.
 - **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
@@ -111,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
   are not bound on the wrong one.
 - A gRPC call without an access token is refused locally.
+- The tokens of a device grant or CIBA that is answered after a login, logout or close are dropped.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
 - Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
   stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that

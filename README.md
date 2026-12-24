@@ -2924,6 +2924,9 @@ under. After a sign-in, a logout or `Dispose`:
   stop with `AuthError` before their next request;
 - the decision memo is empty.
 
+A device grant or CIBA answer that arrives after such a change is dropped, and `DeviceLoginAsync` or
+`CibaAwaitAsync` fails with `AuthError`.
+
 **`LogoutAsync()` ends only the session this client signed in to.** The token sets that `DeviceLoginAsync`,
 `CibaAwaitAsync`, `LoginWithProviderIdTokenAsync` and `LoginClientCredentialsAsync` return are yours: the client never adopts
 them, and a logout does not touch them. If you hold a refresh token of a device grant or CIBA, end that grant with

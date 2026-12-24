@@ -305,6 +305,8 @@ public sealed partial class AxiamClient
     /// <param name="params">The login arguments, including the user-code callback.</param>
     /// <param name="cancellationToken">Cancels the login; observed between polls.</param>
     /// <returns>The issued token set.</returns>
+    /// <exception cref="AuthError">Also when a login, a logout or a close happened meanwhile: a grant answered
+    /// after it is dropped (&#167;9 rule 10).</exception>
     /// <exception cref="NotSupportedException">
     /// When <see cref="DeviceLoginParams.AdoptAsCredential"/> is set — this port does not implement
     /// adoption, matching <see cref="LoginClientCredentialsAsync"/> (&#167;14.3 rule 4 defers to the
@@ -365,10 +367,12 @@ public sealed partial class AxiamClient
 
             try
             {
-                return await DevicePollCoreAsync(
+                OidcTokenSet tokens = await DevicePollCoreAsync(
                     new DevicePollParams(authorization.DeviceCode, @params.TenantId, configuration),
                     deadline,
                     cancellationToken).ConfigureAwait(false);
+                SessionPin.Check(_refreshGuard);
+                return tokens;
             }
             catch (OAuthProtocolError e) when (e.Error is "authorization_pending")
             {
