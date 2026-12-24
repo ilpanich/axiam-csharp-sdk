@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UMA permission tokens are refused** by the guards. A UMA resource server sets `AcceptPermissionTokens`.
 - **Tokens without a non-empty `sub`, or with a time claim that is `null`, a string, negative or past the year
   9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
+- **A `nbf` in the future is refused** on logout tokens (beyond the clock skew, at most 60 s) and on SSF SETs
+  (beyond 300 s).
+- **A login, logout or close that overtakes a token refresh** makes the callers waiting on that refresh fail with
+  `AuthError`; their requests are not replayed. A login or logout waits for that refresh to finish first.
 - **SSF:** a SET whose `iat` is older than the replay window or more than 300 s ahead is refused. Keep the
   clock synchronized. `IReplayStore.CheckAndRecord` now receives the window plus 600 s.
 - **Empty AMQP signing keys and webhook secrets are refused**, and infinite tolerances (`TimeSpan.MaxValue`,
@@ -35,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opted-in one authorizes only what it lists (`[AxiamAccess]` and policy guards).
 - A JWKS key naming another algorithm is unusable.
 - A SET's `iat` is bounded on both sides.
+- A refresh overtaken by a login, a logout or a close brings nothing back.
+- `ServeProtectedResourceMetadata` accepts the one audience whether `ExpectedAudience` or `ExpectedAudiences`
+  names it.
 - Time claims are range-checked on the raw payload before any conversion, and freshness tolerances must be
   finite.
 - Empty AMQP keys and webhook secrets are refused.
