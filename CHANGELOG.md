@@ -97,6 +97,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A passkey-setup sign-in replaces the session whole: both cookies are adopted, the earlier session's are
+  removed, and none stays in the anonymous transport. Before, the client could keep the earlier user's refresh
+  cookie and become that user again on the next refresh.
 - A client that has been idle longer than the access token lives can refresh again. The server's access cookie
   expires with the token, and the SDK read the tenant and organization for the refresh from it; it now remembers
   them with the session, until logout or close. gRPC clients refresh first where only that cookie has expired.

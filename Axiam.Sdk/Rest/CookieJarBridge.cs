@@ -33,9 +33,14 @@ internal static class CookieJarBridge
         ArgumentNullException.ThrowIfNull(to);
         ArgumentNullException.ThrowIfNull(baseUri);
 
-        foreach (Cookie cookie in from.GetCookies(baseUri))
+        // Both paths: GetCookies returns only what matches the URL, and axiam_refresh is scoped to the
+        // refresh path.
+        foreach (Uri uri in new[] { baseUri, new Uri(baseUri, AxiamHttpMessageHandler.RefreshPath) })
         {
-            to.Add(baseUri, cookie);
+            foreach (Cookie cookie in from.GetCookies(uri))
+            {
+                to.Add(baseUri, cookie);
+            }
         }
     }
 }

@@ -635,7 +635,11 @@ public sealed partial class AxiamClient
     {
         if (_anonymousPrimaryHandler is HttpClientHandler real)
         {
+            // The earlier session's cookies first, or one the server does not send again would stay beside the
+            // new ones; the anonymous jar last, or the new session would ride on the next anonymous call.
+            ExpireAll(_cookieContainer);
             CookieJarBridge.Copy(real.CookieContainer, _cookieContainer, _baseUrl);
+            ExpireAll(real.CookieContainer);
         }
     }
 }

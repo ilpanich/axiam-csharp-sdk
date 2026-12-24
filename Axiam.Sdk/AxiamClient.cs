@@ -669,15 +669,15 @@ public sealed partial class AxiamClient : IDisposable
             ExpireAll(anonymous.CookieContainer);
         }
 
-        AdoptSession();
+        _authHandler.ReleaseStaticBearerToken();
         _authHandler.ResetCsrfToken();
+    }
 
-        static void ExpireAll(CookieContainer jar)
+    private static void ExpireAll(CookieContainer jar)
+    {
+        foreach (Cookie cookie in jar.GetAllCookies())
         {
-            foreach (Cookie cookie in jar.GetAllCookies())
-            {
-                cookie.Expired = true;
-            }
+            cookie.Expired = true;
         }
     }
 
