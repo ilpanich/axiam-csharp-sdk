@@ -1374,12 +1374,55 @@ public sealed class ManifestApi
         Guid roleId = res.Roles[rebind.Wanted.Role];
         Guid? newResourceId = rebind.Wanted.Resource is { } r ? res.Resources[r] : null;
 
-        await UnassignAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
+        // A cancelled caller does not leave the subject with neither binding: restore with a token of our own
+        // (the client's request timeout still bounds it), then let the cancellation through.
+        Task RestoreAsync() => AssignAsync(
+            kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope,
+            CancellationToken.None);
+
+        async Task RestoreAfterCancellationAsync(OperationCanceledException cancelled)
+        {
+            try
+            {
+                await RestoreAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+            {
+                throw new OperationCanceledException(
+                    "the apply was cancelled during a rebind and the restore FAILED — the subject may hold NEITHER the previous nor the new binding",
+                    ex,
+                    cancelled.CancellationToken);
+            }
+        }
+
+        try
+        {
+            await UnassignAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The server may have carried the unassign out. A refused restore here means it had not.
+            try
+            {
+                await RestoreAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+            {
+                // Nothing to add to the cancellation.
+            }
+
+            throw;
+        }
 
         try
         {
             await AssignAsync(kind, roleId, subjectId, newResourceId, rebind.Wanted.Inherit, rebind.Current.TenantScope, token)
                 .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException cancelled)
+        {
+            await RestoreAfterCancellationAsync(cancelled).ConfigureAwait(false);
+            throw;
         }
         catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
         {
@@ -1387,8 +1430,7 @@ public sealed class ManifestApi
             string? restoreError = null;
             try
             {
-                await AssignAsync(kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope, token)
-                    .ConfigureAwait(false);
+                await RestoreAsync().ConfigureAwait(false);
                 restored = true;
             }
             catch (Exception ex2) when (ex2 is AuthError or AuthzError or NetworkError)

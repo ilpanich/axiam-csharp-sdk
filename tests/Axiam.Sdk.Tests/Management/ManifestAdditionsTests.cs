@@ -389,6 +389,70 @@ public sealed class ManifestAdditionsTests
         Assert.Equal(new[] { scope }, held.TenantScope);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACancelledRebindRestoresThePreviousBinding(bool duringTheUnassign)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        Guid oldSite = fake.SeedResource("site-1");
+        Guid role = fake.SeedRole("Concierge", isGlobal: false);
+        Guid user = fake.SeedUser("ann");
+        fake.SeedAssignment(new Assignment("users", role, user, oldSite, false, null));
+        using var cancel = new CancellationTokenSource();
+        if (duringTheUnassign)
+        {
+            fake.CancelOnUnassign = cancel;
+        }
+        else
+        {
+            fake.CancelOnAssign = cancel;
+        }
+
+        ManagementManifest manifest = ManagementManifest.Builder()
+            .Resource("s1", "site-1", "site")
+            .Role("concierge", "Concierge", "Concierge")
+            .User("ann", "ann", "ann@example.test")
+            .AssignRole("ann", "concierge", "s1")
+            .Build();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assignment held = Assert.Single(fake.Assignments, a => a.Subject == user);
+        Assert.Equal(oldSite, held.ResourceId);
+        Assert.False(held.Inherit);
+    }
+
+    [Fact]
+    public async Task ACancelledRebindWhoseRestoreFailsSaysThatNeitherBindingIsHeld()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        Guid oldSite = fake.SeedResource("site-1");
+        Guid role = fake.SeedRole("Concierge", isGlobal: false);
+        Guid user = fake.SeedUser("ann");
+        fake.SeedAssignment(new Assignment("users", role, user, oldSite, true, null));
+        using var cancel = new CancellationTokenSource();
+        fake.CancelOnAssign = cancel;
+        fake.RefuseAllAssigns = true;
+
+        ManagementManifest manifest = ManagementManifest.Builder()
+            .Resource("s1", "site-1", "site")
+            .Role("concierge", "Concierge", "Concierge")
+            .User("ann", "ann", "ann@example.test")
+            .AssignRole("ann", "concierge", "s1", inherit: false)
+            .Build();
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assert.Contains("NEITHER", error.Message, StringComparison.Ordinal);
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Empty(fake.Assignments);
+    }
+
     /// <summary>
     /// When BOTH the re-assign and the restore assign fail, the outcome says the restore
     /// failed too — the subject is left holding neither binding, and the caller is told
@@ -1074,6 +1138,12 @@ public sealed class ManifestAdditionsTests
         /// <summary>Refuses this many assigns, then accepts again.</summary>
         internal int RefuseNextAssigns;
 
+        /// <summary>Cancels the caller's token while the next assign is in flight.</summary>
+        internal CancellationTokenSource? CancelOnAssign;
+
+        /// <summary>Carries the next unassign out, then cancels the caller's token before it is answered.</summary>
+        internal CancellationTokenSource? CancelOnUnassign;
+
         /// <summary>Refuses every unassign.</summary>
         internal bool RefuseUnassign;
 
@@ -1352,6 +1422,13 @@ public sealed class ManifestAdditionsTests
                     };
                     Guid subject = Guid.Parse(body![subjectField]!.GetValue<string>());
                     Guid? resourceId = NodeGuid(body["resource_id"]);
+                    if (CancelOnAssign is { } onAssign)
+                    {
+                        CancelOnAssign = null;
+                        onAssign.Cancel();
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
                     if (RefuseAllAssigns || RefuseNextAssigns-- > 0 || (resourceId is not null && resourceId == RefuseAssignAt))
                     {
                         return Text(400, "resource refuses this assignment");
@@ -1386,6 +1463,13 @@ public sealed class ManifestAdditionsTests
                     Guid? resourceId = ParseQueryGuid(query, "resource_id");
                     int before = Assignments.Count;
                     Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);
+                    if (CancelOnUnassign is { } onUnassign)
+                    {
+                        CancelOnUnassign = null;
+                        onUnassign.Cancel();
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
                     return Assignments.Count == before ? Empty(404) : Empty(204);
                 }
 

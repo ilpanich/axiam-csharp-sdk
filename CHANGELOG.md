@@ -125,6 +125,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancelling one caller no longer aborts the token refresh the others are waiting for, and all callers
   waiting on a failing refresh receive that one failure instead of each sending their own.
 - `OpaqueExchange` no longer leaks its native state when a server message is missing.
+- Cancelling a manifest `ApplyAsync` while it moves a role binding restores the previous binding before the
+  cancellation reaches you. If the restore fails, the exception's message says the subject may hold neither.
 - A permission check that was still in flight when you signed in as someone else is no longer kept in the
   decision memo, so the new user cannot get the previous user's answer from it.
 - A token refresh also clears the decision memo (§17.1 rule 9).
