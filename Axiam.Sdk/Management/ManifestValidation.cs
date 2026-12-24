@@ -41,11 +41,13 @@ internal static class ManifestValidation
 
         // Two specs with one natural name are one server object: each would remove what the other lists,
         // and access would alternate between runs.
-        SameName(manifest.Resources.Select(r => (r.Key, (r.Name, r.Parent))), "resources", problems);
-        SameName(manifest.Roles.Select(r => (r.Key, r.Name)), "roles", problems);
-        SameName(manifest.Groups.Select(g => (g.Key, g.Name)), "groups", problems);
-        SameName(manifest.Users.Select(u => (u.Key, u.Username)), "users", problems);
-        SameName(manifest.ServiceAccounts.Select(a => (a.Key, a.Name)), "service accounts", problems);
+        SameName(
+            manifest.Resources.Select(r => (r.Key, (r.Name, r.Parent))), "resources", problems,
+            n => n.Parent is null ? $"'{n.Name}'" : $"'{n.Name}' under '{n.Parent}'");
+        SameName(manifest.Roles.Select(r => (r.Key, r.Name)), "roles", problems, n => $"'{n}'");
+        SameName(manifest.Groups.Select(g => (g.Key, g.Name)), "groups", problems, n => $"'{n}'");
+        SameName(manifest.Users.Select(u => (u.Key, u.Username)), "users", problems, n => $"'{n}'");
+        SameName(manifest.ServiceAccounts.Select(a => (a.Key, a.Name)), "service accounts", problems, n => $"'{n}'");
 
         foreach (ManagementManifest.ResourceSpec resource in manifest.Resources)
         {
@@ -256,11 +258,11 @@ internal static class ManifestValidation
         }
     }
 
-    private static void SameName<TName>(IEnumerable<(string Key, TName Name)> specs, string what, List<string> problems)
+    private static void SameName<TName>(IEnumerable<(string Key, TName Name)> specs, string what, List<string> problems, Func<TName, string> quote)
     {
         foreach (var same in specs.GroupBy(s => s.Name).Where(g => g.Count() > 1))
         {
-            problems.Add($"{what} {string.Join(" and ", same.Select(s => $"'{s.Key}'"))} share one name; " +
+            problems.Add($"{what} {string.Join(" and ", same.Select(s => $"'{s.Key}'"))} share the name {quote(same.Key)}; " +
                          "declare it once");
         }
     }

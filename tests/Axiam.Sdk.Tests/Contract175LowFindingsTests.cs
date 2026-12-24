@@ -81,4 +81,19 @@ public class Contract175LowFindingsTests
         Assert.Equal(generation, client.RefreshGuard.Generation);
         Assert.Empty(handler.Requests);
     }
+
+    [Fact]
+    public void ADuplicateNaturalName_IsReportedWithTheNameAndBothKeys()
+    {
+        var manifest = new ManagementManifest
+        {
+            Roles = [new("first", "Editors", ""), new("second", "Editors", "")],
+        };
+
+        Exception error = Assert.ThrowsAny<Exception>(() => ManifestValidation.Validate(manifest));
+
+        Assert.Contains("'first'", error.Message);
+        Assert.Contains("'second'", error.Message);
+        Assert.Contains("'Editors'", error.Message);
+    }
 }
