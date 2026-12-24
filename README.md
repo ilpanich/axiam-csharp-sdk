@@ -551,7 +551,8 @@ Notes:
   skew), and `nonce` (an empty expected nonce is refused before the code is spent). Any failure raises `AuthError` with a stable `Reason` — one of
   `invalid_alg`, `unknown_kid`, `invalid_signature`, `invalid_issuer`,
   `invalid_audience`, `token_expired`, `nonce_mismatch` — and discards the entire token
-  set (no partial success).
+  set (no partial success). `OidcExchangeAsync` also refuses an answer that carries no ID token at all
+  (`id_token_missing`), because nothing in it would then have been checked.
 
 See [`examples/AspNetCoreSample`](examples/AspNetCoreSample) for a runnable
 `MapAxiamOidcLogin` wiring and [`examples/Quickstart`](examples/Quickstart) for the

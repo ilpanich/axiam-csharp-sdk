@@ -6,7 +6,7 @@ using Axiam.Sdk.Core;
 namespace Axiam.Sdk.Auth.Oidc;
 
 /// <summary>
-/// The seven CONTRACT.md &#167;12.3 rule 3 / &#167;12.4 stable, machine-readable ID-token
+/// The CONTRACT.md &#167;12.3 rule 3 / &#167;12.4 stable, machine-readable ID-token
 /// validation failure reason codes, carried on the resulting <see cref="AuthError.Reason"/>.
 /// Exact wire spelling — used verbatim, never translated or localized.
 /// </summary>
@@ -33,6 +33,9 @@ public static class IdTokenFailureReasons
 
     /// <summary>The <c>nonce</c> claim was absent or did not match (&#167;12.4 rule 6).</summary>
     public const string NonceMismatch = "nonce_mismatch";
+
+    /// <summary>A code exchange was answered without an ID token.</summary>
+    public const string IdTokenMissing = "id_token_missing";
 }
 
 /// <summary>
@@ -105,7 +108,7 @@ internal readonly record struct IdTokenExpectations(
 /// mapping, so both halves are independently testable — ported as one pair from the
 /// TypeScript reference.
 /// <para>
-/// Every failure raises <see cref="AuthError"/> carrying one of the seven stable
+/// Every failure raises <see cref="AuthError"/> carrying one of the stable
 /// <see cref="IdTokenFailureReasons"/> codes (&#167;12.3 rule 3). Rule 7 (all-or-nothing
 /// discard) is enforced by the caller (<c>AxiamClient</c>'s <c>ToTokenSetAsync</c>): it
 /// never returns an <see cref="OidcTokenSet"/> whose ID token failed here, so

@@ -341,7 +341,8 @@ public sealed partial class AxiamClient
     /// <remarks>
     /// <paramref name="params"/>.<see cref="OidcExchangeParams.Nonce"/> is mandatory: this
     /// grant always requests the <c>"openid"</c> scope, so &#167;12.4 rule 6 always applies.
-    /// If ANY &#167;12.4 rule fails, the whole token set is discarded and
+    /// If ANY &#167;12.4 rule fails, or the response carries no ID token
+    /// (<see cref="IdTokenFailureReasons.IdTokenMissing"/>), the whole token set is discarded and
     /// <see cref="AuthError"/> is raised with the matching <see cref="AuthError.Reason"/>
     /// code — the access and refresh tokens from the same response are never returned
     /// (&#167;12.4 rule 7).
@@ -374,6 +375,14 @@ public sealed partial class AxiamClient
         AppendOidcClientSecretIfConfigured(form);
 
         TokenResponseWire wire = await PostTokenAsync(configuration, form, tenantId, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(wire.IdToken))
+        {
+            // Without one, no signature, audience or nonce is ever checked.
+            throw new AuthError(
+                $"id_token validation failed ({IdTokenFailureReasons.IdTokenMissing}): the token response carries no id_token",
+                IdTokenFailureReasons.IdTokenMissing);
+        }
+
         var expectations = new IdTokenExpectations(configuration.Issuer, clientId, HasNonce: true, @params.Nonce, _oidcClockSkewSeconds);
         return await ToTokenSetAsync(wire, configuration, expectations, cancellationToken).ConfigureAwait(false);
     }

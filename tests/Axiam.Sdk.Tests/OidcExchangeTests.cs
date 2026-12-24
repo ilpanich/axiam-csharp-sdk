@@ -102,6 +102,34 @@ public class OidcExchangeTests
         Assert.Equal("[SENSITIVE]", result.IdToken!.Value.ToString());
     }
 
+    /// <summary>This grant always asks for <c>openid</c> and expects a nonce, so an answer without an ID token
+    /// proves nobody's identity: the other tokens are not handed out.</summary>
+    [Theory]
+    [InlineData("openid")]
+    [InlineData("profile")]
+    [InlineData(null)]
+    public async Task AnAnswerWithoutAnIdTokenIsRefused(string? scope)
+    {
+        (RoutingHandler handler, _, AxiamClient client) = SetUp();
+        foreach (string? idToken in new[] { null, string.Empty })
+        {
+            handler.Map("/oauth2/token", _ => OidcTestKit.JsonOk(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+            {
+                ["access_token"] = "access-abc",
+                ["token_type"] = "Bearer",
+                ["expires_in"] = 900,
+                ["refresh_token"] = "refresh-xyz",
+                ["scope"] = scope,
+                ["id_token"] = idToken,
+            })));
+
+            AuthError error = await Assert.ThrowsAsync<AuthError>(() => client.OidcExchangeAsync(ExchangeParams()));
+
+            Assert.Equal("id_token_missing", error.Reason);
+            Assert.DoesNotContain("access-abc", error.ToString());
+        }
+    }
+
     // ------------------------------------------------------------------
     // §12.4 ID-token failure modes — one test per rule, exact reason codes.
     // ------------------------------------------------------------------

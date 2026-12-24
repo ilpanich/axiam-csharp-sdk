@@ -21,7 +21,7 @@ public class AuthError : Exception
 {
     /// <summary>
     /// An OPTIONAL, stable, machine-readable failure code. Populated only for a
-    /// CONTRACT.md &#167;12.4 ID-token validation failure, with one of the seven
+    /// CONTRACT.md &#167;12.4 ID-token validation failure, with one of the
     /// contract-fixed reason strings in <see cref="Auth.Oidc.IdTokenFailureReasons"/>
     /// (&#167;12 T1 reference judgment call 2: the reason code rides on this EXISTING
     /// <see cref="AuthError"/> type via this additive property, rather than a second
@@ -44,7 +44,7 @@ public class AuthError : Exception
     /// </summary>
     /// <param name="message">Describes the authentication failure (CONTRACT.md &#167;2 MUST).</param>
     /// <param name="reason">
-    /// One of the seven CONTRACT.md &#167;12.4 reason codes, or <c>null</c> for a
+    /// One of the CONTRACT.md &#167;12.4 reason codes, or <c>null</c> for a
     /// non-ID-token <see cref="AuthError"/>.
     /// </param>
     public AuthError(string message, string? reason) : base(message)

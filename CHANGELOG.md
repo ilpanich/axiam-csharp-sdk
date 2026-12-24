@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Manifest `PlanAsync`/`ApplyAsync` refuse a tenant that holds two resources with the declared name under the
   declared parent**, with `NetworkError` and before any write. They used to reconcile whichever the server listed
   first. Rename or remove one of the two, then run it again.
+- **`OidcExchangeAsync` refuses an answer without an `id_token`** (`AuthError`, reason `id_token_missing`), and with
+  it "Login with AXIAM" answers `401`. AXIAM issues one for every such exchange; if you see this, look at what
+  answers your token endpoint. Refreshes and the other grants are unaffected.
 - **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
   your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
   `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep
@@ -90,6 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opted-in one authorizes only what it lists (`[AxiamAccess]` and policy guards).
 - A JWKS key naming another algorithm is unusable.
 - A SET's `iat` is bounded on both sides.
+- A code exchange without an ID token is refused, and its other tokens are dropped.
 - A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
   are not bound on the wrong one.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
@@ -123,6 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AxiamOidcLoginOptions.TenantId`.
 - Manifests bind one role to one subject on several resources; `PlanChange.Remove`, `ApplyStatus.Removed`.
 - `ReplayGuard.Forget` is public.
+- `IdTokenFailureReasons.IdTokenMissing`.
 
 ### Fixed
 
