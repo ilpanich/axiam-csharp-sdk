@@ -796,6 +796,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         _authHandler.ReleaseStaticBearerToken();
         _session.Ids = ReadSessionIds(ReadCookie(AccessCookieName));
+        _decisionMemo.Clear(); // also drops a question asked while the sign-in was running
     }
 
     // ------------------------------------------------------------------

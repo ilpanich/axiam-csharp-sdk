@@ -212,7 +212,7 @@ public class Contract175ClearCredentialsTests
     private static ServerReply DeviceReply() =>
         new(200, "{\"access_token\":\"device-token\",\"token_type\":\"Bearer\",\"expires_in\":900}");
 
-    private static (byte[] Cert, byte[] Key) Identity()
+    internal static (byte[] Cert, byte[] Key) Identity()
     {
         using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP384);
         var request = new CertificateRequest("CN=device", key, HashAlgorithmName.SHA384);

@@ -258,8 +258,10 @@ public sealed partial class AxiamClient
         // refresh-exempt whenever staticBearerToken is set (see that class). It still
         // needs a real delegate to satisfy RefreshGuard's constructor, and one that fails
         // loudly is the right shape for something that must never run.
-        _refreshGuard = new RefreshGuard(_ => throw new AuthError(
-            "unreachable: a device-credentialed handle never attempts a token refresh (CONTRACT.md §6.1 rule 6)"));
+        // Once a login has replaced the device credential, the session refreshes like any other.
+        _refreshGuard = new RefreshGuard(cancellationToken => _authHandler!.StaticBearerToken is null
+            ? DoHttpRefreshAsync(cancellationToken)
+            : throw new AuthError("a device credential is never refreshed (CONTRACT.md §6.1 rule 6)"));
 
         _authHandler = new AxiamHttpMessageHandler(
             _cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard, staticBearerToken: deviceAccessToken)
@@ -301,7 +303,7 @@ public sealed partial class AxiamClient
         };
 
         _decisionMemo = new DecisionMemo(_options.DecisionMemoTtl);
-        _authz = new AuthzRestClient(_httpClient, _options, _telemetry, _decisionMemo);
+        _authz = new AuthzRestClient(_httpClient, _options, _telemetry, _decisionMemo, actingTenant: _actingTenant);
 
         InitializeOidcState();
     }

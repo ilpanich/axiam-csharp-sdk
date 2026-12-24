@@ -116,6 +116,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cancelling one caller no longer aborts the token refresh the others are waiting for, and all callers
   waiting on a failing refresh receive that one failure instead of each sending their own.
 - `OpaqueExchange` no longer leaks its native state when a server message is missing.
+- A permission check that was still in flight when you signed in as someone else is no longer kept in the
+  decision memo, so the new user cannot get the previous user's answer from it.
+- A device-credentialed client now keys memoized decisions by its `ActingTenant`, and can refresh its token once
+  you have signed in with it. The device token itself is still never refreshed.
 
 ### Declined
 
