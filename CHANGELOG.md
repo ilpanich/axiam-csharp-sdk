@@ -7,13 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes: what stops working, and what to set
+
+- **A guard without an audience no longer starts.** `AxiamAuthMiddleware` throws `ValidationError` while the
+  pipeline is built, and `JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync` throw it on the first call. Set
+  `ExpectedAudience` (`"axiam:user"` for people, `"axiam:m2m"` for machines) or `ExpectedAudiences`; to keep
+  accepting any audience of the tenant, set `AcceptAnyTenantAudience`.
+- **UMA permission tokens are refused** by the guards. A UMA resource server sets `AcceptPermissionTokens`.
+- **Tokens without a non-empty `sub`, or with a time claim that is `null`, a string, negative or past the year
+  9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
+- **SSF:** a SET whose `iat` is older than the replay window or more than 300 s ahead is refused. Keep the
+  clock synchronized. `IReplayStore.CheckAndRecord` now receives the window plus 600 s.
+- **Empty AMQP signing keys and webhook secrets are refused**, and infinite tolerances (`TimeSpan.MaxValue`,
+  `Timeout.InfiniteTimeSpan`) on webhooks, DPoP, AMQP, reactors and SSF.
+- **A JWK that names another algorithm than `EdDSA` verifies nothing.**
+- **Manifests: `apply` now removes assignments.** For a role a subject's bindings name, every direct
+  assignment of that role that is not listed is removed. Run `plan` first. Binding one role on several
+  resources needs an AXIAM 1.75 server. Two specs with one natural name are refused.
+- **A `MapAxiamOidcLogin` application whose client has a tenant slug and never signs in** must set
+  `AxiamOidcLoginOptions.TenantId`; the login route now throws `ValidationError` instead of failing at the
+  callback.
+- **Source:** `ApplyStatus` gains `Removed` (an exhaustive `switch` needs the case).
+
 ### Security
 
+- Guards require an audience decision, a non-empty `sub`, and refuse permission tokens unless opted in; an
+  opted-in one authorizes only what it lists (`[AxiamAccess]` and policy guards).
+- A JWKS key naming another algorithm is unusable.
+- A SET's `iat` is bounded on both sides.
+- Time claims are range-checked on the raw payload before any conversion, and freshness tolerances must be
+  finite.
+- Empty AMQP keys and webhook secrets are refused.
 - OPAQUE: a password holding a NUL character is refused with an `ArgumentException` before the native library
   is called, which would otherwise use only the part before it. **Upgrade note:** an account enrolled with such a
   password was enrolled with the truncated value.
 - The AMQP event consumer releases a delivery's nonce when a failed handler requeues it, so the redelivery is
   processed instead of being discarded as a replay.
+
+### Added
+
+- `AxiamOptions`/`AxiamClientOptions`: `ExpectedAudiences`, `AcceptAnyTenantAudience`, `AcceptPermissionTokens`
+  (and the same three on `JwksVerifier`); `JwksVerifier.ReadPermissions`;
+  `ClaimsPrincipal.GetAxiamPermissions()`.
+- `AxiamOidcLoginOptions.TenantId`.
+- Manifests bind one role to one subject on several resources; `PlanChange.Remove`, `ApplyStatus.Removed`.
+- `ReplayGuard.Forget` is public.
+
+### Fixed
+
+- Cancelling one caller no longer aborts the token refresh the others are waiting for, and all callers
+  waiting on a failing refresh receive that one failure instead of each sending their own.
+- `OpaqueExchange` no longer leaks its native state when a server message is missing.
+
+### Declined
+
+- `SecP256r1MLKEM768`/`SecP384r1MLKEM1024` and `prefer_strongest_kex` (§6.2 rules 7 and 8): .NET has no
+  per-connection key-exchange group setting. See the README.
 
 ## [1.7.1] - 2026-12-22
 

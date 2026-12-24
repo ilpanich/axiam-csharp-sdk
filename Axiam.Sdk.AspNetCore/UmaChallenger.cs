@@ -32,6 +32,9 @@ namespace Axiam.Sdk.AspNetCore;
 /// caller who was going to be refused is refused either way; letting a
 /// Protection API outage turn a deny into a 503 would hand the outage a second
 /// consequence, and letting it turn into an allow would be a security bug.</para>
+///
+/// <para>The guard refuses the permission token this challenge leads to unless
+/// <see cref="Axiam.Sdk.Options.AxiamOptions.AcceptPermissionTokens"/> is set.</para>
 /// </remarks>
 public sealed class UmaChallenger
 {
