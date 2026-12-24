@@ -123,8 +123,8 @@ internal static class ManifestValidation
     /// <summary>
     /// CONTRACT.md &#167;27.6.1 item 2 (contract 1.51): checks one subject's
     /// <see cref="ManagementManifest.RoleBinding"/> list — dangling role/resource
-    /// references, a role bound twice to this subject (plain-and-scoped included, the
-    /// server's <c>(subject, role)</c> uniqueness expressed client-side), and a global
+    /// references, a role bound twice on one resource (the
+    /// server's <c>(subject, role, resource)</c> uniqueness expressed client-side), and a global
     /// role bound with <c>inherit: false</c> (the server refuses it with <c>400</c>; an
     /// SDK MAY pre-empt it, and this one does, since it needs no server state).
     /// </summary>
@@ -238,13 +238,13 @@ internal static class ManifestValidation
             }
         }
 
-        foreach (var group in (bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
-                 .GroupBy(b => b.Role, StringComparer.Ordinal)
+        foreach (var twice in (bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
+                 .GroupBy(b => (b.Role, b.Resource))
                  .Where(g => g.Count() > 1))
         {
-            problems.Add($"{subjectDescription} binds role '{group.Key}' more than once " +
-                         "(plain and/or resource-scoped); the server keys an assignment on " +
-                         "(subject, role) alone, so this describes a state it cannot hold");
+            string where = twice.Key.Resource is { } resource ? $"on resource '{resource}'" : "tenant-wide";
+            problems.Add($"{subjectDescription} binds role '{twice.Key.Role}' {where} more than once; " +
+                         "an assignment is keyed on (subject, role, resource)");
         }
     }
 

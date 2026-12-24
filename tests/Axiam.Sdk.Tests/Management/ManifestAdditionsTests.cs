@@ -306,19 +306,15 @@ public sealed class ManifestAdditionsTests
     }
 
     /// <summary>
-    /// Changing a binding's resource is unassign then assign, in that order, and the
-    /// server binding's <c>tenant_scope</c> survives the change. This is the regression
-    /// test for the "dropping tenant_scope on rebind" mutation the Go port missed — if
-    /// <c>RebindAsync</c>'s assign call passed <c>null</c> instead of
-    /// <c>rebind.Current.TenantScope</c>, the assertion on <c>sent[1]</c> below fails.
+    /// A changed <c>inherit</c> is unassign then assign on the same resource, and the server
+    /// binding's <c>tenant_scope</c> survives the change.
     /// </summary>
     [Fact]
-    public async Task AChangedBindingIsUnassignThenAssignAndKeepsTenantScope()
+    public async Task AChangedInheritIsUnassignThenAssignAndKeepsTenantScope()
     {
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
         Guid oldSite = fake.SeedResource("site-1");
-        fake.SeedResource("site-2");
         Guid role = fake.SeedRole("Concierge", isGlobal: false);
         Guid user = fake.SeedUser("ann");
         Guid scope = Guid.NewGuid();
@@ -326,10 +322,9 @@ public sealed class ManifestAdditionsTests
 
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("s1", "site-1", "site")
-            .Resource("s2", "site-2", "site")
             .Role("concierge", "Concierge", "Concierge")
             .User("ann", "ann", "ann@example.test")
-            .AssignRole("ann", "concierge", "s2")
+            .AssignRole("ann", "concierge", "s1", inherit: false)
             .Build();
 
         ManagementPlan plan = await client.Management.Manifest.PlanAsync(manifest);
@@ -366,19 +361,17 @@ public sealed class ManifestAdditionsTests
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
         Guid oldSite = fake.SeedResource("site-1");
-        Guid newSite = fake.SeedResource("site-2");
         Guid role = fake.SeedRole("Concierge", isGlobal: false);
         Guid user = fake.SeedUser("ann");
         Guid scope = Guid.NewGuid();
         fake.SeedAssignment(new Assignment("users", role, user, oldSite, false, new[] { scope }));
-        fake.RefuseAssignAt = newSite;
+        fake.RefuseNextAssigns = 1;
 
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("s1", "site-1", "site")
-            .Resource("s2", "site-2", "site")
             .Role("concierge", "Concierge", "Concierge")
             .User("ann", "ann", "ann@example.test")
-            .AssignRole("ann", "concierge", "s2")
+            .AssignRole("ann", "concierge", "s1")
             .Build();
 
         ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
@@ -410,7 +403,6 @@ public sealed class ManifestAdditionsTests
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
         Guid oldSite = fake.SeedResource("site-1");
-        fake.SeedResource("site-2");
         Guid role = fake.SeedRole("Concierge", isGlobal: false);
         Guid user = fake.SeedUser("ann");
         fake.SeedAssignment(new Assignment("users", role, user, oldSite, true, null));
@@ -418,10 +410,9 @@ public sealed class ManifestAdditionsTests
 
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("s1", "site-1", "site")
-            .Resource("s2", "site-2", "site")
             .Role("concierge", "Concierge", "Concierge")
             .User("ann", "ann", "ann@example.test")
-            .AssignRole("ann", "concierge", "s2")
+            .AssignRole("ann", "concierge", "s1", inherit: false)
             .Build();
 
         ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
@@ -437,25 +428,20 @@ public sealed class ManifestAdditionsTests
     }
 
     /// <summary>
-    /// One role bound twice to one subject is a state the server cannot hold — rejected
-    /// with zero wire calls, naming the subject and the role. Asserts the SPECIFIC message
-    /// content and the specific zero-calls count, per the Go-port lesson: a test whose only
-    /// possible failure is not the one it names can pass for the wrong reason. This is the
-    /// regression test for the "removing the bound-twice check" mutation.
+    /// One (subject, role, resource) listed twice is rejected with zero wire calls, naming all
+    /// three — plain twice and a difference in <c>inherit</c> alone included.
     /// </summary>
     [Fact]
-    public async Task OneRoleBoundTwiceToOneSubjectIsRefusedWithNoWireCall()
+    public async Task TheSameRoleAndResourceListedTwiceIsRefusedWithNoWireCall()
     {
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
-        int before = Mark(fake);
         ManagementManifest manifest = ManagementManifest.Builder()
             .Resource("s1", "site-1", "site")
-            .Resource("s2", "site-2", "site")
             .Role("resident", "Resident", "Lives here")
             .User("ann", "ann", "ann@example.test")
             .AssignRole("ann", "resident", "s1")
-            .AssignRole("ann", "resident", "s2")
+            .AssignRole("ann", "resident", "s1", inherit: false)
             .Build();
 
         NetworkError thrown = await Assert.ThrowsAsync<NetworkError>(
@@ -463,20 +449,18 @@ public sealed class ManifestAdditionsTests
 
         Assert.Contains("'ann'", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("'resident'", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("'s1'", thrown.Message, StringComparison.Ordinal);
         Assert.Contains("more than once", thrown.Message, StringComparison.Ordinal);
-        Assert.Equal(before, Mark(fake));
 
-        // Plain and scoped at once is the same impossibility.
-        ManagementManifest mixed = ManagementManifest.Builder()
-            .Resource("s1", "site-1", "site")
+        ManagementManifest plainTwice = ManagementManifest.Builder()
             .Role("resident", "Resident", "Lives here")
             .Group("g", "G", "G")
             .GroupRole("g", "resident")
-            .GroupRole("g", "resident", "s1")
+            .GroupRole("g", "resident")
             .Build();
 
-        await Assert.ThrowsAsync<NetworkError>(() => client.Management.Manifest.PlanAsync(mixed));
-        Assert.Equal(before, Mark(fake));
+        await Assert.ThrowsAsync<NetworkError>(() => client.Management.Manifest.PlanAsync(plainTwice));
+        Assert.Empty(fake.Requests);
     }
 
     /// <summary>A binding naming a resource key no <c>Resource(...)</c> spec declares is
@@ -547,10 +531,10 @@ public sealed class ManifestAdditionsTests
         Assert.Equal(before, Mark(fake)); // zero wire calls
     }
 
-    /// <summary>A plain binding whose server assignment is scoped is an <c>Update</c>: the
-    /// string shape means "no resource" (&#167;27.6.1 item 2).</summary>
+
+    /// <summary>A plain binding means "tenant-wide": over a scoped assignment it is an addition and a removal.</summary>
     [Fact]
-    public async Task APlainBindingOverAScopedAssignmentIsAnUpdate()
+    public async Task APlainBindingOverAScopedAssignmentAddsTenantWideAndRemovesTheScopedOne()
     {
         var fake = new TenantFake();
         using AxiamClient client = BuildClient(fake);
@@ -566,8 +550,9 @@ public sealed class ManifestAdditionsTests
             .Build();
 
         ManagementPlan plan = await client.Management.Manifest.PlanAsync(manifest);
-        PlannedAction binding = plan.Actions.Single(a => a.Target == PlanTarget.UserRole);
-        Assert.Equal(PlanChange.Update, binding.Change);
+        Assert.Equal(
+            [PlanChange.Create, PlanChange.Remove],
+            plan.Actions.Where(a => a.Target == PlanTarget.UserRole).Select(a => a.Change));
     }
 
     /// <summary>
@@ -735,13 +720,279 @@ public sealed class ManifestAdditionsTests
         Assert.True(plan.IsConverged, string.Join("; ", plan.Changes.Select(c => c.Summary)));
     }
 
+    // ---- One role on several resources (contract 1.75, RS-1) ----------------------
+
+    public static TheoryData<string> SubjectKinds => new() { "users", "groups", "service-accounts" };
+
+    private sealed record Held(TenantFake Fake, AxiamClient Client, Guid Role, Guid Subject, Guid A, Guid B);
+
+    private static Held Seed(string kind)
+    {
+        var fake = new TenantFake();
+        Guid a = fake.SeedResource("site-a");
+        Guid b = fake.SeedResource("site-b");
+        Guid role = fake.SeedRole("Resident", isGlobal: false);
+        Guid subject = kind switch
+        {
+            "users" => fake.SeedUser("subject"),
+            "groups" => fake.SeedGroup("subject"),
+            _ => fake.SeedServiceAccount("subject"),
+        };
+        return new Held(fake, BuildClient(fake), role, subject, a, b);
+    }
+
+    /// <summary>A manifest binding role <c>resident</c> once per entry; <c>null</c> is tenant-wide,
+    /// a trailing <c>!</c> is <c>inherit: false</c>.</summary>
+    private static ManagementManifest Binding(string kind, params string?[] resources)
+    {
+        ManifestBuilder builder = ManagementManifest.Builder()
+            .Resource("a", "site-a", "site")
+            .Resource("b", "site-b", "site")
+            .Role("resident", "Resident", "Resident");
+        _ = kind switch
+        {
+            "users" => builder.User("s", "subject", "subject@example.test"),
+            "groups" => builder.Group("s", "subject", "subject"),
+            _ => builder.ServiceAccount("s", "subject"),
+        };
+        foreach (string? entry in resources)
+        {
+            bool inherit = entry?.EndsWith('!') != true;
+            string? resource = entry?.TrimEnd('!');
+            _ = kind switch
+            {
+                "users" => builder.AssignRole("s", "resident", resource, inherit),
+                "groups" => builder.GroupRole("s", "resident", resource, inherit),
+                _ => builder.AssignServiceAccountRole("s", "resident", resource, inherit),
+            };
+        }
+
+        return builder.Build();
+    }
+
+    private static List<PlannedAction> RoleSteps(ManagementPlan plan) => plan.Actions
+        .Where(a => a.Target is PlanTarget.UserRole or PlanTarget.GroupRole or PlanTarget.ServiceAccountRole)
+        .ToList();
+
+    private static List<RecordedRequest> Writes(Held held) => held.Fake.Requests.Where(r => r.Method != "GET").ToList();
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task TwoResourcesAndTenantWideAreThreeAssignmentsThatConverge(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        ManagementManifest manifest = Binding(kind, null, "a", "b");
+
+        Assert.Equal(3, RoleSteps(await client.Management.Manifest.PlanAsync(manifest)).Count(a => a.Change == PlanChange.Create));
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
+
+        Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
+        Assert.Equal(3, Writes(held).Count);
+        Assert.All(RoleSteps(await client.Management.Manifest.PlanAsync(manifest)), a => Assert.Equal(PlanChange.NoChange, a.Change));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AMoveAddsBeforeItRemoves(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        ManagementManifest manifest = Binding(kind, "b");
+
+        Assert.Equal(
+            [PlanChange.Create, PlanChange.Remove],
+            RoleSteps(await client.Management.Manifest.PlanAsync(manifest)).Select(a => a.Change));
+        Assert.Empty(Writes(held));
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
+
+        Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
+        Assert.Contains(report.Steps, s => s.Outcome.Status == ApplyStatus.Removed);
+        List<RecordedRequest> sent = Writes(held);
+        Assert.Equal(["POST", "DELETE"], sent.Select(r => r.Method));
+        Assert.Equal(held.B.ToString(), BodyOf(sent[0])!["resource_id"]!.GetValue<string>());
+        Assert.Contains(held.A.ToString(), sent[1].Query, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task ARefusedAdditionRemovesNothing(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.RefuseAssignAt = held.B;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "b"));
+
+        Assert.False(report.IsComplete);
+        Assert.Equal(["POST"], Writes(held).Select(r => r.Method));
+        Assert.Equal(held.A, Assert.Single(held.Fake.Assignments).ResourceId);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task ARefusedRemovalStopsAndSaysTheAssignmentRemains(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.RefuseUnassign = true;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "b"));
+
+        Assert.Equal(["POST", "DELETE"], Writes(held).Select(r => r.Method));
+        Assert.Contains("remains", report.Failure!.Outcome.Message, StringComparison.Ordinal);
+        Assert.Contains("'a'", report.Failure.Outcome.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task UnlistedAssignmentsOfANamedRoleAreRemoved_TenantWideFirst_AndOtherRolesAreLeftAlone(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        Guid other = held.Fake.SeedRole("Other", isGlobal: false);
+        Guid gone = held.Fake.SeedResource("site-c");
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.B, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, null, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, gone, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, other, held.Subject, held.A, true, null));
+
+        ManagementManifest manifest = Binding(kind, "b");
+        List<PlannedAction> removals = RoleSteps(await client.Management.Manifest.PlanAsync(manifest))
+            .Where(a => a.Change == PlanChange.Remove).ToList();
+        Assert.Equal(3, removals.Count);
+        Assert.Contains(gone.ToString(), string.Join(";", removals.Select(a => a.Summary)), StringComparison.Ordinal);
+
+        Assert.True((await client.Management.Manifest.ApplyAsync(manifest)).IsComplete);
+
+        Assert.DoesNotContain("resource_id", Writes(held)[0].Query, StringComparison.Ordinal);
+        Assert.All(Writes(held), r => Assert.Equal("DELETE", r.Method));
+        Assert.Equal(
+            [(held.Role, (Guid?)held.B), (other, held.A)],
+            held.Fake.Assignments.Select(a => (a.Role, a.ResourceId)));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task ASubjectWithNoRolesLosesNothing(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+
+        Assert.True((await client.Management.Manifest.ApplyAsync(Binding(kind))).IsComplete);
+
+        Assert.Single(held.Fake.Assignments);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AChangedInheritOnOneOfTwoTouchesOnlyThatOne(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.B, true, null));
+
+        Assert.Equal(
+            [PlanChange.NoChange, PlanChange.Update],
+            RoleSteps(await client.Management.Manifest.PlanAsync(Binding(kind, "a", "b!"))).Select(a => a.Change));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task ANewAssignmentCarriesTheTenantScopeAllHeldOnesShare(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        Guid one = Guid.NewGuid();
+        Guid two = Guid.NewGuid();
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, [one, two]));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, null, true, [two, one]));
+        ManagementManifest manifest = Binding(kind, null, "a", "b");
+
+        PlannedAction create = RoleSteps(await client.Management.Manifest.PlanAsync(manifest)).Single(a => a.Change == PlanChange.Create);
+        Assert.Contains(one.ToString(), create.Summary, StringComparison.Ordinal);
+        Assert.True((await client.Management.Manifest.ApplyAsync(manifest)).IsComplete);
+
+        Assert.Equal(
+            new[] { one, two }.Order(),
+            BodyOf(Writes(held).Single())!["tenant_scope"]!.AsArray().Select(t => Guid.Parse(t!.GetValue<string>())).Order());
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AnAdditionToAHolderWithoutTenantScopeSendsNone(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+
+        Assert.True((await client.Management.Manifest.ApplyAsync(Binding(kind, "a", "b"))).IsComplete);
+
+        Assert.False(BodyOf(Writes(held).Single())!.AsObject().ContainsKey("tenant_scope"));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task DifferingTenantScopesRefuseAnAdditionButNotARemoval(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, [Guid.NewGuid()]));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, null, true, null));
+
+        NetworkError refused = await Assert.ThrowsAsync<NetworkError>(
+            () => client.Management.Manifest.PlanAsync(Binding(kind, null, "a", "b")));
+        Assert.Contains("'resident'", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("'subject'", refused.Message, StringComparison.Ordinal);
+        Assert.Empty(Writes(held));
+
+        Assert.Equal(
+            [PlanChange.NoChange, PlanChange.Remove],
+            RoleSteps(await client.Management.Manifest.PlanAsync(Binding(kind, "a"))).Select(a => a.Change));
+    }
+
+    [Fact]
+    public async Task ARoleTheUserOnlyInheritsFromAGroupIsNeitherMatchedNorRemoved()
+    {
+        Held held = Seed("users");
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment("users", held.Role, held.Subject, held.A, true, null) { Source = "group" });
+
+        Assert.Equal([PlanChange.Create], RoleSteps(await client.Management.Manifest.PlanAsync(Binding("users", "a"))).Select(a => a.Change));
+    }
+
+    [Fact]
+    public async Task AResourceTheSameManifestCreatesReplacesATenantWideAssignmentNotListed()
+    {
+        Held held = Seed("users");
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment("users", held.Role, held.Subject, null, true, null));
+        ManagementManifest manifest = ManagementManifest.Builder()
+            .Resource("new", "site-new", "site")
+            .Role("resident", "Resident", "Resident")
+            .User("s", "subject", "subject@example.test")
+            .AssignRole("s", "resident", "new")
+            .Build();
+
+        Assert.Equal(
+            [PlanChange.Create, PlanChange.Remove],
+            RoleSteps(await client.Management.Manifest.PlanAsync(manifest)).Select(a => a.Change));
+    }
+
     /// <summary>
     /// A guard on the fake itself: it refuses a second assignment of the same role to the
     /// same subject, the server property the "bound twice" rule is about — so the tests
     /// above are not passing against a fake more permissive than the real server.
     /// </summary>
     [Fact]
-    public async Task TheFakeEnforcesOneAssignmentPerSubjectAndRole()
+    public async Task TheFakeEnforcesOneAssignmentPerSubjectRoleAndResource()
     {
         var fake = new TenantFake();
         Guid role = fake.SeedRole("R", isGlobal: false);
@@ -765,7 +1016,10 @@ public sealed class ManifestAdditionsTests
     // ================================================================================
 
     private sealed record Assignment(
-        string Kind, Guid Role, Guid Subject, Guid? ResourceId, bool Inherit, IReadOnlyList<Guid>? TenantScope);
+        string Kind, Guid Role, Guid Subject, Guid? ResourceId, bool Inherit, IReadOnlyList<Guid>? TenantScope)
+    {
+        public string Source { get; init; } = "direct";
+    }
 
     /// <summary>
     /// A small stateful fake of one tenant's management API, just enough of it to prove
@@ -788,6 +1042,12 @@ public sealed class ManifestAdditionsTests
         /// <summary>Refuses an assign that names this resource, with a 400 — the fault the
         /// binding-update restore is tested against.</summary>
         internal Guid? RefuseAssignAt;
+
+        /// <summary>Refuses this many assigns, then accepts again.</summary>
+        internal int RefuseNextAssigns;
+
+        /// <summary>Refuses every unassign.</summary>
+        internal bool RefuseUnassign;
 
         /// <summary>Refuses EVERY assign, regardless of resource — used to prove the
         /// restore-also-fails branch of a rebind (RestoreSucceeded: false).</summary>
@@ -1038,7 +1298,7 @@ public sealed class ManifestAdditionsTests
                         };
                         if (kindSubj == "users")
                         {
-                            row["source"] = "direct"; // required on a user's row since contract 1.74
+                            row["source"] = a.Source; // required on a user's row since contract 1.74
                         }
 
                         if (a.TenantScope is { Count: > 0 } ts)
@@ -1064,13 +1324,13 @@ public sealed class ManifestAdditionsTests
                     };
                     Guid subject = Guid.Parse(body![subjectField]!.GetValue<string>());
                     Guid? resourceId = NodeGuid(body["resource_id"]);
-                    if (RefuseAllAssigns || (resourceId is not null && resourceId == RefuseAssignAt))
+                    if (RefuseAllAssigns || RefuseNextAssigns-- > 0 || (resourceId is not null && resourceId == RefuseAssignAt))
                     {
                         return Text(400, "resource refuses this assignment");
                     }
 
-                    // has_role is UNIQUE(in, out): one assignment per subject and role.
-                    if (Assignments.Any(a => a.Role == roleId && a.Subject == subject))
+                    // One assignment per subject, role and resource.
+                    if (Assignments.Any(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId))
                     {
                         return Text(409, "already assigned");
                     }
@@ -1090,6 +1350,11 @@ public sealed class ManifestAdditionsTests
                 {
                     Guid roleId = Guid.Parse(roleIdStr2);
                     Guid subject = Guid.Parse(subjectIdStr);
+                    if (RefuseUnassign)
+                    {
+                        return Text(400, "unassign refused");
+                    }
+
                     Guid? resourceId = ParseQueryGuid(query, "resource_id");
                     int before = Assignments.Count;
                     Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);

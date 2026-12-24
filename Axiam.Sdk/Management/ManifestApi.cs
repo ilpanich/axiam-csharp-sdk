@@ -40,6 +40,7 @@ public sealed class ManifestApi
         CreateGroup, UpdateGroup, AssignRoleToGroup, UpdateRoleOnGroup,
         CreateUser, UpdateUser, AssignRoleToUser, UpdateRoleOnUser, AddGroupMember,
         CreateServiceAccount, UpdateServiceAccount, AssignRoleToServiceAccount, UpdateRoleOnServiceAccount,
+        UnassignRole,
         UpdateNetworkPolicy, CreateNetworkSegment, UpdateNetworkSegment, CreateNetworkProfile, UpdateNetworkProfile,
     }
 
@@ -52,7 +53,7 @@ public sealed class ManifestApi
     /// <summary>
     /// A subject's CURRENT role binding, as the &#167;27 subject-side listing
     /// (<c>RoleAssignment</c>) reports it — used to reconcile against a manifest
-    /// <see cref="ManagementManifest.RoleBinding"/> by its natural key, the role alone.
+    /// <see cref="ManagementManifest.RoleBinding"/> by its natural key, (role, resource).
     /// </summary>
     private sealed record CurrentBinding(Guid RoleId, Guid? ResourceId, bool Inherit, IReadOnlyList<Guid>? TenantScope);
 
@@ -60,6 +61,13 @@ public sealed class ManifestApi
     /// paired with what the server currently holds (needed to unassign it, and to
     /// restore it if the assign half fails — CONTRACT.md &#167;27.6.1 item 2).</summary>
     private sealed record RebindSpec(ManagementManifest.RoleBinding Wanted, CurrentBinding Current);
+
+    /// <summary>The <c>Spec</c> of an <c>AssignRoleTo*</c> step, with the <c>tenant_scope</c> the
+    /// subject's other assignments of this role already carry.</summary>
+    private sealed record AssignSpec(ManagementManifest.RoleBinding Binding, IReadOnlyList<Guid>? TenantScope);
+
+    /// <summary>The <c>Spec</c> of an <see cref="Kind.UnassignRole"/> step.</summary>
+    private sealed record RemoveSpec(SubjectKind Kind, Guid RoleId, Guid SubjectId, Guid? ResourceId);
 
     private sealed class Snapshot
     {
@@ -469,7 +477,7 @@ public sealed class ManifestApi
                     ? found
                     : Array.Empty<CurrentBinding>();
             DeriveRoleBindingSteps(
-                outSteps, group.Roles, group.Key, $"group '{group.Name}'", current, res,
+                outSteps, group.Roles, group.Key, $"group '{group.Name}'", SubjectKind.Group, groupId, current, res,
                 PlanTarget.GroupRole, Kind.AssignRoleToGroup, Kind.UpdateRoleOnGroup);
         }
 
@@ -500,7 +508,7 @@ public sealed class ManifestApi
                     ? found
                     : Array.Empty<CurrentBinding>();
             DeriveRoleBindingSteps(
-                outSteps, user.Roles, user.Key, $"user '{user.Username}'", current, res,
+                outSteps, user.Roles, user.Key, $"user '{user.Username}'", SubjectKind.User, userId, current, res,
                 PlanTarget.UserRole, Kind.AssignRoleToUser, Kind.UpdateRoleOnUser);
         }
 
@@ -551,7 +559,7 @@ public sealed class ManifestApi
                     ? found
                     : Array.Empty<CurrentBinding>();
             DeriveRoleBindingSteps(
-                outSteps, spec.Roles, spec.Key, $"service account '{spec.Name}'", current, res,
+                outSteps, spec.Roles, spec.Key, $"service account '{spec.Name}'", SubjectKind.ServiceAccount, accountId, current, res,
                 PlanTarget.ServiceAccountRole, Kind.AssignRoleToServiceAccount, Kind.UpdateRoleOnServiceAccount);
         }
 
@@ -728,65 +736,114 @@ public sealed class ManifestApi
         => new(new PlannedAction(change, target, key, summary), kind, key, spec, related);
 
     /// <summary>
-    /// CONTRACT.md &#167;27.6.1 item 2 (contract 1.51): reconciles one subject's
-    /// &#167;27.6.1 role bindings — group, user or service account alike, which is why
-    /// this is shared rather than written three times. Natural key is <c>Role</c> alone;
-    /// <c>Resource</c>/<c>Inherit</c> are fields, so a binding that changed either is an
-    /// UPDATE (unassign, then assign — there is no update endpoint), never a second
-    /// create the server would refuse with 409.
+    /// CONTRACT.md &#167;27.6.1 (contract 1.75): reconciles one subject's role bindings — group, user
+    /// or service account alike. The key is (subject, role, resource): the manifest states the whole
+    /// set of a role it names for a subject, so an assignment of that role it does not list is
+    /// removed, and a role it does not name is left alone. Per role the order is additions, changes
+    /// (unassign then assign on the same scope — there is no update endpoint), then removals, so a
+    /// move never leaves the subject without the role.
     /// </summary>
     private static void DeriveRoleBindingSteps(
         List<Step> outSteps,
         IReadOnlyList<ManagementManifest.RoleBinding>? bindings,
         string subjectKey,
         string subjectLabel,
+        SubjectKind subjectKind,
+        Guid subjectId,
         IReadOnlyList<CurrentBinding> current,
         Resolved res,
         PlanTarget target,
         Kind assignKind,
         Kind updateKind)
     {
-        foreach (ManagementManifest.RoleBinding binding in bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
+        // Grouped by the SERVER role, so two keys naming one role cannot plan each other away.
+        foreach (var role in (bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
+                 .GroupBy(b => res.Roles.TryGetValue(b.Role, out Guid id) ? id.ToString() : b.Role, StringComparer.Ordinal))
         {
-            string scopeNote = binding.Resource is { } r ? $" at resource '{r}'" : string.Empty;
-            string inheritNote = binding.Inherit ? string.Empty : ", inherit: false";
-            string summary = $"role '{binding.Role}' on {subjectLabel}{scopeNote}{inheritNote}";
+            string roleKey = role.First().Role;
+            Guid? roleId = res.Roles.TryGetValue(roleKey, out Guid known) ? known : null;
+            List<CurrentBinding> held = current.Where(c => c.RoleId == roleId).ToList();
+            var keep = new HashSet<CurrentBinding>(ReferenceEqualityComparer.Instance);
+            var unchanged = new List<ManagementManifest.RoleBinding>();
+            var added = new List<ManagementManifest.RoleBinding>();
+            var changed = new List<RebindSpec>();
 
-            // Every Role/Resource KEY is already guaranteed to resolve to a KNOWN
-            // MANIFEST entry by ManifestValidation.Validate (run before Derive is ever
-            // called) — but its SERVER id may not exist yet: PlanAsync/ApplyAsync are
-            // computing this BEFORE the role (and/or resource) has necessarily been
-            // created, when it is itself pending in this very run. Either dependency
-            // being unresolved means the server cannot already hold this exact binding
-            // (it cannot hold a binding to a role, or scoped to a resource, that does
-            // not exist), so this is unconditionally a Create — never a lookup against
-            // `current` with a placeholder id that could accidentally collide.
-            if (!res.Roles.TryGetValue(binding.Role, out Guid roleId) ||
-                (binding.Resource is { } pendingResource && !res.Resources.TryGetValue(pendingResource, out _)))
+            foreach (ManagementManifest.RoleBinding binding in role)
             {
-                outSteps.Add(MakeStep(PlanChange.Create, target, subjectKey, summary, assignKind, binding, subjectKey));
-                continue;
+                // A resource still to be created has no id yet, so nothing held can be on it.
+                Guid resourceId = Guid.Empty;
+                bool pending = binding.Resource is { } key && !res.Resources.TryGetValue(key, out resourceId);
+                Guid? wanted = binding.Resource is null ? null : resourceId;
+                CurrentBinding? match = pending ? null : held.FirstOrDefault(c => c.ResourceId == wanted);
+                if (match is null)
+                {
+                    added.Add(binding);
+                    continue;
+                }
+
+                keep.Add(match);
+                if (match.Inherit == binding.Inherit)
+                {
+                    unchanged.Add(binding);
+                }
+                else
+                {
+                    changed.Add(new RebindSpec(binding, match));
+                }
             }
 
-            Guid? resourceId = binding.Resource is { } resKey ? res.Resources[resKey] : null;
+            // A new assignment of a role already held keeps that role's tenant_scope; leaving it out
+            // would widen an organization-level account to every tenant.
+            IReadOnlyList<Guid>? tenantScope = held.FirstOrDefault()?.TenantScope;
+            if (added.Count > 0 && held.Any(c => !SameTenants(c.TenantScope, tenantScope)))
+            {
+                throw NetworkError.FromMessage(
+                    $"this manifest cannot be reconciled:\n  - {subjectLabel} holds role '{roleKey}' with different " +
+                    "tenant_scope values on different resources, so a new assignment of it has no tenant_scope " +
+                    "to carry; make them agree first (CONTRACT.md §27.6.1).\n\nNothing was sent.");
+            }
 
-            CurrentBinding? match = current.FirstOrDefault(c => c.RoleId == roleId);
-            if (match is null)
+            void Add(PlanChange change, string summary, Kind kind, object spec) =>
+                outSteps.Add(MakeStep(change, target, subjectKey, summary, kind, spec, subjectKey));
+
+            string Summary(string? resource, bool inherit, IReadOnlyList<Guid>? tenants = null) =>
+                $"role '{roleKey}' on {subjectLabel}" +
+                (resource is null ? string.Empty : $" at resource '{resource}'") +
+                (inherit ? string.Empty : ", inherit: false") +
+                (tenants is null ? string.Empty : $", tenant_scope: [{string.Join(", ", tenants)}]");
+
+            foreach (ManagementManifest.RoleBinding binding in unchanged)
             {
-                outSteps.Add(MakeStep(PlanChange.Create, target, subjectKey, summary, assignKind, binding, subjectKey));
+                Add(PlanChange.NoChange, Summary(binding.Resource, binding.Inherit), Kind.Noop, binding);
             }
-            else if (match.ResourceId == resourceId && match.Inherit == binding.Inherit)
+
+            foreach (ManagementManifest.RoleBinding binding in added)
             {
-                outSteps.Add(MakeStep(PlanChange.NoChange, target, subjectKey, summary, Kind.Noop, binding, subjectKey));
+                Add(PlanChange.Create, Summary(binding.Resource, binding.Inherit, tenantScope), assignKind,
+                    new AssignSpec(binding, tenantScope));
             }
-            else
+
+            foreach (RebindSpec rebind in changed)
             {
-                outSteps.Add(MakeStep(
-                    PlanChange.Update, target, subjectKey, summary, updateKind,
-                    new RebindSpec(binding, match), subjectKey));
+                Add(PlanChange.Update, Summary(rebind.Wanted.Resource, rebind.Wanted.Inherit), updateKind, rebind);
+            }
+
+            // Tenant-wide first, then by resource id.
+            foreach (CurrentBinding gone in held.Where(c => !keep.Contains(c))
+                     .OrderBy(c => c.ResourceId?.ToString() ?? string.Empty, StringComparer.Ordinal))
+            {
+                string? resource = gone.ResourceId is { } id
+                    ? res.Resources.FirstOrDefault(r => r.Value == id).Key ?? id.ToString()
+                    : null;
+                Add(PlanChange.Remove, Summary(resource, gone.Inherit), Kind.UnassignRole,
+                    new RemoveSpec(subjectKind, gone.RoleId, subjectId, gone.ResourceId));
             }
         }
     }
+
+    /// <summary>Whether two <c>tenant_scope</c> values are the same set; absent is only equal to absent.</summary>
+    private static bool SameTenants(IReadOnlyList<Guid>? a, IReadOnlyList<Guid>? b) =>
+        a is null || b is null ? a is null && b is null : a.ToHashSet().SetEquals(b);
 
     /// <summary>
     /// §27.6.1 item 1: JSON value equality — order-independent for object members,
@@ -890,14 +947,14 @@ public sealed class ManifestApi
                         RestoreError: rebindFailure.RestoreError)
                     // §27.6.2 item 5: a 409 is that action's failure, and its `reason_code` is
                     // data on the outcome so a caller branches on it, never on the message.
-                    : new StepOutcome(ApplyStatus.Failed, ex.Message, ReasonCode: (ex as ConflictError)?.ReasonCode);
+                    : new StepOutcome(ApplyStatus.Failed, ex.Message + Consequence(step, ex), ReasonCode: (ex as ConflictError)?.ReasonCode);
                 applied.Add(new AppliedStep(step.Action, outcome));
                 stopped = true;
                 continue;
             }
 
-            ApplyStatus status = step.Kind.ToString().StartsWith("Update", StringComparison.Ordinal)
-                ? ApplyStatus.Updated
+            ApplyStatus status = step.Kind == Kind.UnassignRole ? ApplyStatus.Removed
+                : step.Kind.ToString().StartsWith("Update", StringComparison.Ordinal) ? ApplyStatus.Updated
                 : ApplyStatus.Created;
             // §27.5 rule 5: the one-time client_secret rides on THIS action's own
             // Created outcome, even when a later action of the same apply fails — kept
@@ -911,6 +968,15 @@ public sealed class ManifestApi
 
         return new ApplyReport(applied);
     }
+
+    /// <summary>What a refused role-assignment step leaves behind, for its outcome's message.</summary>
+    private static string Consequence(Step step, Exception ex) => step.Kind switch
+    {
+        Kind.UnassignRole => $" (the assignment remains: {step.Action.Summary})",
+        Kind.AssignRoleToGroup or Kind.AssignRoleToUser or Kind.AssignRoleToServiceAccount when ex is ConflictError =>
+            " (one role on several resources for one subject needs an AXIAM 1.75 server)",
+        _ => string.Empty,
+    };
 
     private async Task RunAsync(Step s, Resolved res, CancellationToken token)
     {
@@ -1035,9 +1101,9 @@ public sealed class ManifestApi
 
             case Kind.AssignRoleToGroup:
             {
-                var binding = (ManagementManifest.RoleBinding)s.Spec!;
-                await AssignAsync(SubjectKind.Group, res.Roles[binding.Role], res.Groups[s.Related!],
-                    binding.Resource is { } r ? res.Resources[r] : null, binding.Inherit, tenantScope: null, token)
+                var assign = (AssignSpec)s.Spec!;
+                await AssignAsync(SubjectKind.Group, res.Roles[assign.Binding.Role], res.Groups[s.Related!],
+                    assign.Binding.Resource is { } r ? res.Resources[r] : null, assign.Binding.Inherit, assign.TenantScope, token)
                     .ConfigureAwait(false);
                 break;
             }
@@ -1071,9 +1137,9 @@ public sealed class ManifestApi
 
             case Kind.AssignRoleToUser:
             {
-                var binding = (ManagementManifest.RoleBinding)s.Spec!;
-                await AssignAsync(SubjectKind.User, res.Roles[binding.Role], res.Users[s.Related!],
-                    binding.Resource is { } r ? res.Resources[r] : null, binding.Inherit, tenantScope: null, token)
+                var assign = (AssignSpec)s.Spec!;
+                await AssignAsync(SubjectKind.User, res.Roles[assign.Binding.Role], res.Users[s.Related!],
+                    assign.Binding.Resource is { } r ? res.Resources[r] : null, assign.Binding.Inherit, assign.TenantScope, token)
                     .ConfigureAwait(false);
                 break;
             }
@@ -1113,9 +1179,9 @@ public sealed class ManifestApi
 
             case Kind.AssignRoleToServiceAccount:
             {
-                var binding = (ManagementManifest.RoleBinding)s.Spec!;
-                await AssignAsync(SubjectKind.ServiceAccount, res.Roles[binding.Role], res.ServiceAccounts[s.Related!],
-                    binding.Resource is { } r ? res.Resources[r] : null, binding.Inherit, tenantScope: null, token)
+                var assign = (AssignSpec)s.Spec!;
+                await AssignAsync(SubjectKind.ServiceAccount, res.Roles[assign.Binding.Role], res.ServiceAccounts[s.Related!],
+                    assign.Binding.Resource is { } r ? res.Resources[r] : null, assign.Binding.Inherit, assign.TenantScope, token)
                     .ConfigureAwait(false);
                 break;
             }
@@ -1124,6 +1190,13 @@ public sealed class ManifestApi
                 await RebindAsync(SubjectKind.ServiceAccount, res.ServiceAccounts[s.Related!], (RebindSpec)s.Spec!, res, token)
                     .ConfigureAwait(false);
                 break;
+
+            case Kind.UnassignRole:
+            {
+                var remove = (RemoveSpec)s.Spec!;
+                await UnassignAsync(remove.Kind, remove.RoleId, remove.SubjectId, remove.ResourceId, token).ConfigureAwait(false);
+                break;
+            }
 
             case Kind.UpdateNetworkPolicy:
             {

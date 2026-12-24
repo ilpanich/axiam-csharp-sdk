@@ -296,14 +296,14 @@ public sealed record ManagementManifest
     /// resource, and so no inheritance question.
     /// </para>
     /// <para>
-    /// The natural key within one subject's <see cref="ManagementManifest.GroupSpec.Roles"/>/
-    /// <see cref="ManagementManifest.UserSpec.Roles"/>/
-    /// <see cref="ManagementManifest.ServiceAccountSpec.Roles"/> is <see cref="Role"/>
-    /// alone — the server keys an assignment on <c>(subject, role)</c> with no resource
-    /// component (<c>has_role</c> is <c>UNIQUE(in, out)</c>), so one role bound twice to
-    /// one subject — plain and scoped included — describes a state the server cannot
-    /// hold. <c>PlanAsync</c>/<c>ApplyAsync</c> reject that before any request, naming the
-    /// subject and the role (&#167;27.6.1's normative rule).
+    /// The natural key is (subject, <see cref="Role"/>, <see cref="Resource"/>): one role may be
+    /// bound to one subject on several resources, and tenant-wide as well. The bindings listed for
+    /// a role are that subject's WHOLE set of it: <c>ApplyAsync</c> removes a direct assignment of a
+    /// named role that is not listed (run <c>PlanAsync</c> first); roles not named are left alone.
+    /// Listing one (role, resource) twice is rejected before any request. A new assignment of a role
+    /// the subject already holds carries its <c>tenant_scope</c>; one for a new holder sends none, so
+    /// an organization-level account then reaches every tenant. Several resources for one role need
+    /// an AXIAM 1.75 server.
     /// </para>
     /// </remarks>
     /// <param name="Role">The <see cref="RoleSpec"/> key being bound.</param>
