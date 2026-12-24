@@ -39,4 +39,18 @@ public class Contract175LowFindingsTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => DpopVerifier.VerifyProof("a.b.c", new DpopVerifier.DpopRequest("GET", "https://a.test/", "t", Leeway: millennia), new DpopVerifier.InMemoryJtiStore()));
     }
+
+    [Fact]
+    public async Task ADisposedRefreshGuard_AnswersWithTheSdkError_AlsoToACallerAlreadyQueued()
+    {
+        var release = new TaskCompletionSource<TokenPair>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var guard = new RefreshGuard(_ => release.Task);
+        Task<TokenPair> first = guard.RefreshIfNeededAsync();
+
+        guard.Dispose();
+        release.SetException(new AuthError("aborted"));
+
+        await Assert.ThrowsAsync<AuthError>(() => first);
+        await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
+    }
 }

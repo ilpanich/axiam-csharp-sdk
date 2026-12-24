@@ -204,6 +204,7 @@ public sealed class RefreshGuard : IDisposable
     {
         Interlocked.Increment(ref _epoch);
         _closed.Cancel();
-        _gate.Dispose();
+        // The gate is not disposed: a caller queued on it would never be woken, and a later one gets this
+        // guard's AuthError instead of an ObjectDisposedException. It holds nothing that needs releasing.
     }
 }
