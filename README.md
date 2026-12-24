@@ -293,6 +293,11 @@ lifetime (15 minutes by default). Role names compare **exactly** — `roles: ["A
 `roles` claim from one whose `roles` is `[]`: both yield a principal with no role claims. If you must tell them
 apart, read the claim from `JwksVerifier.VerifyAsync`'s verified payload.
 
+**SignalR.** Put `[Authorize]` on the hub. An AXIAM policy on a hub **method** is always denied: a method
+invocation carries no HTTP request to read the resource id from. The connection keeps the principal it was
+opened with for as long as it lives, also after its token has expired or been revoked, so close long-lived
+connections yourself where that matters.
+
 ## OIDC / SSO relying-party helpers (CONTRACT.md §12)
 
 `Axiam.Sdk` ships the thirteen canonical §12 operations directly on the existing
