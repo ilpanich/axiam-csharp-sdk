@@ -184,6 +184,17 @@ public sealed class AxiamPolicyHandler : AuthorizationHandler<AxiamRequirement>
 
         CancellationToken cancellationToken = httpContext?.RequestAborted ?? CancellationToken.None;
 
+        // CONTRACT.md §11.2 rule 12: an RPT must list this very resource and action before the
+        // server is asked at all; the server's answer is then final.
+        if (context.User.GetAxiamPermissions() is { } listed &&
+            !listed.Any(p => p.ResourceId == resourceId && p.ResourceScopes.Contains(requirement.PolicyName, StringComparer.Ordinal)))
+        {
+            context.Fail(new AuthorizationFailureReason(this, "the permission token does not list this resource and action"));
+            await PrepareUmaChallengeAsync(httpContext, requirement.PolicyName, resourceId, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         AccessDecision decision;
         try
         {

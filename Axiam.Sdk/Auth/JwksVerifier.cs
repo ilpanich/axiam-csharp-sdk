@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Axiam.Sdk.Auth.Oidc;
+using Axiam.Sdk.Core;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
 
@@ -57,9 +59,17 @@ namespace Axiam.Sdk.Auth;
 /// issuer (see <see cref="Options.AxiamClientOptions.ExpectedIssuer"/>). Unset by default.
 /// </description></item>
 /// <item><description>
-/// <b><c>aud</c></b> — checked only when this verifier was constructed with an expected
-/// audience (see <see cref="Options.AxiamClientOptions.ExpectedAudience"/>). Unset by
-/// default. Accepts the single-string and array forms RFC 7519 permits.
+/// <b><c>aud</c> — STATED</b> (contract 1.75): <see cref="VerifyAsync"/> and
+/// <see cref="VerifyWithProofsAsync"/> refuse the call unless an expected audience or
+/// <see cref="AcceptAnyTenantAudience"/> is set. A token passes when its <c>aud</c> (a string or
+/// an array) contains one of the expected values.
+/// </description></item>
+/// <item><description>
+/// <b><c>sub</c> — REQUIRED</b> and a non-empty string (rule 13).
+/// </description></item>
+/// <item><description>
+/// <b><c>permissions</c></b> (rule 14) — a token with this member is a UMA permission token and
+/// is refused unless <see cref="AcceptPermissionTokens"/> is set and the claim is well-formed.
 /// </description></item>
 /// <item><description>
 /// <b>clock skew</b> — <see cref="ClockSkewLeeway"/>, a named 60-second constant applied
@@ -79,7 +89,7 @@ namespace Axiam.Sdk.Auth;
 /// </description></item>
 /// </list>
 /// <para>
-/// <see cref="VerifyAsync"/> NEVER throws for attacker-controlled input — every failure
+/// Once configured (see <see cref="AcceptAnyTenantAudience"/>), <see cref="VerifyAsync"/> NEVER throws for attacker-controlled input — every failure
 /// mode (bad alg, unknown kid, tampered/invalid signature, wrong tenant, missing/expired/
 /// non-numeric <c>exp</c>, future <c>nbf</c>, issuer/audience mismatch, malformed/
 /// non-base64/truncated token) returns <c>null</c>. This matches the AMQP HMAC verifier's
@@ -153,6 +163,32 @@ public sealed class JwksVerifier
     private readonly string? _expectedAudience;
 
     /// <summary>
+    /// Further accepted <c>aud</c> values (CONTRACT.md &#167;10.1 rule 6): a token passes when its
+    /// <c>aud</c> contains at least one of them. When the single <c>expectedAudience</c> is also
+    /// given, the two must name the same set. An empty list, or one with a blank member, counts as
+    /// not set.
+    /// </summary>
+    public IReadOnlyList<string>? ExpectedAudiences { get; init; }
+
+    /// <summary>
+    /// Opts out of the audience check: a token issued for ANY audience of this tenant is admitted.
+    /// Every other rule, the tenant and the permission-token rule included, still applies. Off by
+    /// default; refused together with an expected audience.
+    /// </summary>
+    public bool AcceptAnyTenantAudience { get; init; }
+
+    /// <summary>
+    /// Admits UMA permission tokens (RPTs) with a well-formed <c>permissions</c> claim (CONTRACT.md
+    /// &#167;10.1 rule 14), for a service that is itself a UMA resource server. Off by default. A
+    /// caller that sets this MUST look at <see cref="ReadPermissions"/>: such a token authorizes
+    /// only what it lists. It does not satisfy the audience rule.
+    /// </summary>
+    public bool AcceptPermissionTokens { get; init; }
+
+    /// <summary>The algorithms accepted, fixed at compile time (CONTRACT.md &#167;12.4 rule 1).</summary>
+    private const string Algorithm = "EdDSA";
+
+    /// <summary>
     /// The optional CONTRACT.md &#167;10.4 revocation feed. <c>null</c> — the default — is
     /// the feature off, which is what every integration built before contract 1.44 gets on
     /// upgrade.
@@ -205,11 +241,11 @@ public sealed class JwksVerifier
     /// <c>iss</c> — is rejected. There is no default value and no hardcoded AXIAM issuer.
     /// </param>
     /// <param name="expectedAudience">
-    /// The <c>aud</c> value this verifier requires (CONTRACT.md &#167;10.1 rule 6).
-    /// CONDITIONAL: <c>null</c>/empty (the default) means no audience check is performed at
-    /// all; once supplied, a token whose <c>aud</c> does not contain it — including a token
-    /// with no <c>aud</c> at all — is rejected. A verifier fronting a user-facing resource
-    /// server should generally expect <c>axiam:user</c>.
+    /// The <c>aud</c> value this verifier requires (CONTRACT.md &#167;10.1 rule 6): a token whose
+    /// <c>aud</c> does not contain it, or that has none, is rejected. A verifier fronting a
+    /// user-facing resource server should generally expect <c>axiam:user</c>. Without it, without
+    /// <see cref="ExpectedAudiences"/> and without <see cref="AcceptAnyTenantAudience"/>, the
+    /// verify methods throw.
     /// </param>
     /// <param name="revocationFeed">
     /// The CONTRACT.md &#167;10.4 session-revocation feed (contract 1.44). OPTIONAL, and
@@ -301,20 +337,16 @@ public sealed class JwksVerifier
     /// type-level remarks for the fail-closed contract.
     /// </para>
     /// </remarks>
-    public async Task<JsonElement?> VerifyAsync(string jwt, string expectedTenantId, CancellationToken cancellationToken = default)
-    {
-        JsonElement? claims = await VerifyCoreAsync(jwt, expectedTenantId, cancellationToken).ConfigureAwait(false);
-        if (claims is not { } resolved)
-        {
-            return null;
-        }
-
-        // Rule 9, no-evidence case: ANY cnf at all is refused here — see the remarks
-        // above. VerifyTokenBinding with PresentedProofs.None() is exactly this rule
-        // (cnf absent -> accept; cnf present, no proofs -> refuse on every row), so the
-        // no-evidence and full-evidence paths cannot silently drift apart.
-        return VerifyTokenBinding(resolved, PresentedProofs.None()) ? resolved : null;
-    }
+    /// <param name="jwt">The token to verify.</param>
+    /// <param name="expectedTenantId">The tenant this token must belong to.</param>
+    /// <param name="cancellationToken">Cancels the JWKS fetch, if one is needed.</param>
+    /// <returns>The decoded claims, or <c>null</c>.</returns>
+    /// <exception cref="Management.ValidationError">This verifier has neither an expected audience
+    /// nor <see cref="AcceptAnyTenantAudience"/> (or has both). Thrown before the token is read; it
+    /// is a configuration error, not an authentication failure.</exception>
+    public Task<JsonElement?> VerifyAsync(string jwt, string expectedTenantId, CancellationToken cancellationToken = default) =>
+        // Rule 9, no-evidence case: ANY cnf at all is refused — see the remarks above.
+        VerifyWithProofsAsync(jwt, expectedTenantId, PresentedProofs.None(), cancellationToken);
 
     /// <summary>
     /// The FULL CONTRACT.md &#167;10.1 rule 9, with evidence (contract 1.51). Applies
@@ -339,26 +371,93 @@ public sealed class JwksVerifier
     /// bound and the matching proof(s) are present); <c>null</c> for ANY failure,
     /// including a bound token whose constraint <paramref name="proofs"/> does not
     /// satisfy.</returns>
-    public async Task<JsonElement?> VerifyWithProofsAsync(
+    public Task<JsonElement?> VerifyWithProofsAsync(
         string jwt, string expectedTenantId, PresentedProofs proofs, CancellationToken cancellationToken = default)
     {
-        JsonElement? claims = await VerifyCoreAsync(jwt, expectedTenantId, cancellationToken).ConfigureAwait(false);
-        if (claims is not { } resolved)
-        {
-            return null;
-        }
-
-        return VerifyTokenBinding(resolved, proofs) ? resolved : null;
+        AudienceRule.Require(nameof(JwksVerifier), _expectedAudience, ExpectedAudiences, AcceptAnyTenantAudience);
+        return VerifyBoundAsync(jwt, expectedTenantId, proofs, AcceptPermissionTokens, cancellationToken);
     }
 
     /// <summary>
-    /// Rules 1&#8211;8 and &#167;10.4 — everything <see cref="VerifyAsync"/> and
-    /// <see cref="VerifyWithProofsAsync"/> share. Rule 9 is deliberately NOT applied
+    /// For a route guard, which has already stated its own audience rule: rules 1&#8211;14 with the
+    /// guard's <paramref name="audiences"/> (<c>null</c> = its opt-out) on top of this verifier's own.
+    /// </summary>
+    internal async Task<JsonElement?> VerifyForGuardAsync(
+        string jwt, string expectedTenantId, PresentedProofs proofs, string[]? audiences, bool acceptPermissionTokens,
+        CancellationToken cancellationToken)
+    {
+        JsonElement? claims = await VerifyBoundAsync(jwt, expectedTenantId, proofs, acceptPermissionTokens, cancellationToken)
+            .ConfigureAwait(false);
+        return claims is { } resolved && (audiences is null || AudienceContains(resolved, audiences)) ? claims : null;
+    }
+
+    /// <summary>The SDK reading its OWN session token, for which no guard rule applies.</summary>
+    internal Task<JsonElement?> VerifyOwnTokenAsync(string jwt, string expectedTenantId, CancellationToken cancellationToken) =>
+        VerifyBoundAsync(jwt, expectedTenantId, PresentedProofs.None(), acceptPermissionTokens: true, cancellationToken);
+
+    private async Task<JsonElement?> VerifyBoundAsync(
+        string jwt, string expectedTenantId, PresentedProofs proofs, bool acceptPermissionTokens,
+        CancellationToken cancellationToken)
+    {
+        JsonElement? claims = await VerifyCoreAsync(jwt, expectedTenantId, acceptPermissionTokens, cancellationToken)
+            .ConfigureAwait(false);
+        return claims is { } resolved && VerifyTokenBinding(resolved, proofs) ? resolved : null;
+    }
+
+    /// <summary>
+    /// The unexpired entries of a verified token's <c>permissions</c> claim, or <c>null</c> when the
+    /// token has no such claim, so is not a UMA permission token. An entry whose own <c>exp</c> has
+    /// passed counts as absent, so an RPT can yield an empty list.
+    /// </summary>
+    /// <param name="claims">Claims returned by <see cref="VerifyAsync"/> or <see cref="VerifyWithProofsAsync"/>.</param>
+    public static IReadOnlyList<RptPermission>? ReadPermissions(JsonElement claims) =>
+        claims.ValueKind == JsonValueKind.Object && claims.TryGetProperty("permissions", out JsonElement permissions)
+            ? UnexpiredPermissions(permissions)
+            : null;
+
+    internal static IReadOnlyList<RptPermission> UnexpiredPermissions(JsonElement permissions)
+    {
+        long expired = (DateTimeOffset.UtcNow - ClockSkewLeeway).ToUnixTimeSeconds();
+        return TryReadPermissions(permissions, out List<RptPermission> all) ? all.Where(p => p.Exp > expired).ToList() : [];
+    }
+
+    /// <summary>Rule 14 item 3: an array whose every entry has a UUID <c>resource_id</c>, a string
+    /// array <c>resource_scopes</c> and an integer <c>exp</c>.</summary>
+    private static bool TryReadPermissions(JsonElement permissions, out List<RptPermission> entries)
+    {
+        entries = [];
+        if (permissions.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        foreach (JsonElement entry in permissions.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object ||
+                !entry.TryGetProperty("resource_id", out JsonElement id) || id.ValueKind != JsonValueKind.String ||
+                !Guid.TryParseExact(id.GetString(), "D", out Guid resourceId) ||
+                !entry.TryGetProperty("resource_scopes", out JsonElement scopes) || scopes.ValueKind != JsonValueKind.Array ||
+                scopes.EnumerateArray().Any(s => s.ValueKind != JsonValueKind.String) ||
+                !entry.TryGetProperty("exp", out JsonElement exp) || exp.ValueKind != JsonValueKind.Number ||
+                !exp.TryGetInt64(out long expires))
+            {
+                return false;
+            }
+
+            entries.Add(new RptPermission(resourceId, scopes.EnumerateArray().Select(s => s.GetString()!).ToList(), expires));
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Every rule but 9, and &#167;10.4 — everything the access-token entry points share. Rule 9 is deliberately NOT applied
     /// here: it needs evidence (or the deliberate absence of any, for
     /// <see cref="VerifyAsync"/>'s case), which only the two public callers know how to
     /// supply.
     /// </summary>
-    private async Task<JsonElement?> VerifyCoreAsync(string jwt, string expectedTenantId, CancellationToken cancellationToken)
+    private async Task<JsonElement?> VerifyCoreAsync(
+        string jwt, string expectedTenantId, bool acceptPermissionTokens, CancellationToken cancellationToken)
     {
         try
         {
@@ -376,7 +475,7 @@ public sealed class JwksVerifier
             // (alg-confusion defense, T-21-06).
             if (!header.RootElement.TryGetProperty("alg", out JsonElement algEl) ||
                 algEl.ValueKind != JsonValueKind.String ||
-                algEl.GetString() != "EdDSA")
+                algEl.GetString() != Algorithm)
             {
                 return null;
             }
@@ -419,6 +518,12 @@ public sealed class JwksVerifier
             // member is not an access token, whatever its value (null included) and whatever
             // `typ` says. Read from the verified payload itself, not from a claims model.
             if (claims.ValueKind != JsonValueKind.Object || claims.TryGetProperty("purpose", out _))
+                return null;
+
+            // Rule 14 (contract 1.75): the PRESENCE of `permissions` marks an RPT, whatever its
+            // value; with the opt-in, only a well-formed one is admitted.
+            if (claims.TryGetProperty("permissions", out JsonElement permissions) &&
+                !(acceptPermissionTokens && TryReadPermissions(permissions, out _)))
                 return null;
 
             if (!ApplyClaimPolicy(claims, expectedTenantId))
@@ -503,7 +608,7 @@ public sealed class JwksVerifier
             // (alg-confusion defense, §12.4 rule 1, mirrors VerifyAsync above).
             if (!header.RootElement.TryGetProperty("alg", out JsonElement algEl) ||
                 algEl.ValueKind != JsonValueKind.String ||
-                algEl.GetString() != "EdDSA")
+                algEl.GetString() != Algorithm)
             {
                 return (null, OidcSignatureFailure.InvalidAlg);
             }
@@ -599,32 +704,34 @@ public sealed class JwksVerifier
             return false;
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-
-        // Rule 2 — exp: REQUIRED. Absent, or present but not a JSON number, is a
-        // rejection. An absent exp is a permanent credential, not an absent constraint.
-        if (!TryReadNumericDate(claims, "exp", out DateTimeOffset expiresAt))
+        // Rule 13 — sub: REQUIRED, a non-empty string.
+        if (!claims.TryGetProperty("sub", out JsonElement subEl) ||
+            subEl.ValueKind != JsonValueKind.String || string.IsNullOrEmpty(subEl.GetString()))
         {
             return false;
         }
-        if (expiresAt <= now - ClockSkewLeeway)
+
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long leeway = (long)ClockSkewLeeway.TotalSeconds;
+
+        // Rule 2 — exp: REQUIRED. Absent, or present but not a JSON number in range, is a
+        // rejection. An absent exp is a permanent credential, not an absent constraint.
+        if (!JwtClaims.TryReadTime(claims, "exp", out long expiresAt) || expiresAt <= now - leeway)
         {
             return false; // expired — caller falls back to the reactive refresh path
         }
 
         // Rule 3 — nbf: honoured when present, absent is valid. Present-but-malformed is
-        // still a rejection (wrong JSON type ⇒ reject), which is why the "absent" and
-        // "unparseable" cases are distinguished here rather than collapsed.
-        if (claims.TryGetProperty("nbf", out JsonElement nbfEl) && nbfEl.ValueKind != JsonValueKind.Null)
+        // still a rejection (wrong JSON type or out of range).
+        long notBefore = 0;
+        if (JwtClaims.Has(claims, "nbf") && (!JwtClaims.TryReadTime(claims, "nbf", out notBefore) || notBefore > now + leeway))
         {
-            if (!TryReadNumericDate(claims, "nbf", out DateTimeOffset notBefore))
-            {
-                return false;
-            }
-            if (notBefore > now + ClockSkewLeeway)
-            {
-                return false; // not valid yet
-            }
+            return false;
+        }
+
+        if (JwtClaims.Has(claims, "iat") && !JwtClaims.TryReadTime(claims, "iat", out _))
+        {
+            return false;
         }
 
         // Rule 5 — iss: checked ONLY when an expected issuer was configured.
@@ -638,49 +745,14 @@ public sealed class JwksVerifier
             }
         }
 
-        // Rule 6 — aud: checked ONLY when an expected audience was configured. RFC 7519
-        // §4.1.3 permits a single string or an array of strings; an absent aud can never
-        // contain the expectation, so it fails closed without a special case.
-        if (_expectedAudience is not null && !AudienceContains(claims, _expectedAudience))
+        // Rule 6 — aud: RFC 7519 §4.1.3 permits a single string or an array of strings; an absent
+        // aud can never contain the expectation, so it fails closed without a special case.
+        if (AudienceRule.Configured(_expectedAudience, ExpectedAudiences) is { } audiences && !AudienceContains(claims, audiences))
         {
             return false;
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Reads an RFC 7519 NumericDate claim ("A JSON numeric value"). Returns <c>false</c>
-    /// when the claim is absent, JSON null, or of any JSON type other than a number — a
-    /// quoted <c>"1700000000"</c> is a JSON string, not a NumericDate, and is rejected
-    /// rather than coerced.
-    /// </summary>
-    private static bool TryReadNumericDate(JsonElement claims, string name, out DateTimeOffset value)
-    {
-        value = default;
-        if (!claims.TryGetProperty(name, out JsonElement el) || el.ValueKind != JsonValueKind.Number)
-        {
-            return false;
-        }
-
-        // TryGetInt64 rejects a fractional NumericDate, which RFC 7519 permits; fall back
-        // to the double form and truncate, the same rounding every sibling SDK applies.
-        if (el.TryGetInt64(out long seconds))
-        {
-            value = DateTimeOffset.FromUnixTimeSeconds(seconds);
-            return true;
-        }
-        if (el.TryGetDouble(out double fractional) &&
-            !double.IsNaN(fractional) &&
-            !double.IsInfinity(fractional) &&
-            fractional >= -62135596800d &&
-            fractional <= 253402300799d)
-        {
-            value = DateTimeOffset.FromUnixTimeSeconds((long)fractional);
-            return true;
-        }
-
-        return false;
     }
 
     /// <summary>
@@ -868,34 +940,17 @@ public sealed class JwksVerifier
     }
 
     /// <summary>
-    /// Whether the token's <c>aud</c> claim contains <paramref name="expected"/>, honouring
+    /// Whether the token's <c>aud</c> claim contains one of <paramref name="expected"/>, honouring
     /// both RFC 7519 shapes (a single string, or an array of strings).
     /// </summary>
-    private static bool AudienceContains(JsonElement claims, string expected)
-    {
-        if (!claims.TryGetProperty("aud", out JsonElement audEl))
+    private static bool AudienceContains(JsonElement claims, string[] expected) =>
+        claims.TryGetProperty("aud", out JsonElement aud) && aud.ValueKind switch
         {
-            return false;
-        }
-
-        if (audEl.ValueKind == JsonValueKind.String)
-        {
-            return audEl.GetString() == expected;
-        }
-
-        if (audEl.ValueKind == JsonValueKind.Array)
-        {
-            foreach (JsonElement entry in audEl.EnumerateArray())
-            {
-                if (entry.ValueKind == JsonValueKind.String && entry.GetString() == expected)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
+            JsonValueKind.String => expected.Contains(aud.GetString(), StringComparer.Ordinal),
+            JsonValueKind.Array => aud.EnumerateArray().Any(
+                entry => entry.ValueKind == JsonValueKind.String && expected.Contains(entry.GetString(), StringComparer.Ordinal)),
+            _ => false,
+        };
 
     /// <summary>
     /// Refreshes the JWKS document when the cache is past its TTL OR <paramref name="unknownKid"/>

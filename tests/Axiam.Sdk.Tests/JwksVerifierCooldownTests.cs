@@ -52,7 +52,7 @@ public sealed class JwksVerifierCooldownTests
         var handler = new CountingJwksHandler(fixture.BuildJwksDocument());
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://axiam.test") };
         var clock = new MockClock();
-        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), ttl) { CacheClock = () => clock.Now };
+        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), ttl) { CacheClock = () => clock.Now, AcceptAnyTenantAudience = true };
         return (verifier, fixture, handler, clock);
     }
 

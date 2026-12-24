@@ -176,6 +176,7 @@ public sealed class Rule8CallerCredentialTests
                     {
                         options.BaseUrl = BaseUrl;
                         options.DefaultTenantId = TenantId;
+                        options.AcceptAnyTenantAudience = true;
                     });
                 });
                 webHost.Configure(app =>

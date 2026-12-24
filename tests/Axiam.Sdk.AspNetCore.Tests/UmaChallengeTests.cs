@@ -246,6 +246,7 @@ public sealed class UmaChallengeTests
                     {
                         options.BaseUrl = BaseUrl;
                         options.DefaultTenantId = TenantId;
+                        options.AcceptAnyTenantAudience = true;
                     });
                     extraServices(services);
                 });

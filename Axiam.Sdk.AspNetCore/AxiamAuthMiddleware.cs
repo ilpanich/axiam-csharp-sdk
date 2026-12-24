@@ -45,7 +45,7 @@ namespace Axiam.Sdk.AspNetCore;
 /// </description></item>
 /// <item><description>
 /// CONTRACT.md &#167;10.1 rule 9 (contract 1.51): this middleware calls
-/// <c>JwksVerifier.VerifyWithProofsAsync</c>, not the plain <c>VerifyAsync</c> — the
+/// <c>JwksVerifier</c> with proof-of-possession evidence — the
 /// evidence is <c>HttpContext.Connection.ClientCertificate</c>, read fresh on every
 /// request and NEVER from a header. A token carrying <c>cnf</c> (the &#167;6.1 device
 /// login mints one by default) is refused unless the presented certificate's
@@ -98,6 +98,8 @@ public sealed class AxiamAuthMiddleware
 
     private readonly RequestDelegate _next;
     private readonly AxiamGuardChallenges? _mcpChallenges;
+    private readonly string[]? _audiences;
+    private readonly bool _acceptPermissionTokens;
 
     /// <summary>Constructs the middleware. Registered by the ASP.NET Core pipeline
     /// (<c>app.UseMiddleware&lt;AxiamAuthMiddleware&gt;()</c>), which supplies
@@ -109,15 +111,20 @@ public sealed class AxiamAuthMiddleware
     /// <param name="optionsAccessor">The singleton AXIAM options this app was configured
     /// with (<see cref="ServiceCollectionExtensions.AddAxiam"/>).</param>
     /// <exception cref="Axiam.Sdk.Management.ValidationError">
-    /// <see cref="AxiamOptions.ResourceMetadataUrl"/> is set without
-    /// <see cref="AxiamOptions.ExpectedAudience"/> (CONTRACT.md &#167;28.5 rule 2), or
-    /// either is outside &#167;28's syntax.
+    /// Neither <see cref="AxiamOptions.ExpectedAudience"/> nor
+    /// <see cref="AxiamOptions.AcceptAnyTenantAudience"/> is set, or both are (CONTRACT.md &#167;10.1
+    /// rule 6); or <see cref="AxiamOptions.ResourceMetadataUrl"/> is set without exactly one
+    /// audience (&#167;28.5 rule 2), or is outside &#167;28's syntax.
     /// </exception>
     public AxiamAuthMiddleware(RequestDelegate next, IOptions<AxiamOptions> optionsAccessor)
     {
         _next = next ?? throw new ArgumentNullException(nameof(next));
         ArgumentNullException.ThrowIfNull(optionsAccessor);
-        _mcpChallenges = AxiamGuardChallenges.Build(optionsAccessor.Value, nameof(AxiamAuthMiddleware));
+        AxiamOptions options = optionsAccessor.Value;
+        _mcpChallenges = AxiamGuardChallenges.Build(options, nameof(AxiamAuthMiddleware));
+        _audiences = AudienceRule.Require(
+            nameof(AxiamAuthMiddleware), options.ExpectedAudience, options.ExpectedAudiences, options.AcceptAnyTenantAudience);
+        _acceptPermissionTokens = options.AcceptPermissionTokens;
     }
 
     /// <summary>
@@ -197,7 +204,8 @@ public sealed class AxiamAuthMiddleware
             // iss/aud checks, and a bounded 60 s clock skew — plus rule 9: a token
             // carrying cnf is not a bearer token, and is accepted only when the evidence
             // below satisfies it. VerifyWithProofsAsync fails closed on every one of them
-            // and returns null; it never throws on attacker-controlled input.
+            // and returns null; it never throws on attacker-controlled input. The audience and
+            // permission-token rules are the ones this middleware was built with.
             //
             // This middleware deliberately does NOT re-implement any subset of those
             // checks itself. A previous "defense-in-depth" exp re-check lived here and
@@ -221,7 +229,9 @@ public sealed class AxiamAuthMiddleware
                 ? PresentedProofs.None()
                 : PresentedProofs.Certificate(JwksVerifier.CertificateThumbprintS256(peerCertificate.RawData));
 
-            JsonElement? claims = await client.JwksVerifier.VerifyWithProofsAsync(token, tenantId, proofs, context.RequestAborted).ConfigureAwait(false);
+            JsonElement? claims = await client.JwksVerifier
+                .VerifyForGuardAsync(token, tenantId, proofs, _audiences, _acceptPermissionTokens, context.RequestAborted)
+                .ConfigureAwait(false);
             if (claims is null)
             {
                 await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "invalid or expired token", challengeFor401).ConfigureAwait(false);
@@ -254,7 +264,12 @@ public sealed class AxiamAuthMiddleware
             var identity = new ClaimsIdentity("Axiam");
             identity.AddClaim(new Claim("user_id", userId));
             identity.AddClaim(new Claim("tenant_id", tenantId));
-            if (claims.Value.TryGetProperty("roles", out JsonElement rolesEl) && rolesEl.ValueKind == JsonValueKind.Array)
+            if (claims.Value.TryGetProperty("permissions", out JsonElement permissions))
+            {
+                // An RPT authorizes only what it lists, so it carries no role claim.
+                identity.AddClaim(new Claim(AxiamPrincipalExtensions.PermissionsClaim, permissions.GetRawText()));
+            }
+            else if (claims.Value.TryGetProperty("roles", out JsonElement rolesEl) && rolesEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (JsonElement roleEl in rolesEl.EnumerateArray())
                 {

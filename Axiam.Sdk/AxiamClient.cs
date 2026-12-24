@@ -287,7 +287,12 @@ public sealed partial class AxiamClient : IDisposable
             _baseUrl,
             _options.JwksCacheTtl,
             _options.ExpectedIssuer,
-            _options.ExpectedAudience);
+            _options.ExpectedAudience)
+        {
+            ExpectedAudiences = _options.ExpectedAudiences,
+            AcceptAnyTenantAudience = _options.AcceptAnyTenantAudience,
+            AcceptPermissionTokens = _options.AcceptPermissionTokens,
+        };
         // §17.1 rule 1: off unless the caller asked for it. §19: inert unless a
         // hook was installed.
         _telemetry = new TelemetryDispatcher(_options.TelemetryHook);
@@ -947,7 +952,7 @@ public sealed partial class AxiamClient : IDisposable
         string? newRefresh = ReadCookie(RefreshCookieName);
 
         JsonElement? newClaims = JwtClaims.DecodeUnverified(newAccess);
-        DateTimeOffset expiresAt = newClaims is { } nc && nc.TryGetProperty("exp", out JsonElement expEl) && expEl.TryGetInt64(out long expSeconds)
+        DateTimeOffset expiresAt = newClaims is { } nc && JwtClaims.TryReadTime(nc, "exp", out long expSeconds)
             ? DateTimeOffset.FromUnixTimeSeconds(expSeconds)
             : DateTimeOffset.UtcNow;
 

@@ -281,11 +281,9 @@ public static class DpopVerifier
         // Check 7 — iat freshness, in both directions. A proof from the future is as
         // suspect as a stale one: it is how a one-sided skew allowance becomes a long-lived
         // proof.
-        if (!claims.TryGetProperty("iat", out JsonElement iatEl) ||
-            iatEl.ValueKind != JsonValueKind.Number ||
-            !iatEl.TryGetInt64(out long iatUnix))
+        if (!JwtClaims.TryReadTime(claims, "iat", out long iatUnix))
         {
-            throw new AuthError("DPoP proof iat must be a number");
+            throw new AuthError("DPoP proof iat must be a number of seconds since the epoch");
         }
 
         DateTimeOffset iat = DateTimeOffset.FromUnixTimeSeconds(iatUnix);

@@ -77,15 +77,41 @@ public sealed class AxiamOptions
     public string? ExpectedIssuer { get; set; }
 
     /// <summary>
-    /// The <c>aud</c> value <see cref="AxiamAuthMiddleware"/>'s local verification
-    /// requires (CONTRACT.md &#167;10.1 rule 6). CONDITIONAL and unset by default:
-    /// <c>null</c> means no audience check is performed at all; once set, a token whose
-    /// <c>aud</c> does not contain it &#8212; including a token with no <c>aud</c> at all
-    /// &#8212; is rejected. An app guarding a user-facing resource server should
-    /// generally set <c>axiam:user</c>; it is not defaulted, because a service-to-service
-    /// guard legitimately expects a different audience.
+    /// The <c>aud</c> value <see cref="AxiamAuthMiddleware"/> requires (CONTRACT.md &#167;10.1
+    /// rule 6): a token whose <c>aud</c> does not contain it, or that has none, is rejected. Use
+    /// <c>axiam:user</c> for a service that serves people and <c>axiam:m2m</c> for one that serves
+    /// machines. There is no default.
     /// </summary>
+    /// <remarks>
+    /// <b>The middleware refuses to be built without an audience</b> (contract 1.75): set this or
+    /// <see cref="ExpectedAudiences"/>, or take <see cref="AcceptAnyTenantAudience"/>. A blank
+    /// value counts as not set.
+    /// </remarks>
     public string? ExpectedAudience { get; set; }
+
+    /// <summary>
+    /// Several accepted audiences: a token passes when its <c>aud</c> contains at least one. When
+    /// <see cref="ExpectedAudience"/> is also set, the two must name the same set. An empty list,
+    /// or one with a blank member, counts as not set.
+    /// </summary>
+    public string[]? ExpectedAudiences { get; set; }
+
+    /// <summary>
+    /// The named opt-out from the audience rule: a token issued for ANY audience of
+    /// <see cref="DefaultTenantId"/> is admitted. Every other rule still applies. Off by default,
+    /// and refused together with an audience or with <see cref="ResourceMetadataUrl"/>.
+    /// </summary>
+    public bool AcceptAnyTenantAudience { get; set; }
+
+    /// <summary>
+    /// Admits UMA permission tokens (RPTs), for an application that is itself a UMA resource server
+    /// (CONTRACT.md &#167;10.1 rule 14). Off by default: such a token is refused with 401. When on,
+    /// a bare <c>[Authorize]</c> admits one whatever it lists, so handlers MUST check
+    /// <see cref="AxiamPrincipalExtensions.GetAxiamPermissions"/>; <c>[AxiamAccess]</c> requires the
+    /// listed permission before asking the server, and <c>[Authorize(Roles = ...)]</c> refuses it.
+    /// It does not satisfy the audience rule.
+    /// </summary>
+    public bool AcceptPermissionTokens { get; set; }
 
     /// <summary>
     /// The relying party's OAuth2 <c>client_id</c> (CONTRACT.md &#167;12.1), passed
@@ -118,7 +144,7 @@ public sealed class AxiamOptions
     /// existed &#8212; no <c>WWW-Authenticate</c> header on any response, no status
     /// changed, no body changed, no path exempted from authentication.
     /// <para>
-    /// <b><see cref="ExpectedAudience"/> MUST be set together with this property.</b> A
+    /// <b>Exactly one audience, the document's <c>resource</c>, MUST be set together with this property.</b> A
     /// resource server that publishes "tokens for me carry this <c>aud</c>" and then does
     /// not check <c>aud</c> has published a claim it does not honour, and a token minted
     /// for a different resource server opens it (&#167;28.5 rule 2). Setting this without

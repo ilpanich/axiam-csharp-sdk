@@ -649,8 +649,12 @@ public sealed partial class AxiamClient
 
         long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         long skew = _oidcClockSkewSeconds;
-        long? exp = NumericClaim(claims, "exp");
-        long? iat = NumericClaim(claims, "iat");
+        long? exp = TimeClaim(claims, "exp");
+        long? iat = TimeClaim(claims, "iat");
+        if (JwtClaims.Has(claims, "nbf") && TimeClaim(claims, "nbf") is null)
+        {
+            throw new AuthError("logout token carries an nbf that is not a time");
+        }
         if (exp is null || exp.Value + skew < nowSec)
         {
             throw new AuthError("logout token has expired");
@@ -678,10 +682,8 @@ public sealed partial class AxiamClient
             ? value.GetString()
             : null;
 
-    private static long? NumericClaim(JsonElement claims, string name) =>
-        claims.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number
-            ? value.GetInt64()
-            : null;
+    private static long? TimeClaim(JsonElement claims, string name) =>
+        JwtClaims.TryReadTime(claims, name, out long value) ? value : null;
 
     /// <summary>
     /// <c>aud</c> may be a single string or an array (RFC 7519 &#167;4.1.3); both must be honoured,

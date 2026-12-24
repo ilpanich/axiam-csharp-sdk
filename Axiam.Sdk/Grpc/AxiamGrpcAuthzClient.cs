@@ -323,7 +323,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
 
     /// <summary>
     /// Resolves <c>(tenant_id, subject_id)</c> from the current access token's claims —
-    /// preferring the signature-VERIFIED path (<see cref="JwksVerifier.VerifyAsync"/>)
+    /// preferring the signature-VERIFIED path
     /// when a verifier is available, falling back to an unverified decode as an
     /// operational hint otherwise. NEVER falls back to the raw configured tenant
     /// identifier string.
@@ -337,7 +337,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         }
 
         JsonElement? claims = _jwksVerifier is not null
-            ? await _jwksVerifier.VerifyAsync(access, _tenantId, cancellationToken).ConfigureAwait(false)
+            ? await _jwksVerifier.VerifyOwnTokenAsync(access, _tenantId, cancellationToken).ConfigureAwait(false)
             : null;
 
         // Fall back to an unverified decode purely as an operational hint for the wire

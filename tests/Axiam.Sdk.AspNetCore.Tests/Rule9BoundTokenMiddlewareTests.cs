@@ -186,6 +186,7 @@ public sealed class Rule9BoundTokenMiddlewareTests
                     {
                         options.BaseUrl = BaseUrl;
                         options.DefaultTenantId = TenantId;
+                        options.AcceptAnyTenantAudience = true;
                     });
                 });
                 webHost.Configure(app =>

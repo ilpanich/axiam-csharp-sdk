@@ -343,6 +343,10 @@ public sealed class McpResourceServerTests
                             options.ExpectedAudience = Resource;
                             options.ResourceMetadataUrl = MetadataUrl;
                         }
+                        else
+                        {
+                            options.AcceptAnyTenantAudience = true;
+                        }
                         configureExtra?.Invoke(options);
                     });
                 });

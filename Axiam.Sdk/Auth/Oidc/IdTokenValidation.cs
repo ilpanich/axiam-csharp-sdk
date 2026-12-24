@@ -168,7 +168,7 @@ internal static class IdTokenValidator
         // honored when present; all within skew seconds. exp/iat are treated as REQUIRED:
         // a token with no expiry could never satisfy "exp must be in the future", so
         // absence is an expiry failure, not a free pass (§12 port addendum item 11).
-        if (!TryGetInt64(payload, "exp", out long exp))
+        if (!TryReadTime(payload, "exp", out long exp))
         {
             throw BuildError(IdTokenFailureReasons.TokenExpired, "exp claim is missing");
         }
@@ -177,7 +177,7 @@ internal static class IdTokenValidator
             throw BuildError(IdTokenFailureReasons.TokenExpired, "exp is in the past");
         }
 
-        if (!TryGetInt64(payload, "iat", out long iat))
+        if (!TryReadTime(payload, "iat", out long iat))
         {
             throw BuildError(IdTokenFailureReasons.TokenExpired, "iat claim is missing");
         }
@@ -187,8 +187,12 @@ internal static class IdTokenValidator
         }
 
         long? nbf = null;
-        if (TryGetInt64(payload, "nbf", out long nbfValue))
+        if (payload.ValueKind == JsonValueKind.Object && JwtClaims.Has(payload, "nbf"))
         {
+            if (!TryReadTime(payload, "nbf", out long nbfValue))
+            {
+                throw BuildError(IdTokenFailureReasons.TokenExpired, "nbf is not a time");
+            }
             nbf = nbfValue;
             if (nbfValue - skew > nowSec)
             {
@@ -246,13 +250,10 @@ internal static class IdTokenValidator
             ? element.GetString()
             : null;
 
-    private static bool TryGetInt64(JsonElement payload, string property, out long value)
+    private static bool TryReadTime(JsonElement payload, string property, out long value)
     {
         value = 0;
-        return payload.ValueKind == JsonValueKind.Object &&
-               payload.TryGetProperty(property, out JsonElement element) &&
-               element.ValueKind == JsonValueKind.Number &&
-               element.TryGetInt64(out value);
+        return payload.ValueKind == JsonValueKind.Object && JwtClaims.TryReadTime(payload, property, out value);
     }
 
     /// <summary>Decodes the wire <c>aud</c> claim (a bare string OR a JSON array, per OIDC

@@ -33,6 +33,31 @@ internal static class JwtClaims
         }
     }
 
+    /// <summary>The last second of the year 9999, the largest time <see cref="DateTimeOffset"/> holds.</summary>
+    private const double MaxTimeSeconds = 253402300799d;
+
+    /// <summary>Whether <paramref name="claims"/> states <paramref name="name"/>; JSON <c>null</c> states nothing.</summary>
+    internal static bool Has(JsonElement claims, string name) =>
+        claims.TryGetProperty(name, out JsonElement value) && value.ValueKind != JsonValueKind.Null;
+
+    /// <summary>
+    /// Reads a time claim (RFC 7519 NumericDate) from the raw payload: a JSON number from 0 to the
+    /// year 9999, truncated to whole seconds. Checked before any arithmetic or conversion, so a huge
+    /// value can neither wrap into the past nor throw.
+    /// </summary>
+    internal static bool TryReadTime(JsonElement claims, string name, out long seconds)
+    {
+        seconds = 0;
+        if (!claims.TryGetProperty(name, out JsonElement element) || element.ValueKind != JsonValueKind.Number ||
+            !element.TryGetDouble(out double value) || !(value >= 0 && value <= MaxTimeSeconds))
+        {
+            return false;
+        }
+
+        seconds = (long)value;
+        return true;
+    }
+
     private static byte[] Base64UrlDecode(string s)
     {
         string padded = s.Replace('-', '+').Replace('_', '/');

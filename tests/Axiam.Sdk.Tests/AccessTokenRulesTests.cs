@@ -45,7 +45,7 @@ public sealed class AccessTokenRulesTests
         var fixture = new JwksFixture();
         var handler = new JwksHandler(fixture.BuildJwksDocument());
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://axiam.test") };
-        return (new JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5)), fixture, handler);
+        return (new JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5)) { AcceptAnyTenantAudience = true }, fixture, handler);
     }
 
     private static string B64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');

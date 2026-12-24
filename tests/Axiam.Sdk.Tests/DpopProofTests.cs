@@ -139,6 +139,14 @@ public class DpopProofTests
 
     private string GoodProof() => Sign(_priv, Header(), Claims());
 
+    /// <summary>A time outside the representable range is a refusal, never an untyped exception.</summary>
+    [Fact]
+    public void AnIatOutOfRangeIsATypedRefusal()
+    {
+        string proof = Sign(_priv, Header(), Claims(new() { ["iat"] = 9_007_199_254_740_992L }));
+        Assert.Throws<AuthError>(() => DpopVerifier.VerifyProof(proof, Request(), _store));
+    }
+
     private static DpopVerifier.DpopRequest Request() => new(Method, Uri, Token);
 
     private static JsonElement Json(object value) =>

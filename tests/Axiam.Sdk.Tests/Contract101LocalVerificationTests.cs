@@ -54,7 +54,7 @@ public class Contract101LocalVerificationTests
             BaseAddress = new Uri("https://axiam.test"),
         };
         var verifier = new JwksVerifier(
-            http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5), expectedIssuer, expectedAudience);
+            http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5), expectedIssuer, expectedAudience) { AcceptAnyTenantAudience = expectedAudience is null };
         return (verifier, fixture);
     }
 
@@ -313,7 +313,7 @@ public class Contract101LocalVerificationTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async Task Rule6_UnconfiguredAudience_IsNotChecked()
+    public async Task Rule6_TheAudienceOptOut_AdmitsAnyAudience()
     {
         (JwksVerifier verifier, JwksFixture fixture) = Create();
         string token = fixture.SignIdToken(new

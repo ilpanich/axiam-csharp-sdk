@@ -78,7 +78,7 @@ public sealed class JwksStaleIfErrorTests
         var server = new Server(_ => Ok(document, "\"v1\"", cacheControl));
         var http = new HttpClient(server) { BaseAddress = new Uri("https://axiam.test") };
         var clock = new Clock();
-        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), ttl ?? Ttl) { CacheClock = () => clock.Now };
+        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), ttl ?? Ttl) { CacheClock = () => clock.Now, AcceptAnyTenantAudience = true };
         return (verifier, fixture, server, clock);
     }
 

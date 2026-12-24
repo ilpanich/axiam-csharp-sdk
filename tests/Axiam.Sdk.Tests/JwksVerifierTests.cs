@@ -56,7 +56,7 @@ public class JwksVerifierTests
         var fixture = new JwksFixture();
         var handler = new FakeJwksHandler(fixture.BuildJwksDocument());
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://axiam.test") };
-        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5));
+        var verifier = new JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5)) { AcceptAnyTenantAudience = true };
         return (verifier, fixture, handler);
     }
 
