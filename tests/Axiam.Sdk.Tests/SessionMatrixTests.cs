@@ -183,7 +183,8 @@ public sealed class SessionMatrixTests
         Task refreshing = Task.Run(() => client.RefreshAsync());
         refresh.Arrived();
 
-        Task login = Task.Run(() => client.LoginAsync("bob@example.com", "pw"));
+        // Called here, not in Task.Run: the change is registered before the call first yields.
+        Task login = client.LoginAsync("bob@example.com", "pw");
         await Task.WhenAny(login, Task.Delay(300));
         Assert.Equal(1, server.Count(LoginPath)); // B's login waits: the refresh can only carry A's cookie
         refresh.Release();
@@ -222,10 +223,14 @@ public sealed class SessionMatrixTests
         Task refreshing = Task.Run(() => client.RefreshAsync());
         refresh.Arrived();
 
-        Task ending = close ? Task.Run(client.Dispose) : Task.Run(() => client.LogoutAsync());
+        Task ending = Task.CompletedTask;
         if (close)
         {
-            await ending.WaitAsync(Wait);
+            client.Dispose();
+        }
+        else
+        {
+            ending = client.LogoutAsync(); // registered before it first yields, so before the refresh is released
         }
 
         refresh.Release();
