@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes: what stops working, and what to set
 
+- **A tolerance over 3650 days is refused** with `ArgumentOutOfRangeException` (AMQP and reactor skew, DPoP
+  leeway, webhook tolerance, SSF replay window). Set a real one.
 - **A guard without an audience no longer starts.** `AxiamAuthMiddleware` throws `ValidationError` while the
   pipeline is built, and `JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync` throw it on the first call. Set
   `ExpectedAudience` (`"axiam:user"` for people, `"axiam:m2m"` for machines) or `ExpectedAudiences`; to keep

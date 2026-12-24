@@ -29,4 +29,14 @@ public class Contract175LowFindingsTests
         Assert.DoesNotContain(Marker, CibaUserHint.IdTokenHint(Marker).ToString());
         Assert.DoesNotContain(Marker, CibaUserHint.LoginHint(Marker).ToString());
     }
+
+    [Fact]
+    public void AToleranceThatCouldOverflowADate_IsRefused()
+    {
+        TimeSpan millennia = TimeSpan.FromDays(3_000_000);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ReplayGuard(millennia));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => DpopVerifier.VerifyProof("a.b.c", new DpopVerifier.DpopRequest("GET", "https://a.test/", "t", Leeway: millennia), new DpopVerifier.InMemoryJtiStore()));
+    }
 }
