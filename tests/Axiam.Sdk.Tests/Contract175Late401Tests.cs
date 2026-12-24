@@ -132,6 +132,60 @@ public class Contract175Late401Tests
                 server(context.Options.Headers?.GetValue("authorization")),
                 Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => new Metadata(), () => { }));
 
+    /// <summary>Rule 6(d): two requests go out with one token; the first <c>401</c> refreshes, and the second,
+    /// arriving when that is over, is replayed with the new token instead of rotating the refresh token again.</summary>
+    [Fact]
+    public async Task ALate401OfTheSameSession_IsReplayedOnceWithoutASecondRefresh()
+    {
+        var server = new Server { HoldFirstPost = true, RefuseFirstToken = true };
+        using AxiamClient client = server.Client();
+        Task<AccessDecision> late = client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid());
+        await server.PostArrived.Task;
+
+        Assert.True((await client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid())).Allowed);
+        Assert.Equal((3, 1), (server.Posts, server.Refreshes));
+        server.Release.TrySetResult();
+
+        Assert.True((await late).Allowed);
+        Assert.Equal((4, 1), (server.Posts, server.Refreshes));
+    }
+
+    [Fact]
+    public async Task ALateGrpcRefusalOfTheSameSession_IsReplayedOnceWithoutASecondRefresh()
+    {
+        string token = "token-1";
+        int refreshes = 0;
+        using var guard = new RefreshGuard(_ =>
+        {
+            token = $"token-{++refreshes + 1}";
+            return Task.FromResult(new TokenPair(Sensitive.Of(token), Sensitive.Of("r"), DateTimeOffset.UtcNow.AddMinutes(15)));
+        });
+        var interceptor = new AuthInterceptor(() => token, "tenant-1", guard);
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new List<string?>();
+        async Task<CheckAccessResponse> Answer(string? bearer)
+        {
+            sent.Add(bearer);
+            if (sent.Count == 1)
+            {
+                await held.Task;
+            }
+
+            return bearer == "Bearer token-1"
+                ? throw new RpcException(new Status(StatusCode.Unauthenticated, "expired"))
+                : new CheckAccessResponse { Allowed = true };
+        }
+
+        using AsyncUnaryCall<CheckAccessResponse> late = Call(interceptor, Answer);
+        using AsyncUnaryCall<CheckAccessResponse> first = Call(interceptor, Answer);
+        Assert.True((await first.ResponseAsync).Allowed);
+        held.SetResult();
+
+        Assert.True((await late.ResponseAsync).Allowed);
+        Assert.Equal(1, refreshes);
+        Assert.Equal(new[] { "Bearer token-1", "Bearer token-1", "Bearer token-2", "Bearer token-2" }, sent);
+    }
+
     /// <summary>The server refuses a gRPC call without a bearer token, whatever client certificate comes with it.</summary>
     [Theory]
     [InlineData(null)]
@@ -162,11 +216,13 @@ public class Contract175Late401Tests
     private sealed class Server : HttpMessageHandler
     {
         public bool HoldFirstPost;
+        public bool RefuseFirstToken;
         public TaskCompletionSource PostArrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string LoginToken { get; } = Jwt("bob");
         public int Posts;
         public int Refreshes;
+        private readonly string _firstToken = Jwt("alice");
         private CookieContainer _jar = null!;
 
         public AxiamClient Client()
@@ -175,7 +231,7 @@ public class Contract175Late401Tests
             AxiamClient client = AxiamClient.CreateForTesting(BaseUrl, Tenant, options, this);
             _jar = (CookieContainer)typeof(AxiamClient)
                 .GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;
-            _jar.Add(BaseUrl, new Cookie("axiam_access", Jwt("alice")));
+            _jar.Add(BaseUrl, new Cookie("axiam_access", _firstToken));
             return client;
         }
 
@@ -199,18 +255,18 @@ public class Contract175Late401Tests
             switch (request.RequestUri!.AbsolutePath)
             {
                 case "/api/v1/authz/check":
+                    bool refused = RefuseFirstToken && request.Headers.Authorization?.Parameter == _firstToken;
                     if (Interlocked.Increment(ref Posts) == 1)
                     {
+                        refused = true;
                         if (HoldFirstPost)
                         {
                             PostArrived.TrySetResult();
                             await Release.Task.WaitAsync(cancellationToken);
                         }
-
-                        return new HttpResponseMessage(HttpStatusCode.Unauthorized);
                     }
 
-                    return ok;
+                    return refused ? new HttpResponseMessage(HttpStatusCode.Unauthorized) : ok;
                 case "/api/v1/auth/refresh":
                     Interlocked.Increment(ref Refreshes);
                     _jar.Add(BaseUrl, new Cookie("axiam_access", Jwt("alice-refreshed")));
