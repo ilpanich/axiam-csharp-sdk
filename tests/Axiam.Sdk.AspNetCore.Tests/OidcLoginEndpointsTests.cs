@@ -5,6 +5,7 @@ using System.Text.Json;
 using Axiam.Sdk;
 using Axiam.Sdk.AspNetCore.Tests.Fixtures;
 using Axiam.Sdk.Auth.Oidc;
+using Axiam.Sdk.Management;
 using Axiam.Sdk.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -248,6 +249,30 @@ public sealed class OidcLoginEndpointsTests
         return setCookie.Split(';')[0];
     }
 
+    /// <summary>&#167;12.8 rule 5: a relying party that never signed in has no tenant for the exchange, and is told
+    /// which setting to fill in before the user is sent to sign in.</summary>
+    [Fact]
+    public async Task Login_WithoutATenant_FailsBeforeRedirecting_AndTheOptionSuppliesOne()
+    {
+        var serverHandler = new FakeOidcServerHandler(new JwksFixture());
+        var store = new MemoryOidcStateStore();
+        using (IHost host = await CreateHostAsync(serverHandler, store, tenant: "acme"))
+        {
+            ValidationError refused = await Assert.ThrowsAsync<ValidationError>(() => host.GetTestClient().GetAsync("/login/axiam"));
+            Assert.Contains("AxiamOidcLoginOptions.TenantId", refused.Message, StringComparison.Ordinal);
+            Assert.Equal(0, store.Size);
+        }
+
+        using IHost configured = await CreateHostAsync(serverHandler, store, o => o.TenantId = Guid.Parse(TenantId), "acme");
+        HttpClient client = configured.GetTestClient();
+        HttpResponseMessage login = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
+        Assert.Equal(HttpStatusCode.Found, login.StatusCode);
+        serverHandler.NextIdTokenNonce = ExtractQueryParam(login.Headers.Location!.ToString(), "nonce");
+        string state = ExtractQueryParam(login.Headers.Location!.ToString(), "state");
+        await GetCallbackAsync(client, $"/login/axiam/callback?code=c&state={state}", BindingCookieOf(login));
+        Assert.Contains($"tenant_id={TenantId}", serverHandler.TokenRequestQuery, StringComparison.Ordinal);
+    }
+
     private static Task<HttpResponseMessage> GetCallbackAsync(HttpClient client, string pathAndQuery, string cookie, HttpCompletionOption option = HttpCompletionOption.ResponseContentRead)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, pathAndQuery);
@@ -269,12 +294,12 @@ public sealed class OidcLoginEndpointsTests
         throw new InvalidOperationException($"query parameter '{name}' not found in '{url}'");
     }
 
-    private static async Task<IHost> CreateHostAsync(HttpMessageHandler serverHandler, MemoryOidcStateStore store, Action<AxiamOidcLoginOptions>? configureExtra = null)
+    private static async Task<IHost> CreateHostAsync(HttpMessageHandler serverHandler, MemoryOidcStateStore store, Action<AxiamOidcLoginOptions>? configureExtra = null, string tenant = TenantId)
     {
         AxiamClient fakeClient = AxiamClient.CreateForTesting(
             BaseUrl,
-            TenantId,
-            new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantId, OidcClientId = ClientId },
+            tenant,
+            new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = tenant, OidcClientId = ClientId },
             serverHandler);
 
         IHostBuilder builder = new HostBuilder()
@@ -330,6 +355,7 @@ public sealed class OidcLoginEndpointsTests
         public bool TokenEndpointThrowsNetworkError { get; set; }
         public bool TokenEndpointReturnsInvalidGrant { get; set; }
         public string NextIdTokenNonce { get; set; } = "unused";
+        public string? TokenRequestQuery { get; private set; }
 
         public FakeOidcServerHandler(JwksFixture fixture) => _fixture = fixture;
 
@@ -353,6 +379,7 @@ public sealed class OidcLoginEndpointsTests
 
             if (path == "/oauth2/token")
             {
+                TokenRequestQuery = request.RequestUri.Query;
                 if (TokenEndpointThrowsNetworkError)
                 {
                     throw new HttpRequestException("simulated transport failure");

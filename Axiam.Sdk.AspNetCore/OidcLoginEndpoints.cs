@@ -1,6 +1,7 @@
 using Axiam.Sdk;
 using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Core;
+using Axiam.Sdk.Management;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -16,6 +17,10 @@ namespace Axiam.Sdk.AspNetCore;
 /// </summary>
 public sealed class AxiamOidcLoginOptions
 {
+    /// <summary>The tenant UUID the code exchange is sent for (CONTRACT.md &#167;12.8 rule 5). Needed when the
+    /// client is configured with a tenant slug and has not signed in itself; otherwise optional.</summary>
+    public Guid? TenantId { get; set; }
+
     /// <summary>
     /// The relying party's redirect URI — the public URL of the callback route — replayed
     /// verbatim on the token exchange (the server compares the two). Required.
@@ -134,6 +139,8 @@ public static class OidcLoginEndpointExtensions
 
         endpoints.MapGet(loginPath, async (HttpContext context, AxiamClient client, IOidcStateStore store, CancellationToken cancellationToken) =>
         {
+            RequireTenant(client, options); // before the user is sent to sign in (§12.8 rule 5)
+
             AuthorizationRequest request;
             string binding;
             try
@@ -216,6 +223,7 @@ public static class OidcLoginEndpointExtensions
                         CodeVerifier = entry.CodeVerifier,
                         RedirectUri = entry.RedirectUri,
                         Nonce = entry.Nonce,
+                        TenantId = RequireTenant(client, options),
                     }, cancellationToken).ConfigureAwait(false);
                 }
                 catch (NetworkError)
@@ -274,6 +282,20 @@ public static class OidcLoginEndpointExtensions
         });
 
         return endpoints;
+    }
+
+    private static Guid RequireTenant(AxiamClient client, AxiamOidcLoginOptions options)
+    {
+        try
+        {
+            return client.ResolveOidcTenantId(options.TenantId);
+        }
+        catch (AuthError)
+        {
+            const string why = "set AxiamOidcLoginOptions.TenantId to the tenant UUID: the client is configured with a " +
+                               "tenant slug and has not signed in (CONTRACT.md §12.8 rule 5)";
+            throw new ValidationError($"MapAxiamOidcLogin: {why}", [new FieldError("TenantId", why)]);
+        }
     }
 
     private static Task WriteOidcErrorAsync(HttpContext context, int statusCode, string error, string message)

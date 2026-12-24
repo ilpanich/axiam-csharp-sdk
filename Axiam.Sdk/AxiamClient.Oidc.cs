@@ -1141,7 +1141,7 @@ public sealed partial class AxiamClient
     /// Neither source available is a CLIENT-SIDE <see cref="AuthError"/>, no wire call
     /// (same discipline as &#167;1.1 rule 3).
     /// </summary>
-    private Guid ResolveOidcTenantId(Guid? explicitTenantId)
+    internal Guid ResolveOidcTenantId(Guid? explicitTenantId)
     {
         if (explicitTenantId is { } explicitGuid)
         {
