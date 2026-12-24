@@ -75,6 +75,11 @@ public static class AxiamWebhooks
             throw new WebhookVerificationException("The webhook secret is empty; configure the secret the webhook was registered with.");
         }
 
+        if (tolerance is { } given && Tolerance.IsUnbounded(given))
+        {
+            throw new WebhookVerificationException("The webhook tolerance must be finite.");
+        }
+
         TimeSpan effectiveTolerance = tolerance is { } t && t > TimeSpan.Zero ? t : DefaultTolerance;
         TimeProvider clock = timeProvider ?? TimeProvider.System;
 

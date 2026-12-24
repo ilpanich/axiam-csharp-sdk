@@ -558,4 +558,31 @@ public class DpopProofTests
             Assert.Throws<AuthError>(() => DpopVerifier.VerifyProof(junk, Request(), _store));
         }
     }
+
+    [Theory]
+    [InlineData("iat")]
+    [InlineData("nbf")]
+    [InlineData("exp")]
+    public void ATimeClaimThatIsNotATimeIsRefused(string claim)
+    {
+        foreach (object value in new object[] { "1", -1L, 1e300, JsonElement.Parse("null") })
+        {
+            string proof = Sign(_priv, Header(), Claims(new() { [claim] = value }));
+            Assert.Throws<AuthError>(() => DpopVerifier.VerifyProof(proof, Request(), _store));
+        }
+    }
+
+    [Fact]
+    public void AFractionalIatIsAccepted() => DpopVerifier.VerifyProof(
+        Sign(_priv, Header(), Claims(new() { ["iat"] = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 0.5 })), Request(), _store);
+
+    [Fact]
+    public void AnInfiniteLeewayIsRefused()
+    {
+        foreach (TimeSpan leeway in new[] { TimeSpan.MaxValue, Timeout.InfiniteTimeSpan })
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => DpopVerifier.VerifyProof(GoodProof(), Request() with { Leeway = leeway }, _store));
+        }
+    }
 }

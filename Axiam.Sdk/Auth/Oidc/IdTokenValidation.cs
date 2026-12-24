@@ -187,7 +187,7 @@ internal static class IdTokenValidator
         }
 
         long? nbf = null;
-        if (payload.ValueKind == JsonValueKind.Object && JwtClaims.Has(payload, "nbf"))
+        if (payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("nbf", out _))
         {
             if (!TryReadTime(payload, "nbf", out long nbfValue))
             {
@@ -199,6 +199,11 @@ internal static class IdTokenValidator
                 throw BuildError(IdTokenFailureReasons.TokenExpired, "nbf is in the future");
             }
         }
+
+        // Rule 8 — sub is a non-empty string; invalid_signature is the catch-all §12.3 rule 3 names.
+        string subject = GetString(payload, "sub") is { Length: > 0 } named
+            ? named
+            : throw BuildError(IdTokenFailureReasons.InvalidSignature, "sub is missing or is not a non-empty string");
 
         // Rule 6 — mandatory for oidc_exchange (HasNonce=true), skipped for
         // oidc_refresh/login_client_credentials.
@@ -214,7 +219,7 @@ internal static class IdTokenValidator
         return new IdTokenClaims
         {
             Iss = iss,
-            Sub = GetString(payload, "sub") ?? string.Empty,
+            Sub = subject,
             Aud = aud,
             Exp = exp,
             Iat = iat,

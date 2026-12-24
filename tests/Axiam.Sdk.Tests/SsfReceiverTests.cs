@@ -152,6 +152,30 @@ public sealed class SsfReceiverTests : IDisposable
         Assert.Contains(reason, new[] { SetFailureReason.InvalidRequest, SetFailureReason.Malformed });
     }
 
+    [Fact]
+    public async Task ASetTimeClaimThatIsNotATimeIsRefused()
+    {
+        SsfReceiver receiver = Receiver();
+        foreach (var (claim, value) in new (string, JsonNode)[] { ("iat", "1"), ("nbf", "1"), ("nbf", 1e300), ("nbf", null!) })
+        {
+            Assert.Equal(SetFailureReason.InvalidRequest, await Refused(receiver, Set(_key, Claims(c => c[claim] = value?.DeepClone()))));
+        }
+    }
+
+    [Fact]
+    public async Task AFractionalSetIatIsAccepted() =>
+        await Receiver().VerifySetAsync(Set(_key, Claims(c => c["iat"] = Now - 0.5)));
+
+    [Fact]
+    public void AnInfiniteReplayWindowIsRefused() =>
+        Assert.Throws<ValidationError>(() => new SsfReceiver(_client, new SsfReceiverOptions
+        {
+            Issuer = Issuer,
+            Audience = Audience,
+            Keys = SsfKeySource.FromJwksUri($"https://axiam.test{JwksPath}"),
+            ReplayWindow = TimeSpan.MaxValue,
+        }));
+
     /// <summary>The <c>jti</c> outlives every second at which step 8 still accepts the SET.</summary>
     [Fact]
     public async Task ASetStaysAReplayForAsLongAsItsIatIsAccepted()

@@ -288,6 +288,34 @@ public class AmqpConsumerTests
         Assert.True(call.Requeue, "a transient (non-poison) handler exception must nack WITH requeue");
     }
 
+    /// <summary>&#167;8 (contract 1.75): a failed acknowledgement keeps the nonce, so the handler does not run twice.</summary>
+    [Fact]
+    public async Task AFailedAcknowledgement_KeepsTheNonce()
+    {
+        (byte[] signingKey, byte[] validBody, _, _) = LoadHmacFixtureBodies();
+        (Mock<IChannel> channelMock, List<AckNackCall> calls) = FakeChannel();
+        channelMock.Setup(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Throws(new IOException("channel closed"));
+        int handled = 0;
+
+        AsyncEventHandler<BasicDeliverEventArgs> received = NewHandler(
+            channelMock.Object,
+            signingKey,
+            (_, _) =>
+            {
+                handled++;
+                return Task.CompletedTask;
+            },
+            new RecordingLogger(),
+            NewGuard());
+
+        await received(new object(), Delivery(17, validBody));
+        await received(new object(), Delivery(18, validBody)); // the redelivery: a replay
+
+        Assert.Equal(1, handled);
+        Assert.False(calls[^1].Requeue);
+    }
+
     [Fact]
     public async Task ARequeuedDelivery_IsProcessedWhenItComesBack_AndNotReadAsAReplay()
     {

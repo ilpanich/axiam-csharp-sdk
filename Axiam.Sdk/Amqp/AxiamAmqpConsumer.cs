@@ -110,6 +110,12 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         // the message, it does not keep the message off the wire.
         Reactor.ReactorConnections.RequireAmqps(amqpUri);
 
+        // One ReplayGuard per StartAsync call, shared across every delivery
+        // dispatched by this consumer — nonce dedup is meaningless if a fresh
+        // guard were created per delivery (NEW-4). Made before connecting, so a skew it
+        // refuses opens nothing.
+        var replayGuard = new ReplayGuard(replaySkew);
+
         var factory = new ConnectionFactory
         {
             Uri = new Uri(amqpUri),
@@ -126,11 +132,6 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
         _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _channel.BasicQosAsync(0, DefaultPrefetchCount, false, cancellationToken).ConfigureAwait(false);
-
-        // One ReplayGuard per StartAsync call, shared across every delivery
-        // dispatched by this consumer — nonce dedup is meaningless if a fresh
-        // guard were created per delivery (NEW-4).
-        var replayGuard = new ReplayGuard(replaySkew);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.ReceivedAsync += CreateReceivedHandler(_channel, eventType, tenantId, queue, signingKey, handler, logger, replayGuard, cancellationToken: cancellationToken);

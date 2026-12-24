@@ -12,6 +12,11 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Axiam.Sdk.AspNetCore.Tests;
@@ -34,6 +39,7 @@ public sealed class Contract175GuardTests
     {
         public int Checks;
         public bool Allow = true;
+        public string? LastCheck;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -41,6 +47,7 @@ public sealed class Contract175GuardTests
             if (request.RequestUri!.AbsolutePath == "/api/v1/authz/check")
             {
                 Interlocked.Increment(ref Checks);
+                LastCheck = request.Content!.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
                 body = Allow ? """{"allowed":true}""" : """{"allowed":false,"reason_code":"no_grant"}""";
             }
 
@@ -80,6 +87,91 @@ public sealed class Contract175GuardTests
                 });
             });
         }).StartAsync();
+    }
+
+    /// <summary>&#167;11.2 rule 13: the question is about the principal the handler is asked about, never another.</summary>
+    [Fact]
+    public async Task TheHandlerAsksAboutThePrincipalItIsGiven_AndNotAtAllWithoutOne()
+    {
+        using IHost host = await StartAsync(o => o.ExpectedAudience = "axiam:user");
+        var handler = new AxiamPolicyHandler(
+            host.Services.GetRequiredService<AxiamClient>(), host.Services.GetRequiredService<IOptions<AxiamOptions>>());
+        IAuthorizationService authorization = host.Services.GetRequiredService<IAuthorizationService>();
+        var request = new DefaultHttpContext();
+        request.Request.RouteValues["id"] = Resource.ToString();
+        request.User = Principal(Guid.NewGuid());
+        var other = Guid.NewGuid();
+        var requirement = new AxiamRequirement("docs", "read");
+
+        Assert.True((await authorization.AuthorizeAsync(Principal(other), request, requirement)).Succeeded);
+        Assert.Contains($"\"subject_id\":\"{other}\"", _server.LastCheck, StringComparison.Ordinal);
+
+        int checks = _server.Checks;
+        Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity("cookie")), request, requirement)).Succeeded);
+        Assert.Equal(checks, _server.Checks);
+        Assert.NotNull(handler);
+    }
+
+    private static ClaimsPrincipal Principal(Guid user) =>
+        new(new ClaimsIdentity([new Claim("user_id", user.ToString())], "Axiam"));
+
+    /// <summary>The middleware sets the identity of the request; the application's own cookie sign-in is left as it was.</summary>
+    [Fact]
+    public async Task AnAxiamTokenDoesNotChangeTheApplicationsOwnSignIn()
+    {
+        AxiamClient client = AxiamClient.CreateForTesting(
+            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, _server);
+        using IHost host = await new HostBuilder().ConfigureWebHost(web =>
+        {
+            web.UseTestServer();
+            web.ConfigureServices(services =>
+            {
+                services.AddRouting();
+                services.AddSingleton(client);
+                services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
+                services.AddAxiam(o =>
+                {
+                    o.BaseUrl = BaseUrl;
+                    o.DefaultTenantId = Tenant;
+                    o.ExpectedAudience = "axiam:user";
+                });
+            });
+            web.Configure(app =>
+            {
+                app.UseRouting();
+                app.UseAuthentication();
+                app.UseMiddleware<AxiamAuthMiddleware>();
+                app.UseEndpoints(e =>
+                {
+                    e.MapGet("/login", (HttpContext c) => c.SignInAsync(Principal(Guid.Empty)));
+                    e.MapGet("/who", (HttpContext c) => c.User.FindFirst("user_id")?.Value ?? "nobody");
+                });
+            });
+        }).StartAsync();
+        HttpClient http = host.GetTestClient();
+        string cookie = (await http.GetAsync("/login")).Headers.GetValues("Set-Cookie").First().Split(';')[0];
+        http.DefaultRequestHeaders.Add("Cookie", cookie);
+
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token());
+        HttpResponseMessage withToken = await http.GetAsync("/who");
+        Assert.NotEqual(Guid.Empty.ToString(), await withToken.Content.ReadAsStringAsync());
+        Assert.False(withToken.Headers.Contains("Set-Cookie"));
+
+        http.DefaultRequestHeaders.Authorization = null;
+        Assert.Equal(Guid.Empty.ToString(), await http.GetStringAsync("/who"));
+    }
+
+    /// <summary>A blank member in a configuration file leaves the list unconfigured: the binder must not drop it.</summary>
+    [Theory]
+    [InlineData("""["axiam:user", ""]""")]
+    [InlineData("""["axiam:user", null]""")]
+    [InlineData("""[""]""")]
+    public async Task ABlankAudienceInASettingsFileDoesNotStartAGuard(string list)
+    {
+        IConfigurationRoot configuration = new ConfigurationBuilder()
+            .AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes("{\"Axiam\":{\"ExpectedAudiences\":" + list + "}}")))
+            .Build();
+        await Assert.ThrowsAsync<ValidationError>(() => StartAsync(o => configuration.GetSection("Axiam").Bind(o)));
     }
 
     private string Token(string? audience = "axiam:user", object? permissions = null, bool rpt = false, string tenant = Tenant, int minutes = 5)

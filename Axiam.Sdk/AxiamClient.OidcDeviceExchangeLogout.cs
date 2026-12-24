@@ -642,6 +642,12 @@ public sealed partial class AxiamClient
 
         string? sid = StringClaim(claims, "sid");
         string? sub = StringClaim(claims, "sub");
+        // §12.7.3 rule 5 (contract 1.75): one that is present names something, even beside a good other.
+        if (new[] { "sid", "sub" }.Any(name => claims.TryGetProperty(name, out _) && string.IsNullOrEmpty(StringClaim(claims, name))))
+        {
+            throw new AuthError("logout token carries a sid or sub that is not a non-empty string");
+        }
+
         if (sid is null && sub is null)
         {
             throw new AuthError("logout token names neither sid nor sub, so it identifies no session");
@@ -651,7 +657,7 @@ public sealed partial class AxiamClient
         long skew = _oidcClockSkewSeconds;
         long? exp = TimeClaim(claims, "exp");
         long? iat = TimeClaim(claims, "iat");
-        if (JwtClaims.Has(claims, "nbf") && TimeClaim(claims, "nbf") is null)
+        if (JwtClaims.IsMalformedTime(claims, "nbf"))
         {
             throw new AuthError("logout token carries an nbf that is not a time");
         }

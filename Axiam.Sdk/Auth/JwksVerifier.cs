@@ -438,8 +438,7 @@ public sealed class JwksVerifier
                 !Guid.TryParseExact(id.GetString(), "D", out Guid resourceId) ||
                 !entry.TryGetProperty("resource_scopes", out JsonElement scopes) || scopes.ValueKind != JsonValueKind.Array ||
                 scopes.EnumerateArray().Any(s => s.ValueKind != JsonValueKind.String) ||
-                !entry.TryGetProperty("exp", out JsonElement exp) || exp.ValueKind != JsonValueKind.Number ||
-                !exp.TryGetInt64(out long expires))
+                !JwtClaims.TryReadTime(entry, "exp", out long expires) || entry.GetProperty("exp").GetDouble() != expires)
             {
                 return false;
             }
@@ -724,12 +723,12 @@ public sealed class JwksVerifier
         // Rule 3 — nbf: honoured when present, absent is valid. Present-but-malformed is
         // still a rejection (wrong JSON type or out of range).
         long notBefore = 0;
-        if (JwtClaims.Has(claims, "nbf") && (!JwtClaims.TryReadTime(claims, "nbf", out notBefore) || notBefore > now + leeway))
+        if (claims.TryGetProperty("nbf", out _) && (!JwtClaims.TryReadTime(claims, "nbf", out notBefore) || notBefore > now + leeway))
         {
             return false;
         }
 
-        if (JwtClaims.Has(claims, "iat") && !JwtClaims.TryReadTime(claims, "iat", out _))
+        if (JwtClaims.IsMalformedTime(claims, "iat"))
         {
             return false;
         }

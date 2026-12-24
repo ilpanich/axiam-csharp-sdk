@@ -76,9 +76,9 @@ public sealed class SsfReceiver
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        if (options.ReplayWindow < SsfReceiverOptions.MinReplayWindow)
+        if (options.ReplayWindow < SsfReceiverOptions.MinReplayWindow || Tolerance.IsUnbounded(options.ReplayWindow))
         {
-            throw Refuse("ReplayWindow", "must be at least seven days, the transmitter's buffer retention (CONTRACT.md §32.7)");
+            throw Refuse("ReplayWindow", "must be finite and at least seven days, the transmitter's buffer retention (CONTRACT.md §32.7)");
         }
 
         if (string.IsNullOrEmpty(options.Issuer) || string.IsNullOrEmpty(options.Audience))
@@ -218,21 +218,18 @@ public sealed class SsfReceiver
         string jti = Str(claims, "jti") is { Length: > 0 } j
             ? j
             : throw new SetVerificationError(SetFailureReason.InvalidRequest, "no jti");
-        if (!claims.TryGetProperty("iat", out JsonElement iatEl) || iatEl.ValueKind != JsonValueKind.Number ||
-            !iatEl.TryGetDouble(out double issuedAt))
+        if (!JwtClaims.TryReadTime(claims, "iat", out long iat) || JwtClaims.IsMalformedTime(claims, "nbf"))
         {
-            throw new SetVerificationError(SetFailureReason.InvalidRequest, "no numeric iat");
+            throw new SetVerificationError(SetFailureReason.InvalidRequest, "iat is missing, or iat or nbf is not a time");
         }
 
         // A SET has no exp: without this bound one captured once would verify again as soon as
-        // its jti was forgotten. Written as "accept only inside", so NaN and infinities fail.
+        // its jti was forgotten.
         double now = _time.GetUtcNow().ToUnixTimeSeconds();
-        if (!(issuedAt >= now - _options.ReplayWindow.TotalSeconds && issuedAt <= now + MaxFutureIat.TotalSeconds))
+        if (!(iat >= now - _options.ReplayWindow.TotalSeconds && iat <= now + MaxFutureIat.TotalSeconds))
         {
             throw new SetVerificationError(SetFailureReason.InvalidRequest, "iat is older than the replay window or in the future");
         }
-
-        long iat = (long)issuedAt;
 
         if (!claims.TryGetProperty("sub_id", out JsonElement subId) || subId.ValueKind != JsonValueKind.Object)
         {

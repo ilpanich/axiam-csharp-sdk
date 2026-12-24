@@ -1,3 +1,4 @@
+using Axiam.Sdk.Core;
 using System;
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -93,6 +94,7 @@ public sealed class ReplayGuard
     /// </summary>
     internal ReplayGuard(TimeSpan? skew, Func<DateTimeOffset>? clock)
     {
+        Tolerance.RefuseUnbounded(skew, nameof(skew));
         _skew = skew is { } s && s > TimeSpan.Zero ? s : DefaultSkew;
         _clock = clock ?? (static () => DateTimeOffset.UtcNow);
     }

@@ -184,6 +184,7 @@ public static class DpopVerifier
     public static string VerifyProof(string proof, DpopRequest request, IJtiStore jtiStore)
     {
         ArgumentNullException.ThrowIfNull(jtiStore);
+        Tolerance.RefuseUnbounded(request.Leeway, nameof(request.Leeway));
 
         if (string.IsNullOrEmpty(proof))
         {
@@ -281,6 +282,11 @@ public static class DpopVerifier
         // Check 7 — iat freshness, in both directions. A proof from the future is as
         // suspect as a stale one: it is how a one-sided skew allowance becomes a long-lived
         // proof.
+        if (JwtClaims.IsMalformedTime(claims, "exp") || JwtClaims.IsMalformedTime(claims, "nbf"))
+        {
+            throw new AuthError("DPoP proof exp and nbf must be numbers of seconds since the epoch");
+        }
+
         if (!JwtClaims.TryReadTime(claims, "iat", out long iatUnix))
         {
             throw new AuthError("DPoP proof iat must be a number of seconds since the epoch");

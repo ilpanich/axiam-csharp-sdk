@@ -34,16 +34,16 @@ internal static class JwtClaims
     }
 
     /// <summary>The last second of the year 9999, the largest time <see cref="DateTimeOffset"/> holds.</summary>
-    private const double MaxTimeSeconds = 253402300799d;
+    internal const double MaxTimeSeconds = 253402300799d;
 
     /// <summary>Whether <paramref name="claims"/> states <paramref name="name"/>; JSON <c>null</c> states nothing.</summary>
     internal static bool Has(JsonElement claims, string name) =>
         claims.TryGetProperty(name, out JsonElement value) && value.ValueKind != JsonValueKind.Null;
 
     /// <summary>
-    /// Reads a time claim (RFC 7519 NumericDate) from the raw payload: a JSON number from 0 to the
-    /// year 9999, truncated to whole seconds. Checked before any arithmetic or conversion, so a huge
-    /// value can neither wrap into the past nor throw.
+    /// Reads a time claim (RFC 7519 NumericDate) from the raw payload: a finite JSON number from 0 to
+    /// the year 9999, in whole seconds. Every time claim of every token goes through here before any
+    /// arithmetic or conversion, so a huge value can neither wrap into the past nor throw.
     /// </summary>
     internal static bool TryReadTime(JsonElement claims, string name, out long seconds)
     {
@@ -54,9 +54,15 @@ internal static class JwtClaims
             return false;
         }
 
-        seconds = (long)value;
+        // RFC 7519 allows a fraction. Round so that the token never lives longer: exp down, nbf and iat up.
+        seconds = (long)(name == "exp" ? Math.Floor(value) : Math.Ceiling(value));
         return true;
     }
+
+    /// <summary>A time claim that is present and is not a time, <c>null</c> included: refused, never read as
+    /// absent.</summary>
+    internal static bool IsMalformedTime(JsonElement claims, string name) =>
+        claims.TryGetProperty(name, out _) && !TryReadTime(claims, name, out _);
 
     private static byte[] Base64UrlDecode(string s)
     {

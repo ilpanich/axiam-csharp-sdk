@@ -34,4 +34,19 @@ public sealed class Contract175EmptyKeyTests
         Assert.Throws<WebhookVerificationException>(
             () => AxiamWebhooks.Verify(Sensitive.Of(string.Empty), $"t={t},v1={mac}", "{}"u8));
     }
+
+    /// <summary>A tolerance with no bound switches the freshness check off: refused, never honoured or replaced.</summary>
+    [Fact]
+    public async Task AnInfiniteToleranceIsRefused()
+    {
+        foreach (TimeSpan infinite in new[] { TimeSpan.MaxValue, Timeout.InfiniteTimeSpan })
+        {
+            Assert.Throws<WebhookVerificationException>(
+                () => AxiamWebhooks.Verify(Sensitive.Of("secret"), "t=1,v1=00", "{}"u8, tolerance: infinite));
+            ArgumentOutOfRangeException guard = Assert.Throws<ArgumentOutOfRangeException>(() => new ReplayGuard(infinite));
+            Assert.Equal("skew", guard.ParamName);
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new AxiamAmqpConsumer().StartAsync(
+                "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "acme", [1], (_, _) => Task.FromResult(true), replaySkew: infinite));
+        }
+    }
 }

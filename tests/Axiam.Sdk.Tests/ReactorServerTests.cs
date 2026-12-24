@@ -678,6 +678,24 @@ public class ReactorServerTests
         Assert.Contains("empty", refused.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AnInfiniteFreshnessSkewIsRefused()
+    {
+        ReactorServeOptions options = BaseOptions(new Mock<IChannel>());
+        foreach (TimeSpan infinite in new[] { TimeSpan.MaxValue, Timeout.InfiniteTimeSpan })
+        {
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ReactorServer.ReactorServeAsync(new ReactorServeOptions
+            {
+                Channel = options.Channel,
+                TenantId = TenantId,
+                ReactorId = ReactorId,
+                SigningKey = options.SigningKey,
+                Handler = AlwaysAllow,
+                FreshnessSkew = infinite,
+            }));
+        }
+    }
+
     private ReactorServeOptions BaseOptions(
         Mock<IChannel> channel,
         TelemetryHook? telemetry = null,

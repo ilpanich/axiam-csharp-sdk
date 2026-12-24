@@ -233,6 +233,25 @@ public class OidcLogoutTests
         Assert.Contains("identifies no session", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>&#167;12.7.3 rule 5 (contract 1.75): a <c>sid</c> or <c>sub</c> that is present names something, and a
+    /// <c>null</c> time claim is not an absent one.</summary>
+    [Theory]
+    [InlineData("sub", "\"\"")]
+    [InlineData("sub", "7")]
+    [InlineData("sid", "\"\"")]
+    [InlineData("sid", "7")]
+    [InlineData("nbf", "null")]
+    public async Task VerifyLogoutTokenAsync_AMalformedIdentifier_IsRejected_EvenBesideAGoodOne(string claim, string value)
+    {
+        var (_, client, jwks) = SetUp();
+        using (client)
+        {
+            Dictionary<string, object?> claims = LogoutClaims();
+            claims[claim] = System.Text.Json.JsonElement.Parse(value);
+            await Assert.ThrowsAsync<AuthError>(() => client.VerifyLogoutTokenAsync(jwks.SignIdToken(claims)));
+        }
+    }
+
     [Fact]
     public async Task VerifyLogoutTokenAsync_SubOnlyIsAccepted_AndSidIsPreferred()
     {
