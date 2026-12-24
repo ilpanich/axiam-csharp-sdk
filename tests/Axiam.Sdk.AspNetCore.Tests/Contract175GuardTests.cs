@@ -108,6 +108,8 @@ public sealed class Contract175GuardTests
 
         int checks = _server.Checks;
         Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity("cookie")), request, requirement)).Succeeded);
+        var emptySubject = new ClaimsPrincipal(new ClaimsIdentity([new Claim("user_id", "")], "Axiam"));
+        Assert.False((await authorization.AuthorizeAsync(emptySubject, request, requirement)).Succeeded);
         Assert.Equal(checks, _server.Checks);
         Assert.NotNull(handler);
     }

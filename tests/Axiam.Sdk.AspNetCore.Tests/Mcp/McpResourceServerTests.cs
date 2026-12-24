@@ -306,6 +306,28 @@ public sealed class McpResourceServerTests
     /// 5's tests need — one that names a scope ("/attr-scoped/{docId:guid}") and one
     /// that does not ("/attr-noscope/{docId:guid}").
     /// </summary>
+    /// <summary>&#167;28.5 rule 3: one audience is one audience, whichever of the two options names it.</summary>
+    [Fact]
+    public void TheDocumentIsServedWhenTheOneAudienceIsNamedByTheListOption()
+    {
+        ProtectedResourceMetadata metadata = AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
+        {
+            Resource = Resource,
+            AuthorizationServers = ArrHttpsAxiamExampleCom,
+            ScopesSupported = ArrMcpReadMcpTools,
+        });
+        var guard = new AxiamOptions
+        {
+            BaseUrl = BaseUrl,
+            DefaultTenantId = TenantId,
+            ExpectedAudiences = [Resource],
+            ResourceMetadataUrl = MetadataUrl,
+        };
+        using var app = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder().Build();
+
+        app.ServeProtectedResourceMetadata(metadata, guard);
+    }
+
     private static async Task<IHost> CreateHostAsync(
         FakeAxiamServerHandler serverHandler,
         bool mcpEnabled,
