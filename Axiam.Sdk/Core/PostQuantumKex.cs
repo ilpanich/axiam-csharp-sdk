@@ -28,6 +28,12 @@ public sealed record PostQuantumKexAvailability(bool Rest, bool Grpc, bool Amqp)
 /// <c>OPENSSL_CONF</c>, no <c>AppContext</c> switch.
 /// </para>
 /// <para>
+/// <b>The further hybrid groups (contract 1.75 draft, rules 7 and 8) are declined</b> for the same reason:
+/// without a per-connection list the SDK cannot add <c>SecP256r1MLKEM768</c> or <c>SecP384r1MLKEM1024</c>
+/// and offers no "prefer the strongest" setting. An operator can name them process-wide in the OpenSSL
+/// configuration.
+/// </para>
+/// <para>
 /// <b>How the answer is derived.</b> Not from a version table: the SDK starts a client handshake against an
 /// in-memory stream, captures the <c>ClientHello</c> the platform stack writes, and reads its
 /// <c>supported_groups</c> extension. A transport offers the hybrid group when TLS 1.3 is offered, the first

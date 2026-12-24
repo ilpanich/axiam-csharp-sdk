@@ -707,6 +707,21 @@ what it actually is. Neither is exercised by the test suite. Ubuntu 24.04 (OpenS
 `false`. A system-wide OpenSSL configuration that removes or reorders the group (a crypto policy, a
 `Groups =` line in `openssl.cnf`) is honoured, and reflected by the query.
 
+**The further hybrid groups (contract 1.75 draft, §6.2 rules 7 and 8): declined.** The SDK does not
+add `SecP256r1MLKEM768` or `SecP384r1MLKEM1024`, and offers no "prefer the strongest group" setting
+(`prefer_strongest_kex`), **because .NET gives the SDK no per-connection key-exchange group list**:
+`SslClientAuthenticationOptions` on .NET 10 and 11 has no such property (`CipherSuitesPolicy` selects
+cipher suites only). By default the platform offers neither group either: a `ClientHello` captured
+from .NET 10.0.16 and 11.0.1 over OpenSSL 3.5.5 listed `X25519MLKEM768`, X25519, P-256, X448, P-384,
+P-521, ffdhe2048 and ffdhe3072. A peer limited to the NIST curves therefore gets a classical group.
+
+A deployment that needs one can set it for the **whole process or host** (not per client) in the
+OpenSSL configuration, with a `Groups =` line in the `system_default` section, in `openssl.cnf` or a
+file named by `OPENSSL_CONF`. With
+`Groups = SecP384r1MLKEM1024:X25519MLKEM768:X25519` the same two runtimes offered exactly that list.
+The query below then reports `false`, since `X25519MLKEM768` is no longer first. Setting it is the
+operator's choice, not the SDK's, and none of this is a claim of FIPS compliance or a FIPS mode.
+
 **The capability query.** `client.PostQuantumKexAvailable` (and, without a client,
 `PostQuantumKex.PostQuantumKexAvailable`) returns a `PostQuantumKexAvailability(Rest, Grpc, Amqp)`
 record:
