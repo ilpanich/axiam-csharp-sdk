@@ -371,7 +371,10 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // §9 rule 8: the request belongs to the session it is sent under. Read before the first send.
         int generation = _refreshGuard.Generation;
         long? change = _refreshGuard.ChangeOfThisFlow;
-        SessionPin.Check(_refreshGuard, generation);
+        if (change is null)
+        {
+            SessionPin.Check(_refreshGuard, generation); // a sign-in or logout is never held to an earlier session
+        }
 
         if (detached)
         {

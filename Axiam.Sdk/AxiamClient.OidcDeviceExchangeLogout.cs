@@ -321,6 +321,8 @@ public sealed partial class AxiamClient
                 "(CONTRACT.md §14.3 rule 4 defers to §12.1's MAY; see CHANGELOG.md).");
         }
 
+        // §9 rule 8: the loop stops at its next request after a login, a logout or a close.
+        using SessionPin? pin = SessionPin.Open(_refreshGuard);
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
         DeviceAuthorization authorization = await DeviceAuthorizeAsync(
             new DeviceAuthorizeParams(@params.Scope, @params.TenantId, configuration),
@@ -331,7 +333,7 @@ public sealed partial class AxiamClient
         DateTimeOffset deadline = DevicePollTime.GetUtcNow() + TimeSpan.FromSeconds(authorization.ExpiresIn);
 
         // §14.3 rule 2 — before any polling.
-        await @params.OnUserCode(authorization).ConfigureAwait(false);
+        await SessionPin.OutsideAsync(() => @params.OnUserCode(authorization)).ConfigureAwait(false);
 
         int intervalSeconds = authorization.Interval;
 

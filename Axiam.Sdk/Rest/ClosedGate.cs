@@ -9,11 +9,14 @@ namespace Axiam.Sdk.Rest;
 /// </summary>
 internal sealed class ClosedGate : DelegatingHandler
 {
-    private readonly Func<bool> _isClosed;
+    private readonly Action _ensureOpen;
 
-    internal ClosedGate(HttpMessageHandler inner, Func<bool> isClosed)
-        : base(inner) => _isClosed = isClosed;
+    internal ClosedGate(HttpMessageHandler inner, Action ensureOpen)
+        : base(inner) => _ensureOpen = ensureOpen;
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-        _isClosed() ? throw new ClientClosedError() : base.SendAsync(request, cancellationToken);
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        _ensureOpen();
+        return base.SendAsync(request, cancellationToken);
+    }
 }

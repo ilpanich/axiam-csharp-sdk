@@ -67,10 +67,14 @@ public sealed class SessionMatrixTests
                 {
                     Held? held = _holds.TryRemove(request.Path.Split('?')[0], out Held? found) ? found : null;
                     held?.Arrive();
-                    return held?.Reply ?? Answer?.Invoke(request) ?? Default(request);
+                    ServerReply reply = held?.Reply ?? Answer?.Invoke(request) ?? Default(request);
+                    return reply == Drop ? throw new IOException("close the connection without an answer") : reply;
                 },
             };
         }
+
+        /// <summary>A reply that closes the connection instead of answering.</summary>
+        public static readonly ServerReply Drop = new(0, string.Empty);
 
         public DroppingServer Wire { get; }
 
@@ -114,14 +118,17 @@ public sealed class SessionMatrixTests
         }
     }
 
-    private static AxiamClient NewClient(Server server, TimeSpan? timeout = null, string tenant = TenantId) =>
+    private static AxiamClient NewClient(
+        Server server, TimeSpan? timeout = null, string tenant = TenantId, int attempts = 1) =>
         new(server.Wire.BaseUri, tenant, new AxiamClientOptions
         {
             BaseUrl = server.Wire.BaseUri,
             TenantId = tenant,
             OrgSlug = "acme-org",
             RequestTimeout = timeout ?? TimeSpan.FromSeconds(30),
-            MaxRetryAttempts = 1,
+            MaxRetryAttempts = attempts,
+            OidcClientId = "device-client",
+            OidcClientSecret = "secret",
         });
 
     private static async Task<AxiamClient> AsAsync(Server server, string user, TimeSpan? timeout = null)
@@ -431,6 +438,189 @@ public sealed class SessionMatrixTests
 
         AssertIs("bob", client);
         Assert.EndsWith(".refreshed", Assert.Single(server.Wire.For(LogoutPath)).Headers["authorization"]);
+    }
+
+    // ---- 18: the retry policy and the polling loops do not carry on under another session ----
+
+    private static async Task ChangeAsync(AxiamClient client, string change)
+    {
+        switch (change)
+        {
+            case "login":
+                await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+                break;
+            case "logout":
+                await client.LogoutAsync().WaitAsync(Wait);
+                break;
+            default:
+                client.Dispose();
+                break;
+        }
+    }
+
+    /// <summary>A client signed in as A that retries; <paramref name="whileWaiting"/> runs as each retry starts
+    /// its wait (the &#167;16.5 event), on a flow of its own like any other caller.</summary>
+    private static async Task<AxiamClient> RetryingAsync(Server server, Func<AxiamClient, Task>? whileWaiting = null)
+    {
+        AxiamClient? client = null;
+        client = new AxiamClient(server.Wire.BaseUri, TenantId, new AxiamClientOptions
+        {
+            BaseUrl = server.Wire.BaseUri,
+            TenantId = TenantId,
+            OrgSlug = "acme-org",
+            MaxRetryAttempts = 3,
+            OidcClientId = "device-client",
+            OidcClientSecret = "secret",
+            TelemetryHook = e =>
+            {
+                if (e is RetryEvent && whileWaiting is not null)
+                {
+                    Task change;
+                    using (ExecutionContext.SuppressFlow())
+                    {
+                        change = Task.Run(() => whileWaiting(client!));
+                    }
+
+                    change.GetAwaiter().GetResult();
+                }
+            },
+        });
+        await client.LoginAsync("alice@example.com", "pw");
+        return client;
+    }
+
+    public static TheoryData<string, string> Retries => new()
+    {
+        { "429", "login" }, { "503", "login" }, { "network", "login" }, { "503", "logout" }, { "503", "close" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Retries))]
+    public async Task Row18_AWaitingRetryIsAbandonedWhenTheSessionChanges(string failure, string change)
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path != CheckPath
+            ? null
+            : failure == "network" ? Server.Drop : new ServerReply(int.Parse(failure), "{}");
+        using AxiamClient client = await RetryingAsync(server, c => ChangeAsync(c, change));
+
+        await Assert.ThrowsAsync<AuthError>(() => Check(client).WaitAsync(Wait));
+
+        Assert.Equal(1, server.Count(CheckPath));
+    }
+
+    [Fact]
+    public async Task Row18_AManagementReadIsNotRetriedUnderAnotherSession()
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path.StartsWith(ResourcesPath, StringComparison.Ordinal) ? new ServerReply(503, "{}") : null;
+        using AxiamClient client = await RetryingAsync(server, c => ChangeAsync(c, "login"));
+
+        await Assert.ThrowsAsync<AuthError>(() => client.Management.Resources.ListAsync().WaitAsync(Wait));
+
+        Assert.Single(server.Wire.Requests, r => r.Path.StartsWith(ResourcesPath, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Row18_TheUsersOwnCallbackMayUseTheClient()
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path.Split('?')[0] == "/oauth2/device_authorization" ? DeviceAuthorized : null;
+        using AxiamClient client = await RetryingAsync(server);
+        client.DevicePollDelay = (_, _) => Task.CompletedTask;
+
+        // Signing in from the callback is the user's own call, not part of the loop; the loop then stops.
+        await Assert.ThrowsAsync<AuthError>(() => client.DeviceLoginAsync(new DeviceLoginParams(
+            async _ =>
+            {
+                await client.LoginAsync("bob@example.com", "pw");
+                await Check(client);
+            },
+            Configuration: OAuthAt(server))).WaitAsync(Wait));
+
+        AssertIs("bob", client);
+        Assert.Equal(1, server.Count(CheckPath));
+        Assert.DoesNotContain(server.Wire.Requests, r => r.Path.StartsWith("/oauth2/token", StringComparison.Ordinal));
+    }
+
+    private static readonly ServerReply DeviceAuthorized = new(
+        200,
+        "{\"device_code\":\"d\",\"user_code\":\"U\",\"verification_uri\":\"https://x.test/d\",\"expires_in\":600,\"interval\":1}");
+
+    private static OidcConfiguration OAuthAt(Server server)
+    {
+        string root = server.Wire.BaseUri.ToString().TrimEnd('/');
+        return new OidcConfiguration(
+            Issuer: root,
+            AuthorizationEndpoint: $"{root}/oauth2/authorize",
+            TokenEndpoint: $"{root}/oauth2/token",
+            UserinfoEndpoint: $"{root}/oauth2/userinfo",
+            JwksUri: $"{root}/oauth2/jwks",
+            RevocationEndpoint: $"{root}/oauth2/revoke",
+            IntrospectionEndpoint: $"{root}/oauth2/introspect",
+            ResponseTypesSupported: ["code"],
+            SubjectTypesSupported: ["public"],
+            IdTokenSigningAlgValuesSupported: ["EdDSA"],
+            ScopesSupported: ["openid"],
+            TokenEndpointAuthMethodsSupported: ["client_secret_post"],
+            ClaimsSupported: ["sub"],
+            GrantTypesSupported: ["authorization_code"],
+            DeviceAuthorizationEndpoint: $"{root}/oauth2/device_authorization",
+            BackchannelAuthenticationEndpoint: $"{root}/oauth2/bc-authorize");
+    }
+
+    /// <summary>The device grant and CIBA: the change happens during the wait before poll number
+    /// <paramref name="duringWait"/>, and no poll goes out after it.</summary>
+    [Theory]
+    [InlineData("device", "login", 1)]
+    [InlineData("device", "logout", 2)]
+    [InlineData("device", "close", 2)]
+    [InlineData("ciba", "login", 1)]
+    [InlineData("ciba", "logout", 2)]
+    [InlineData("ciba", "close", 2)]
+    public async Task Row18_APollingLoopStopsWhenTheSessionChanges(string grant, string change, int duringWait)
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path.Split('?')[0] switch
+        {
+            "/oauth2/device_authorization" => DeviceAuthorized,
+            "/oauth2/token" => new ServerReply(400, "{\"error\":\"authorization_pending\"}"),
+            _ => null,
+        };
+        using AxiamClient client = await RetryingAsync(server);
+        int waits = 0;
+        async Task WaitingAsync()
+        {
+            if (++waits == duringWait)
+            {
+                await ChangeAsync(client, change);
+            }
+
+            Assert.True(waits < duringWait + 2, "the loop went on polling");
+        }
+
+        Task loop;
+        if (grant == "device")
+        {
+            client.DevicePollDelay = (_, _) => WaitingAsync();
+            loop = client.DeviceLoginAsync(new DeviceLoginParams(_ => Task.CompletedTask, Configuration: OAuthAt(server)));
+        }
+        else
+        {
+            loop = client.CibaAwaitAsync(
+                new CibaInitiateResponse(Sensitive.Of("r"), 600, 1, DateTimeOffset.UtcNow),
+                new CibaAwaitParams(Configuration: OAuthAt(server), Clock: new Clock(WaitingAsync)));
+        }
+
+        await Assert.ThrowsAsync<AuthError>(() => loop.WaitAsync(Wait));
+        Assert.Equal(duringWait - 1, server.Wire.Requests.Count(r => r.Path.StartsWith("/oauth2/token", StringComparison.Ordinal)));
+    }
+
+    private sealed class Clock(Func<Task> sleep) : ICibaClock
+    {
+        public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
+
+        public Task SleepAsync(TimeSpan duration, CancellationToken cancellationToken) => sleep();
     }
 
     // ---- 8: logout or close while B's login is in flight ----

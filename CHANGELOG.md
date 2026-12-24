@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the logout; the same happens when the logout is answered `401`. A refresh refused with `401` means the session
   is already over, and the call succeeds, also where a `401` used to surface. So one `LogoutAsync` can make
   three calls (logout, refresh, logout).
+- **A retry or a poll does not continue under another session.** When you sign in, sign out or close the client
+  while a call waits to be retried, or while `DeviceLoginAsync` or `CibaAwaitAsync` is polling, the call ends with
+  `AuthError` before its next request. A program that signs in on the same client while such a loop waits must
+  start the loop again, or use a separate client for it.
 - **A call on a closed client raises `ClientClosedError`**, a new `ObjectDisposedException`. A `catch` for
   `ObjectDisposedException` still catches it; a test that expects exactly that type (`Assert.Throws<T>`) must name
   the new one. It now also covers the calls of an `ActingTenant` view whose client was disposed. A gRPC client
@@ -91,6 +95,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   not stored after a sign-in, logout or close (§9 rules 8 and 9). A logout drops the credentials before it is
   sent, so its late answer cannot touch a session signed in meanwhile. A sign-in is stored whole, once its body
   has arrived, and only from a `200`.
+- A §16 retry, a device-grant poll and a CIBA poll are not sent after the session has changed (§9 rule 8).
+  Before, a retried check could be answered for the newly signed-in user and returned to the earlier caller.
 - A request belongs to the session it was sent under: its late `401` never refreshes or replays it under a newer
   one (§9 rule 8).
 - `ServeProtectedResourceMetadata` accepts the one audience whether `ExpectedAudience` or `ExpectedAudiences`

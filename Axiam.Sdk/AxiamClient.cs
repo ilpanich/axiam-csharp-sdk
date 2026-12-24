@@ -723,6 +723,8 @@ public sealed partial class AxiamClient : IDisposable
     {
         if (IsClosed)
         {
+            // A retry or a poll of a call made before the close ends as after a logout, with AuthError (§9 rule 8).
+            SessionPin.Check(_refreshGuard, _refreshGuard.Generation);
             throw new ClientClosedError();
         }
     }
@@ -730,7 +732,7 @@ public sealed partial class AxiamClient : IDisposable
     // This handle is closed, or the client it is a view of.
     private bool IsClosed => Volatile.Read(ref _disposed) != 0 || _refreshGuard.IsClosed;
 
-    private ClosedGate Gated() => new(_authHandler, () => IsClosed);
+    private ClosedGate Gated() => new(_authHandler, EnsureNotDisposed);
 
     /// <summary>
     /// Drops memoized decisions (CONTRACT.md §17.1 rule 9) and resets the &#167;5.2

@@ -2912,7 +2912,8 @@ under. After a sign-in, a logout or `Dispose`:
 - a late answer of the earlier session stores no cookie or CSRF token, and its late `401` is not refreshed or sent
   again;
 - a sign-in that was overtaken by a later sign-in, a logout or `Dispose` fails with `AuthError` and is not adopted;
-- `ListAllAsync` and manifest `PlanAsync`/`ApplyAsync` stop with `AuthError` before their next request;
+- `ListAllAsync`, manifest `PlanAsync`/`ApplyAsync`, a waiting §16 retry, `DeviceLoginAsync` and `CibaAwaitAsync`
+  stop with `AuthError` before their next request;
 - the decision memo is empty.
 
 ### Telemetry hooks (§19)

@@ -266,6 +266,8 @@ public sealed partial class AxiamClient
     {
         ArgumentNullException.ThrowIfNull(initiated);
         @params ??= new CibaAwaitParams();
+        // §9 rule 8: the loop stops at its next request after a login, a logout or a close.
+        using SessionPin? pin = SessionPin.Open(_refreshGuard);
         ICibaClock clock = @params.Clock ?? SystemCibaClock.Instance;
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
         DateTimeOffset deadline = initiated.ReceivedAt + TimeSpan.FromSeconds(initiated.ExpiresIn);
