@@ -898,7 +898,7 @@ public sealed partial class AxiamClient
         }
 
         // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
+        AdoptSession();
         SsoLoginSuccessResponseWire wire = await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
         return new SsoCompleteResult(wire.UserId, wire.SessionId, wire.ExpiresIn, wire.RedirectUri);
     }
@@ -1101,7 +1101,7 @@ public sealed partial class AxiamClient
 
         // N4.4: only reached once the call has actually succeeded and adopted a session —
         // shared by both SsoCompleteOauth2Async and SsoCompleteHandoffAsync.
-        ReleaseDeviceCredential();
+        AdoptSession();
         SsoLoginSuccessResponseWire wire =
             await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
         return new SsoCompleteResult(wire.UserId, wire.SessionId, wire.ExpiresIn, wire.RedirectUri);
@@ -1161,6 +1161,11 @@ public sealed partial class AxiamClient
             {
                 return fromClaim;
             }
+        }
+
+        if (_session.Ids?.TenantId is { } remembered)
+        {
+            return remembered;
         }
 
         throw new AuthError(

@@ -40,6 +40,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     private readonly UserInfoService.UserInfoServiceClient _userInfoStub;
     private readonly JwksVerifier? _jwksVerifier;
     private readonly Func<string?> _tokenAccessor;
+    private readonly Func<CancellationToken, Task> _renewToken = static _ => Task.CompletedTask;
     private readonly string _tenantId;
 
     /// <summary>
@@ -61,6 +62,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         ArgumentNullException.ThrowIfNull(client);
 
         _tokenAccessor = () => client.CurrentAccessToken;
+        _renewToken = client.RenewExpiredAccessTokenAsync;
         _tenantId = client.TenantId;
         _jwksVerifier = client.JwksVerifier;
 
@@ -269,6 +271,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         // §1.1.3 precondition: a prior successful login (or injected token) is REQUIRED —
         // with no token this MUST raise the AuthenticationError taxonomy type client-side,
         // WITHOUT a wire call (mirrors ResolveWireIdentityAsync's no-session guard).
+        await _renewToken(cancellationToken).ConfigureAwait(false);
         if (_tokenAccessor() is null)
         {
             throw new AuthError("no active session — call LoginAsync() before GetUserInfoAsync()");
@@ -330,6 +333,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     /// </summary>
     private async Task<(string TenantId, string SubjectId)> ResolveWireIdentityAsync(string? subjectIdOverride, CancellationToken cancellationToken)
     {
+        await _renewToken(cancellationToken).ConfigureAwait(false);
         string? access = _tokenAccessor();
         if (access is null)
         {

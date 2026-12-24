@@ -406,7 +406,7 @@ public sealed partial class AxiamClient
                 return configured;
             }
 
-            return ClaimGuid("org_id");
+            return CurrentSessionIds()?.OrgId;
         }
     }
 
@@ -426,31 +426,5 @@ public sealed partial class AxiamClient
     /// tenant being administered and is an argument rather than an implicit.
     /// </para>
     /// </remarks>
-    public Guid? ResolvedTenantId => ClaimGuid("tenant_id");
-
-    /// <summary>
-    /// Reads one UUID claim out of the live access token, or <c>null</c>.
-    /// </summary>
-    /// <remarks>
-    /// An unparseable claim reads as no claim: a malformed UUID cannot go into a path,
-    /// and pretending otherwise turns a local refusal into a server-side 404 the caller
-    /// has to interpret.
-    /// </remarks>
-    private Guid? ClaimGuid(string name)
-    {
-        if (CurrentAccessToken is not { } token)
-        {
-            return null;
-        }
-
-        JsonElement? claims = JwtClaims.DecodeUnverified(token);
-        if (claims is not { } element ||
-            !element.TryGetProperty(name, out JsonElement value) ||
-            value.ValueKind != JsonValueKind.String)
-        {
-            return null;
-        }
-
-        return Guid.TryParse(value.GetString(), out Guid parsed) ? parsed : null;
-    }
+    public Guid? ResolvedTenantId => CurrentSessionIds()?.TenantId;
 }

@@ -303,7 +303,7 @@ public sealed partial class AxiamClient
         _authHandler.CaptureCsrfToken(http);
 
         // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
+        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(http, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -358,7 +358,7 @@ public sealed partial class AxiamClient
         }
 
         // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
+        AdoptSession();
         JsonElement wire = await ReadJsonAsync(http, cancellationToken).ConfigureAwait(false);
         return new WebauthnLoginResult(
             Sensitive.Of(ReadString(wire, "access_token")),
@@ -435,7 +435,7 @@ public sealed partial class AxiamClient
     /// </remarks>
     private void RequireWebauthnSession(string operation)
     {
-        if (ReadCookie(AccessCookieName) is null)
+        if (ReadCookie(AccessCookieName) is null && !CanRenew)
         {
             throw new AuthError(
                 $"{operation} requires an authenticated session: enrol a passkey while signed in " +

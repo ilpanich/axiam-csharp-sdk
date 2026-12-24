@@ -97,6 +97,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A client that has been idle longer than the access token lives can refresh again. The server's access cookie
+  expires with the token, and the SDK read the tenant and organization for the refresh from it; it now remembers
+  them with the session, until logout or close. gRPC clients refresh first where only that cookie has expired.
 - The duplicate-name manifest error names the shared name as well as both keys.
 - A sign-in call that is refused locally (a blank or missing argument, an already cancelled token) no longer
   fails the requests that are waiting on a token refresh.

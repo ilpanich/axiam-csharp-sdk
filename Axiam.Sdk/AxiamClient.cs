@@ -113,6 +113,41 @@ public sealed partial class AxiamClient : IDisposable
     /// same place the original handle uses, not a snapshot frozen at the moment the new
     /// handle was created.
     /// </remarks>
+    private sealed record SessionIds(Guid? TenantId, Guid? OrgId);
+
+    private static SessionIds? ReadSessionIds(string? accessToken)
+    {
+        if (accessToken is null || JwtClaims.DecodeUnverified(accessToken) is not { ValueKind: JsonValueKind.Object } claims)
+        {
+            return null;
+        }
+
+        Guid? Read(string name) =>
+            claims.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+            && Guid.TryParse(value.GetString(), out Guid parsed)
+                ? parsed
+                : null;
+
+        return new SessionIds(Read("tenant_id"), Read("org_id"));
+    }
+
+    /// <summary>The current token's tenant and organization, or those remembered once its cookie has expired.</summary>
+    private SessionIds? CurrentSessionIds() =>
+        Volatile.Read(ref _disposed) != 0 ? null : ReadSessionIds(CurrentAccessToken) ?? _session.Ids;
+
+    /// <summary>Whether a session whose access cookie has expired can still be refreshed.</summary>
+    private bool CanRenew => _session.Ids?.TenantId is not null && _authHandler.HoldsRefreshCookie;
+
+    /// <summary>For the gRPC clients, which need the token before the call: refreshes if only the access cookie
+    /// has expired.</summary>
+    internal async Task RenewExpiredAccessTokenAsync(CancellationToken cancellationToken)
+    {
+        if (CurrentAccessToken is null && Volatile.Read(ref _disposed) == 0 && CanRenew)
+        {
+            await _refreshGuard.RefreshIfNeededAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private sealed class SharedSession
     {
         /// <summary>
@@ -141,6 +176,11 @@ public sealed partial class AxiamClient : IDisposable
         /// held", which is the same absence of a restriction to check.
         /// </summary>
         internal volatile IReadOnlyList<Guid>? ReachableTenantIds;
+
+        // The tenant and organization of the session, which the refresh call names. The access token carries
+        // them, but its cookie expires with it and a refresh is needed exactly then. Not reset with the gate:
+        // only an adopted session replaces them, and ClearCredentials drops them.
+        internal volatile SessionIds? Ids;
 
         internal bool? OrganizationLevel
         {
@@ -622,13 +662,14 @@ public sealed partial class AxiamClient : IDisposable
     /// </summary>
     private void ClearCredentials()
     {
+        _session.Ids = null;
         ExpireAll(_cookieContainer);
         if (_anonymousPrimaryHandler is HttpClientHandler anonymous)
         {
             ExpireAll(anonymous.CookieContainer);
         }
 
-        ReleaseDeviceCredential();
+        AdoptSession();
         _authHandler.ResetCsrfToken();
 
         static void ExpireAll(CookieContainer jar)
@@ -751,7 +792,11 @@ public sealed partial class AxiamClient : IDisposable
     /// up presenting on the wire.
     /// </para>
     /// </remarks>
-    private void ReleaseDeviceCredential() => _authHandler.ReleaseStaticBearerToken();
+    private void AdoptSession()
+    {
+        _authHandler.ReleaseStaticBearerToken();
+        _session.Ids = ReadSessionIds(ReadCookie(AccessCookieName));
+    }
 
     // ------------------------------------------------------------------
     // Auth methods (CONTRACT.md §1): LoginAsync / VerifyMfaAsync / RefreshAsync / LogoutAsync
@@ -785,7 +830,7 @@ public sealed partial class AxiamClient : IDisposable
             // credential — a 202 (MFA challenge) or a 403 (MFA setup required) below is
             // not that, and neither is a refused (any other status) call, which throws
             // out of this method without ever reaching here.
-            ReleaseDeviceCredential();
+            AdoptSession();
             (bool organizationLevel, PrincipalScope? scope) =
                 await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
             return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -876,7 +921,7 @@ public sealed partial class AxiamClient : IDisposable
         }
 
         // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
+        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -891,7 +936,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         EnsureNotDisposed();
         OnCredentialChange();
-        if (ReadCookie(AccessCookieName) is null)
+        if (ReadCookie(AccessCookieName) is null && !CanRenew)
         {
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
@@ -916,7 +961,7 @@ public sealed partial class AxiamClient : IDisposable
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ReleaseDeviceCredential();
+            _authHandler.ReleaseStaticBearerToken();
             string? access = ReadCookie(AccessCookieName);
             if (access is null)
             {
@@ -954,25 +999,18 @@ public sealed partial class AxiamClient : IDisposable
     private async Task<TokenPair> DoHttpRefreshAsync(CancellationToken cancellationToken)
     {
         string? access = ReadCookie(AccessCookieName);
-        if (access is null)
+        if (access is null && !CanRenew)
         {
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
 
-        JsonElement? claims = JwtClaims.DecodeUnverified(access);
-        string? tenantIdClaim = claims is { } tc && tc.TryGetProperty("tenant_id", out JsonElement tEl) ? tEl.GetString() : null;
-        if (tenantIdClaim is null || !Guid.TryParse(tenantIdClaim, out Guid tenantGuid))
+        SessionIds? ids = ReadSessionIds(access) ?? _session.Ids;
+        if (ids?.TenantId is not { } tenantGuid)
         {
             throw new AuthError("tenant_id could not be resolved from the current access token; LoginAsync() must succeed before RefreshAsync()");
         }
 
-        Guid? orgGuid = _tenant.OrgId;
-        if (orgGuid is null && claims is { } oc && oc.TryGetProperty("org_id", out JsonElement oEl) &&
-            Guid.TryParse(oEl.GetString(), out Guid parsedOrg))
-        {
-            orgGuid = parsedOrg;
-        }
-
+        Guid? orgGuid = _tenant.OrgId ?? ids.OrgId;
         if (orgGuid is null)
         {
             throw new AuthError("org_id could not be resolved; supply OrgId/OrgSlug via AxiamClientOptions or call LoginAsync() first");
@@ -997,6 +1035,7 @@ public sealed partial class AxiamClient : IDisposable
         {
             throw new AuthError("refresh response did not set the axiam_access cookie");
         }
+        _session.Ids = ReadSessionIds(newAccess);
         string? newRefresh = ReadCookie(RefreshCookieName);
 
         JsonElement? newClaims = JwtClaims.DecodeUnverified(newAccess);
@@ -1187,7 +1226,7 @@ public sealed partial class AxiamClient : IDisposable
         }
 
         // N4.4: a real 200 — a session was actually adopted.
-        ReleaseDeviceCredential();
+        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
