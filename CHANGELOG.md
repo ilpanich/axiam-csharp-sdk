@@ -81,6 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The text of `AxiamClientOptions`, `DpopVerifier.DpopRequest` and `CibaUserHint` no longer contains the client
+  secret, the access token or the hint. `AxiamOptions` is documented as not to be logged with its properties.
 - A settled refresh is no longer handed out as if it were current (§9 rule 6(d)): an access token invalidated
   early is refreshed again instead of failing until it nears expiry. A late `401` of a request sent with the
   previous token is still served by the settled refresh.

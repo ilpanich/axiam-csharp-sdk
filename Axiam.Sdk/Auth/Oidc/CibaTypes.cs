@@ -42,6 +42,9 @@ public sealed record CibaUserHint
     /// <returns>The hint.</returns>
     public static CibaUserHint IdTokenHint(string idToken) =>
         new("id_token_hint", idToken ?? throw new ArgumentNullException(nameof(idToken)));
+
+    /// <summary>Names the member and not its value, which may be an ID token.</summary>
+    public override string ToString() => $"CibaUserHint {{ Member = {Member}, Value = [SENSITIVE] }}";
 }
 
 /// <summary>How the client receives the outcome, as it registered (&#167;33: poll or ping; no push).</summary>

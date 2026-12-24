@@ -159,7 +159,12 @@ public static class DpopVerifier
         string AccessToken,
         string? ExpectedJkt = null,
         TimeSpan? Leeway = null,
-        DateTimeOffset? Now = null);
+        DateTimeOffset? Now = null)
+    {
+        /// <summary>Prints the request without the access token.</summary>
+        public override string ToString() =>
+            $"DpopRequest {{ HttpMethod = {HttpMethod}, HttpUri = {HttpUri}, AccessToken = [SENSITIVE] }}";
+    }
 
     /// <summary>
     /// Verify a DPoP proof against this request — all ten &#167;21.7.2 checks.

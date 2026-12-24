@@ -7,6 +7,8 @@ namespace Axiam.Sdk.AspNetCore;
 /// (<c>set</c>, not <c>init</c>) because the .NET Options pattern configures an
 /// already-constructed instance through an <see cref="Action{T}"/> delegate.
 /// </summary>
+/// <remarks>Do not log this object with a logger that expands properties: <see cref="OidcClientSecret"/> and
+/// <see cref="ClientKeyPem"/> are secrets (CONTRACT.md &#167;7).</remarks>
 public sealed class AxiamOptions
 {
     /// <summary>The AXIAM server's base URL. Required — passed straight through to the

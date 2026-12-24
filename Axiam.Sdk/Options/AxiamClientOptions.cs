@@ -247,4 +247,10 @@ public sealed record AxiamClientOptions
     /// to the 60-second default rather than being honored.
     /// </summary>
     public int OidcClockSkewSeconds { get; init; } = 60;
+
+    /// <summary>Names the client's target only: the record's generated text would print
+    /// <see cref="OidcClientSecret"/> into any log the options are written to (CONTRACT.md &#167;7).</summary>
+    public override string ToString() =>
+        $"AxiamClientOptions {{ BaseUrl = {BaseUrl}, TenantId = {TenantId}, OidcClientId = {OidcClientId}, " +
+        $"OidcClientSecret = {(OidcClientSecret is null ? "(none)" : "[SENSITIVE]")} }}";
 }
