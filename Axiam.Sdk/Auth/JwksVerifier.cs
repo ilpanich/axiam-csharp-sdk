@@ -422,7 +422,7 @@ public sealed class JwksVerifier
     }
 
     /// <summary>Rule 14 item 3: an array whose every entry has a UUID <c>resource_id</c>, a string
-    /// array <c>resource_scopes</c> and an integer <c>exp</c>.</summary>
+    /// array <c>resource_scopes</c> and an <c>exp</c> that is a time claim, a fraction rounded down.</summary>
     private static bool TryReadPermissions(JsonElement permissions, out List<RptPermission> entries)
     {
         entries = [];
@@ -438,7 +438,7 @@ public sealed class JwksVerifier
                 !Guid.TryParseExact(id.GetString(), "D", out Guid resourceId) ||
                 !entry.TryGetProperty("resource_scopes", out JsonElement scopes) || scopes.ValueKind != JsonValueKind.Array ||
                 scopes.EnumerateArray().Any(s => s.ValueKind != JsonValueKind.String) ||
-                !JwtClaims.TryReadTime(entry, "exp", out long expires) || entry.GetProperty("exp").GetDouble() != expires)
+                !JwtClaims.TryReadTime(entry, "exp", out long expires))
             {
                 return false;
             }

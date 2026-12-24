@@ -133,11 +133,11 @@ public sealed class Contract175VerifierTests
         }
     }
 
-    /// <summary>A permission entry's <c>exp</c> has the range of a time claim, and stays an integer (rule 14).</summary>
+    /// <summary>A permission entry's <c>exp</c> is a time claim like the others (rule 14).</summary>
     [Theory]
     [InlineData("4102444800.0", true)]
     [InlineData("1e10", true)]
-    [InlineData("4102444800.5", false)]
+    [InlineData("4102444800.5", true)]
     [InlineData("1e300", false)]
     [InlineData("\"4102444800\"", false)]
     public void APermissionEntryExpFollowsTheTimeClaimRule(string exp, bool wellFormed)

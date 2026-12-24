@@ -163,6 +163,14 @@ public sealed class SsfReceiverTests : IDisposable
     }
 
     [Fact]
+    public async Task ASetNbfMayBeAtMostThreeHundredSecondsAhead()
+    {
+        SsfReceiver receiver = Receiver();
+        await receiver.VerifySetAsync(Set(_key, Claims(c => c["nbf"] = Now + 300)));
+        Assert.Equal(SetFailureReason.InvalidRequest, await Refused(receiver, Set(_key, Claims(c => c["nbf"] = Now + 301))));
+    }
+
+    [Fact]
     public async Task AFractionalSetIatIsAccepted() =>
         await Receiver().VerifySetAsync(Set(_key, Claims(c => c["iat"] = Now - 0.5)));
 

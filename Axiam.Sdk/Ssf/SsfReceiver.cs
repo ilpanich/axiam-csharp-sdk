@@ -223,6 +223,11 @@ public sealed class SsfReceiver
             throw new SetVerificationError(SetFailureReason.InvalidRequest, "iat is missing, or iat or nbf is not a time");
         }
 
+        if (JwtClaims.TryReadTime(claims, "nbf", out long nbf) && nbf > _time.GetUtcNow().ToUnixTimeSeconds() + MaxFutureIat.TotalSeconds)
+        {
+            throw new SetVerificationError(SetFailureReason.InvalidRequest, "nbf is in the future");
+        }
+
         // A SET has no exp: without this bound one captured once would verify again as soon as
         // its jti was forgotten.
         double now = _time.GetUtcNow().ToUnixTimeSeconds();

@@ -234,13 +234,14 @@ public class OidcLogoutTests
     }
 
     /// <summary>&#167;12.7.3 rule 5 (contract 1.75): a <c>sid</c> or <c>sub</c> that is present names something, and a
-    /// <c>null</c> time claim is not an absent one.</summary>
+    /// <c>null</c> time claim is not an absent one, nor is a future <c>nbf</c>.</summary>
     [Theory]
     [InlineData("sub", "\"\"")]
     [InlineData("sub", "7")]
     [InlineData("sid", "\"\"")]
     [InlineData("sid", "7")]
     [InlineData("nbf", "null")]
+    [InlineData("nbf", "4102444800")]
     public async Task VerifyLogoutTokenAsync_AMalformedIdentifier_IsRejected_EvenBesideAGoodOne(string claim, string value)
     {
         var (_, client, jwks) = SetUp();

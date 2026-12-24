@@ -661,6 +661,10 @@ public sealed partial class AxiamClient
         {
             throw new AuthError("logout token carries an nbf that is not a time");
         }
+        if (JwtClaims.TryReadTime(claims, "nbf", out long nbf) && nbf > nowSec + skew)
+        {
+            throw new AuthError("logout token is not valid yet");
+        }
         if (exp is null || exp.Value + skew < nowSec)
         {
             throw new AuthError("logout token has expired");
