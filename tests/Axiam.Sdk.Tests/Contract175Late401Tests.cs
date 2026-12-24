@@ -1,0 +1,184 @@
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using Axiam.Sdk.Auth;
+using Axiam.Sdk.Core;
+using Axiam.Sdk.Grpc;
+using Axiam.Sdk.Options;
+using Axiam.V1;
+using Grpc.Core;
+using Grpc.Core.Interceptors;
+using Xunit;
+
+namespace Axiam.Sdk.Tests;
+
+/// <summary>
+/// CONTRACT.md &#167;9 rule 8 (contract 1.75): a request belongs to the session it was sent under. Its
+/// 401 handled after a login, a logout or a close is neither refreshed nor replayed.
+/// </summary>
+[Trait("Category", "Fast")]
+public class Contract175Late401Tests
+{
+    private static readonly Uri BaseUrl = new("https://axiam.test");
+    private const string Tenant = "11111111-1111-1111-1111-111111111111";
+
+    [Fact]
+    public async Task APostSentAsA_Answered401AfterALoginAsB_IsNotRefreshedOrReplayed()
+    {
+        var server = new Server { HoldFirstPost = true };
+        using AxiamClient client = server.Client();
+        Task<AccessDecision> post = client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid());
+        await server.PostArrived.Task;
+
+        await client.LoginAsync("bob@example.com", "pw");
+        server.Release.TrySetResult();
+
+        await Assert.ThrowsAsync<AuthError>(() => post);
+        Assert.Equal(1, server.Posts);
+        Assert.Equal(0, server.Refreshes);
+        Assert.Equal(server.LoginToken, server.Cookie("axiam_access"));
+    }
+
+    [Fact]
+    public async Task APostSentBeforeALogout_Answered401AfterIt_IsNotRefreshedOrReplayed()
+    {
+        var server = new Server { HoldFirstPost = true };
+        using AxiamClient client = server.Client();
+        Task<AccessDecision> post = client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid());
+        await server.PostArrived.Task;
+
+        await client.LogoutAsync();
+        server.Release.TrySetResult();
+
+        await Assert.ThrowsAsync<AuthError>(() => post);
+        Assert.Equal(1, server.Posts);
+        Assert.Equal(0, server.Refreshes);
+    }
+
+    [Fact]
+    public async Task ALoginThatCompletesBetweenTheRefreshAndTheReplay_StopsTheReplay()
+    {
+        var server = new Server();
+        using AxiamClient client = server.Client();
+        client.RefreshGuard.AfterRefreshForTesting = () => client.LoginAsync("bob@example.com", "pw");
+
+        await Assert.ThrowsAsync<AuthError>(() => client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid()));
+
+        Assert.Equal(1, server.Posts);
+        Assert.Equal(1, server.Refreshes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AGrpcCall_AnsweredUnauthenticatedAfterALogin_IsNotRefreshedOrReplayed(bool afterTheRefresh)
+    {
+        int calls = 0;
+        int refreshes = 0;
+        using var guard = new RefreshGuard(_ =>
+        {
+            refreshes++;
+            return Task.FromResult(new TokenPair(Sensitive.Of("new"), Sensitive.Of("r"), DateTimeOffset.UtcNow.AddMinutes(15)));
+        });
+        var held = new TaskCompletionSource<CheckAccessResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var interceptor = new AuthInterceptor(() => "token-a", "tenant-1", guard);
+
+        var context = new ClientInterceptorContext<CheckAccessRequest, CheckAccessResponse>(
+            new Method<CheckAccessRequest, CheckAccessResponse>(
+                MethodType.Unary, "axiam.v1.AuthorizationService", "CheckAccess",
+                Marshallers.Create(_ => Array.Empty<byte>(), _ => new CheckAccessRequest()),
+                Marshallers.Create(_ => Array.Empty<byte>(), _ => new CheckAccessResponse())),
+            null,
+            default);
+        async Task Login() => (await guard.SupersedeAsync(default)).Dispose();
+        if (afterTheRefresh)
+        {
+            guard.AfterRefreshForTesting = Login;
+            held.SetException(new RpcException(new Status(StatusCode.Unauthenticated, "expired")));
+        }
+
+        AsyncUnaryCall<CheckAccessResponse> call = interceptor.AsyncUnaryCall(new CheckAccessRequest(), context, (_, _) =>
+        {
+            Task<CheckAccessResponse> response = ++calls == 1 ? held.Task : Task.FromResult(new CheckAccessResponse { Allowed = true });
+            return new AsyncUnaryCall<CheckAccessResponse>(
+                response, Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => new Metadata(), () => { });
+        });
+
+        if (!afterTheRefresh)
+        {
+            await Login();
+            held.SetException(new RpcException(new Status(StatusCode.Unauthenticated, "expired")));
+        }
+
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => call.ResponseAsync);
+        Assert.True(error is RpcException { StatusCode: StatusCode.Unauthenticated } or AuthError, error.ToString());
+        Assert.Equal(1, calls);
+        Assert.Equal(afterTheRefresh ? 1 : 0, refreshes);
+    }
+
+    private sealed class Server : HttpMessageHandler
+    {
+        public bool HoldFirstPost;
+        public TaskCompletionSource PostArrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string LoginToken { get; } = Jwt("bob");
+        public int Posts;
+        public int Refreshes;
+        private CookieContainer _jar = null!;
+
+        public AxiamClient Client()
+        {
+            var options = new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant, OrgId = Guid.NewGuid() };
+            AxiamClient client = AxiamClient.CreateForTesting(BaseUrl, Tenant, options, this);
+            _jar = (CookieContainer)typeof(AxiamClient)
+                .GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;
+            _jar.Add(BaseUrl, new Cookie("axiam_access", Jwt("alice")));
+            return client;
+        }
+
+        public string? Cookie(string name) => _jar.GetCookies(BaseUrl)[name]?.Value;
+
+        private static string Jwt(string jti)
+        {
+            static string B64(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            byte[] payload = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                jti,
+                tenant_id = Tenant,
+                exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
+            });
+            return $"{B64(Encoding.UTF8.GetBytes("{}"))}.{B64(payload)}.unsigned";
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ok = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"allowed\":true}", Encoding.UTF8, "application/json") };
+            switch (request.RequestUri!.AbsolutePath)
+            {
+                case "/api/v1/authz/check":
+                    if (Interlocked.Increment(ref Posts) == 1)
+                    {
+                        if (HoldFirstPost)
+                        {
+                            PostArrived.TrySetResult();
+                            await Release.Task.WaitAsync(cancellationToken);
+                        }
+
+                        return new HttpResponseMessage(HttpStatusCode.Unauthorized);
+                    }
+
+                    return ok;
+                case "/api/v1/auth/refresh":
+                    Interlocked.Increment(ref Refreshes);
+                    _jar.Add(BaseUrl, new Cookie("axiam_access", Jwt("alice-refreshed")));
+                    return ok;
+                case "/api/v1/auth/login":
+                    _jar.Add(BaseUrl, new Cookie("axiam_access", LoginToken));
+                    return ok;
+                default:
+                    return ok;
+            }
+        }
+    }
+}

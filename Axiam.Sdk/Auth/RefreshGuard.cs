@@ -54,6 +54,10 @@ public sealed class RefreshGuard : IDisposable
     private int _changes;
     private int _epoch;
 
+    // Test seam (InternalsVisibleTo): awaited after a refresh's outcome has been accepted and before the
+    // caller gets it, so that a test can place a login between the guard's return and the replay.
+    internal Func<Task>? AfterRefreshForTesting { get; set; }
+
     /// <summary>Constructs a <see cref="RefreshGuard"/> around the given refresh delegate.</summary>
     /// <param name="doRefresh">
     /// Performs the actual token-refresh call (e.g. <c>POST /api/v1/auth/refresh</c>).
@@ -63,6 +67,40 @@ public sealed class RefreshGuard : IDisposable
     public RefreshGuard(Func<CancellationToken, Task<TokenPair>> doRefresh)
     {
         _doRefresh = doRefresh ?? throw new ArgumentNullException(nameof(doRefresh));
+    }
+
+    /// <summary>
+    /// The session generation: it changes with every login, logout and close, and not with a refresh. A request
+    /// captures it before it is first sent (CONTRACT.md &#167;9 rule 8). Negative while the session is changing
+    /// or the guard is closed, which <see cref="IsCurrent"/> never accepts.
+    /// </summary>
+    internal int Generation
+    {
+        get
+        {
+            // The epoch first: a change that starts after this read either leaves _changes raised or has raised
+            // the epoch again by the time it ends.
+            int epoch = Volatile.Read(ref _epoch);
+            return Volatile.Read(ref _changes) > 0 || _closed.IsCancellationRequested ? -1 : epoch;
+        }
+    }
+
+    /// <summary>Whether the session is still the one <paramref name="generation"/> was captured from.</summary>
+    internal bool IsCurrent(int generation) => generation >= 0 && generation == Generation;
+
+    /// <summary>
+    /// <see cref="RefreshIfNeededAsync(CancellationToken)"/> for a request sent in <paramref name="generation"/>:
+    /// refuses with <see cref="AuthError"/>, without a refresh, when the session has changed since.
+    /// </summary>
+    internal async Task<TokenPair> RefreshForRequestAsync(int generation, CancellationToken cancellationToken)
+    {
+        if (!IsCurrent(generation))
+        {
+            throw Superseded();
+        }
+
+        TokenPair pair = await RefreshIfNeededAsync(cancellationToken).ConfigureAwait(false);
+        return IsCurrent(generation) ? pair : throw Superseded();
     }
 
     /// <summary>
@@ -114,7 +152,17 @@ public sealed class RefreshGuard : IDisposable
             throw Superseded();
         }
 
-        return epoch == Volatile.Read(ref _epoch) ? pair : throw Superseded();
+        if (epoch != Volatile.Read(ref _epoch))
+        {
+            throw Superseded();
+        }
+
+        if (AfterRefreshForTesting is { } hook)
+        {
+            await hook().ConfigureAwait(false);
+        }
+
+        return pair;
     }
 
     /// <summary>
@@ -155,7 +203,12 @@ public sealed class RefreshGuard : IDisposable
 
     private sealed class Change(RefreshGuard guard) : IDisposable
     {
-        public void Dispose() => Interlocked.Decrement(ref guard._changes);
+        public void Dispose()
+        {
+            // A new generation at the end too: a request captured while the change ran belongs to neither side.
+            Interlocked.Increment(ref guard._epoch);
+            Interlocked.Decrement(ref guard._changes);
+        }
     }
 
     /// <summary>Closes the guard: a refresh in flight is aborted and its callers fail with <see cref="AuthError"/>.</summary>

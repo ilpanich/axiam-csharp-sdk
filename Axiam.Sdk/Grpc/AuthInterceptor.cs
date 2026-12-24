@@ -111,11 +111,13 @@ public sealed class AuthInterceptor : Interceptor
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
     {
+        // §9 rule 8: the call belongs to the session it is sent under. Read before the first send.
+        int generation = _refreshGuard.Generation;
         ClientInterceptorContext<TRequest, TResponse> authedContext = InjectAuthMetadata(context);
         AsyncUnaryCall<TResponse> call = continuation(request, authedContext);
 
         return new AsyncUnaryCall<TResponse>(
-            HandleResponseAsync(call, request, context, continuation),
+            HandleResponseAsync(call, request, context, continuation, generation),
             call.ResponseHeadersAsync,
             call.GetStatus,
             call.GetTrailers,
@@ -126,7 +128,8 @@ public sealed class AuthInterceptor : Interceptor
         AsyncUnaryCall<TResponse> call,
         TRequest request,
         ClientInterceptorContext<TRequest, TResponse> originalContext,
-        AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
+        AsyncUnaryCallContinuation<TRequest, TResponse> continuation,
+        int generation)
         where TRequest : class
         where TResponse : class
     {
@@ -134,7 +137,8 @@ public sealed class AuthInterceptor : Interceptor
         {
             return await call.ResponseAsync.ConfigureAwait(false);
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated && !_refreshExempt())
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated && !_refreshExempt()
+            && _refreshGuard.IsCurrent(generation))
         {
             // Exactly ONE refresh through the SHARED RefreshGuard (D-10) — never a second
             // guard instance. If the refresh itself throws, that exception propagates
@@ -143,9 +147,15 @@ public sealed class AuthInterceptor : Interceptor
             // wrapper this method feeds into (its dispose delegate is wired to this same
             // `call.Dispose`, see the AsyncUnaryCall<TRequest,TResponse> override above) —
             // not here, avoiding a double-dispose of the same underlying call.
-            await _refreshGuard.RefreshIfNeededAsync(originalContext.Options.CancellationToken).ConfigureAwait(false);
+            await _refreshGuard.RefreshForRequestAsync(generation, originalContext.Options.CancellationToken).ConfigureAwait(false);
 
             ClientInterceptorContext<TRequest, TResponse> retryContext = InjectAuthMetadata(originalContext);
+            if (!_refreshGuard.IsCurrent(generation))
+            {
+                // Signed in as somebody else in the meantime: the caller keeps the first refusal.
+                throw;
+            }
+
             using AsyncUnaryCall<TResponse> retryCall = continuation(request, retryContext);
             // Retried EXACTLY once — whatever this call returns or throws (including a
             // second UNAUTHENTICATED) is the final outcome. No loop.

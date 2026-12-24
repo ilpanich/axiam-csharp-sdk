@@ -292,6 +292,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             contentType = request.Content.Headers.ContentType?.ToString();
         }
 
+        // §9 rule 8: the request belongs to the session it is sent under. Read before the first send.
+        int generation = _refreshGuard.Generation;
+
         ApplyHeaders(request);
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -311,7 +314,8 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             TokenPair refreshed;
             try
             {
-                refreshed = await _refreshGuard.RefreshIfNeededAsync(cancellationToken).ConfigureAwait(false);
+                // Refuses without a refresh when a login, logout or close has happened since the request was sent.
+                refreshed = await _refreshGuard.RefreshForRequestAsync(generation, cancellationToken).ConfigureAwait(false);
             }
             catch
             {
@@ -320,8 +324,6 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
                 // 401; nothing further to do here.
                 return response;
             }
-
-            response.Dispose();
 
             var retryRequest = new HttpRequestMessage(request.Method, request.RequestUri);
             if (bodyBytes is not null)
@@ -357,6 +359,14 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
             ApplyHeaders(retryRequest, refreshed.AccessToken.Reveal());
 
+            // Again, immediately before the replay: it must not go out as whoever is signed in now.
+            if (!_refreshGuard.IsCurrent(generation))
+            {
+                retryRequest.Dispose();
+                return response;
+            }
+
+            response.Dispose();
             response = await base.SendAsync(retryRequest, cancellationToken).ConfigureAwait(false);
             CaptureCsrfToken(response);
         }
