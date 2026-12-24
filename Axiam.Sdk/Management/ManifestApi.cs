@@ -344,9 +344,18 @@ public sealed class ManifestApi
                 : null;
             // A child whose parent is itself pending cannot already exist, so matching it
             // against a root of the same name would be wrong.
-            Resource? existing = parentPending
-                ? null
-                : snap.Resources.FirstOrDefault(r => r.Name == spec.Name && r.ParentId == parentId);
+            List<Resource> matches = parentPending
+                ? []
+                : snap.Resources.Where(r => r.Name == spec.Name && r.ParentId == parentId).ToList();
+            if (matches.Count > 1)
+            {
+                throw NetworkError.FromMessage(
+                    $"this manifest cannot be reconciled: resource '{key}' matches {matches.Count} existing resources named "
+                    + $"'{spec.Name}' {(spec.Parent is null ? "at the top level" : $"under '{spec.Parent}'")}; reconciling by "
+                    + "name would pick one arbitrarily. Nothing was written.");
+            }
+
+            Resource? existing = matches.FirstOrDefault();
             string summary = $"resource '{spec.Name}' ({spec.ResourceType})";
             if (existing is not null)
             {

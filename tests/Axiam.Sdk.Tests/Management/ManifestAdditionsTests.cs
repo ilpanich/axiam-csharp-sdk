@@ -523,6 +523,54 @@ public sealed class ManifestAdditionsTests
         Assert.Empty(fake.Requests);
     }
 
+    /// <summary>The server may hold several resources of one name under one parent: which one the manifest means
+    /// cannot be told, so nothing is written.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TwoServerResourcesWithTheDeclaredNameAndParentAreRefusedBeforeAnyWrite(bool nested, bool apply)
+    {
+        var fake = new TenantFake();
+        Guid? parent = nested ? fake.SeedResource("site-1") : null;
+        fake.SeedResource("reports", parent: parent);
+        fake.SeedResource("reports", parent: parent);
+        using AxiamClient client = BuildClient(fake);
+        ManifestBuilder builder = ManagementManifest.Builder().Role("r", "Reader", "reads").Group("g", "Staff", "s");
+        _ = nested
+            ? builder.Resource("s1", "site-1", "site").ChildResource("rep", "reports", "folder", "s1")
+            : builder.Resource("rep", "reports", "folder");
+        ManagementManifest manifest = builder.GroupRole("g", "r", "rep").Build();
+
+        NetworkError thrown = await Assert.ThrowsAsync<NetworkError>(() => apply
+            ? client.Management.Manifest.ApplyAsync(manifest)
+            : (Task)client.Management.Manifest.PlanAsync(manifest));
+
+        Assert.Contains("'reports'", thrown.Message, StringComparison.Ordinal);
+        Assert.Contains("'rep'", thrown.Message, StringComparison.Ordinal);
+        Assert.Empty(Writes(fake));
+    }
+
+    [Fact]
+    public async Task OneNameUnderTwoParentsIsNotAmbiguous()
+    {
+        var fake = new TenantFake();
+        Guid site = fake.SeedResource("site-1");
+        fake.SeedResource("reports");
+        fake.SeedResource("reports", parent: site);
+        using AxiamClient client = BuildClient(fake);
+        ManagementManifest manifest = ManagementManifest.Builder()
+            .Resource("s1", "site-1", "site")
+            .Resource("top", "reports", "site")
+            .ChildResource("rep", "reports", "site", "s1")
+            .Build();
+
+        ManagementPlan plan = await client.Management.Manifest.PlanAsync(manifest);
+
+        Assert.All(plan.Actions, a => Assert.Equal(PlanChange.NoChange, a.Change));
+    }
+
     [Fact]
     public async Task TheSameRoleAndResourceListedTwiceIsRefusedWithNoWireCall()
     {

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes: what stops working, and what to set
 
+- **Manifest `PlanAsync`/`ApplyAsync` refuse a tenant that holds two resources with the declared name under the
+  declared parent**, with `NetworkError` and before any write. They used to reconcile whichever the server listed
+  first. Rename or remove one of the two, then run it again.
 - **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
   your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
   `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep
@@ -87,6 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   opted-in one authorizes only what it lists (`[AxiamAccess]` and policy guards).
 - A JWKS key naming another algorithm is unusable.
 - A SET's `iat` is bounded on both sides.
+- A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
+  are not bound on the wrong one.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
 - Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
   stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that

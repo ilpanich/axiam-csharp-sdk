@@ -2522,7 +2522,9 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   **only as `false`**; an inheriting binding's request body is byte-for-byte what it was
   before contract 1.51. One role may be bound to one subject on **several resources**, and
   tenant-wide besides; an assignment is keyed on (subject, role, resource), and listing one pair twice
-  is refused before any request, as are two specs of one kind with the same name. New assignments are
+  is refused before any request, as are two specs of one kind with the same name. When the server holds
+  more than one resource with the declared name under the declared parent, `PlanAsync` and `ApplyAsync` fail
+  before any write and name it. New assignments are
   added before unlisted ones are removed, and a new one sends no `tenant_scope` of its own. Only a
   change of `Inherit` is still unassign then assign (there is no update endpoint): `tenant_scope` is
   carried across, and a failed re-assign restores the previous binding, reported on
