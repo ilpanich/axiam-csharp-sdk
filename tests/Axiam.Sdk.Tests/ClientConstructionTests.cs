@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Axiam.Sdk;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
 namespace Axiam.Sdk.Tests;
@@ -159,7 +160,7 @@ public class ClientConstructionTests
             {
                 Content = new StringContent(_json, Encoding.UTF8, "application/json"),
             };
-            return Task.FromResult(response);
+            return Task.FromResult(_status == HttpStatusCode.OK ? response.WithSession() : response);
         }
     }
 }

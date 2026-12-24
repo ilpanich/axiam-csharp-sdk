@@ -6,6 +6,7 @@ using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Grpc;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
 using Axiam.V1;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
@@ -174,8 +175,7 @@ public class Contract175Late401Tests
                     _jar.Add(BaseUrl, new Cookie("axiam_access", Jwt("alice-refreshed")));
                     return ok;
                 case "/api/v1/auth/login":
-                    _jar.Add(BaseUrl, new Cookie("axiam_access", LoginToken));
-                    return ok;
+                    return ok.WithSession(LoginToken);
                 default:
                     return ok;
             }

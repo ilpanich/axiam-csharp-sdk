@@ -684,6 +684,81 @@ public sealed class SessionMatrixTests
         AssertIs("alice", client);
     }
 
+    [Fact]
+    public async Task ASignInWithoutARefreshCookieKeepsNothingOfTheEarlierSession()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == LoginPath
+            ? new ServerReply(200, "{}", $"Set-Cookie: axiam_access={Jwt("bob")}; Path=/; HttpOnly")
+            : null;
+
+        await client.LoginAsync("bob@example.com", "pw");
+
+        Assert.EndsWith(".bob", Assert.Single(Cookies(client)));
+        Assert.Null(Csrf(client));
+        ExpireAccessCookie(client);
+        await Assert.ThrowsAsync<AuthError>(() => client.RefreshAsync()); // it used to come back as Alice
+        Assert.Equal(0, server.Count(RefreshPath));
+    }
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task ASignInAnsweredWithoutAnAccessCookieFailsAndChangesNothing(string kind)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        foreach (string[] cookies in new string[][]
+        {
+            [],
+            ["Set-Cookie: axiam_access=; Path=/; Max-Age=0", $"Set-Cookie: axiam_refresh=refresh-bob; Path={RefreshPath}", "X-CSRF-Token: csrf-bob"],
+        })
+        {
+            server.Answer = r => r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal)
+                ? new ServerReply(200, r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? PasskeyBody : "{}", cookies)
+                : null;
+
+            await Assert.ThrowsAsync<AuthError>(() => SignInAsync(client, kind));
+
+            AssertIs("alice", client);
+            Assert.Equal(Guid.Parse(TenantId), client.ResolvedTenantId);
+        }
+
+        await Check(client); // and she is still signed in
+        Assert.EndsWith(".alice", Assert.Single(server.Wire.For(CheckPath)).Headers["authorization"]);
+    }
+
+    /// <summary>The tenant a registration record for one's own password is sealed for belongs to the session.</summary>
+    [Theory]
+    [InlineData("logout")]
+    [InlineData("password")]
+    [InlineData("sso-oidc")]
+    [InlineData("passkey")]
+    [InlineData("passkey-setup")]
+    public async Task ThePrincipalTenantEndsWithItsSession(string next)
+    {
+        using var server = new Server();
+        server.Answer = r => r.Path == LoginPath
+            ? Session("alice", "{\"user\":{\"tenant_id\":\"" + TenantId + "\",\"principal_tenant_id\":\"" + TenantId + "\"}}")
+            : null;
+        using AxiamClient client = await AsAsync(server, "alice");
+        using AxiamClient view = client.ClearActingTenant();
+        server.Answer = r => r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal) && r.Path != LogoutPath
+            ? Session("bob", r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? PasskeyBody : "{}")
+            : null;
+
+        await (next == "logout" ? client.LogoutAsync() : SignInAsync(client, next));
+
+        foreach (AxiamClient handle in new[] { client, view })
+        {
+            NetworkError error = await Assert.ThrowsAsync<NetworkError>(
+                () => handle.OpaqueEnrollmentForSelfAsync("new password".ToCharArray()));
+            Assert.Contains("no principal tenant is known", error.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(0, server.Count("/api/v1/auth/opaque/register/start"));
+    }
+
     // ---- 10: any other late answer of A ----
 
     [Theory]
@@ -810,30 +885,33 @@ public sealed class SessionMatrixTests
         "password", "mfa", "mfa-setup", "sso-oidc", "sso-oauth2", "sso-handoff", "passkey", "passkey-discoverable", "passkey-setup",
     };
 
+    private const string PasskeyBody =
+        "{\"access_token\":\"a\",\"refresh_token\":\"r\",\"session_id\":\"44444444-4444-4444-4444-444444444444\",\"expires_in\":900}";
+
+    private static Task SignInAsync(AxiamClient client, string kind) => kind switch
+    {
+        "password" => client.LoginAsync("a@example.com", "pw"),
+        "mfa" => client.VerifyMfaAsync(Sensitive.Of("c"), "000000"),
+        "mfa-setup" => client.MfaSetupConfirmAsync(Sensitive.Of("s"), "000000"),
+        "sso-oidc" => client.SsoCompleteAsync(new SsoCompleteParams { State = "s", Code = "c" }),
+        "sso-oauth2" => client.SsoCompleteOauth2Async(new SsoCompleteOauth2Params { State = "s", Code = "c" }),
+        "sso-handoff" => client.SsoCompleteHandoffAsync(new SsoCompleteHandoffParams { Code = "c" }),
+        "passkey" => client.WebauthnAuthenticateFinishAsync(Sensitive.Of("s"), "{}"),
+        "passkey-discoverable" => (Task)client.WebauthnDiscoverableFinishAsync(Sensitive.Of("s"), "{}"),
+        _ => client.WebauthnSetupRegisterFinishAsync(Sensitive.Of("t"), Sensitive.Of("s"), "key", "{}"),
+    };
+
     [Theory]
     [MemberData(nameof(SignIns))]
     public async Task Row13_AfterAnySignIn_AnExpiredAccessCookieStillRefreshes(string kind)
     {
         using var server = new Server();
-        const string passkeyBody =
-            "{\"access_token\":\"a\",\"refresh_token\":\"r\",\"session_id\":\"44444444-4444-4444-4444-444444444444\",\"expires_in\":900}";
         server.Answer = r => r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal) && r.Path != RefreshPath
-            ? Session("alice", r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? passkeyBody : "{}")
+            ? Session("alice", r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? PasskeyBody : "{}")
             : null;
         using AxiamClient client = NewClient(server, tenant: "acme-tenant");
 
-        await (kind switch
-        {
-            "password" => client.LoginAsync("a@example.com", "pw"),
-            "mfa" => client.VerifyMfaAsync(Sensitive.Of("c"), "000000"),
-            "mfa-setup" => client.MfaSetupConfirmAsync(Sensitive.Of("s"), "000000"),
-            "sso-oidc" => client.SsoCompleteAsync(new SsoCompleteParams { State = "s", Code = "c" }),
-            "sso-oauth2" => client.SsoCompleteOauth2Async(new SsoCompleteOauth2Params { State = "s", Code = "c" }),
-            "sso-handoff" => client.SsoCompleteHandoffAsync(new SsoCompleteHandoffParams { Code = "c" }),
-            "passkey" => client.WebauthnAuthenticateFinishAsync(Sensitive.Of("s"), "{}"),
-            "passkey-discoverable" => (Task)client.WebauthnDiscoverableFinishAsync(Sensitive.Of("s"), "{}"),
-            _ => client.WebauthnSetupRegisterFinishAsync(Sensitive.Of("t"), Sensitive.Of("s"), "key", "{}"),
-        });
+        await SignInAsync(client, kind);
         // The sign-in answer for "sso" may name no user; the session itself is what is under test.
         ExpireAccessCookie(client);
         await client.RefreshAsync();

@@ -9,6 +9,7 @@ using Axiam.Sdk;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
 namespace Axiam.Sdk.Tests;
@@ -178,7 +179,7 @@ public class AxiamClientAuthFlowTests
     public async Task VerifyMfaAsync_Success_ReturnsCompletedLoginResult()
     {
         using var handler = new RoutingHandler();
-        handler.Map("/api/v1/auth/mfa/verify", _ => Ok());
+        handler.Map("/api/v1/auth/mfa/verify", _ => Ok().WithSession());
         using AxiamClient client = Client(handler);
 
         LoginResult result = await client.VerifyMfaAsync(Sensitive.Of("challenge-xyz"), "123456", CancellationToken.None);
@@ -218,7 +219,7 @@ public class AxiamClientAuthFlowTests
         handler.Map("/api/v1/auth/login", req =>
         {
             capturedBody = req.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
-            return Ok();
+            return Ok().WithSession();
         });
         var options = new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid, OrgId = Guid.Parse(OrgGuid) };
         using AxiamClient client = Client(handler, options);
@@ -239,7 +240,7 @@ public class AxiamClientAuthFlowTests
         handler.Map("/api/v1/auth/login", req =>
         {
             capturedBody = req.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
-            return Ok();
+            return Ok().WithSession();
         });
         var options = new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = "acme", OrgSlug = "acme-org" };
         using AxiamClient client = Client(handler, options, tenantId: "acme");

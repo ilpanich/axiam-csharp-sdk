@@ -238,7 +238,7 @@ public class AccountLifecycleTests
         handler.Map(MfaSetupConfirmPath, request =>
         {
             body = OidcTestKit.ReadJsonBody(request);
-            return OidcTestKit.JsonOk("{}");
+            return OidcTestKit.JsonOk("{}").WithSession();
         });
         using AxiamClient client = Client(handler);
 
@@ -396,7 +396,7 @@ public class AccountLifecycleTests
     {
         using var handler = new RoutingHandler();
         handler.Map(LoginPath, _ => OidcTestKit.JsonOk(
-            $$"""{"user":{{userJson}},"session_id":"s1","expires_in":900}"""));
+            $$"""{"user":{{userJson}},"session_id":"s1","expires_in":900}""").WithSession());
         using AxiamClient client = Client(handler);
 
         LoginResult result = await client.LoginAsync("alice@example.com", "correct horse");

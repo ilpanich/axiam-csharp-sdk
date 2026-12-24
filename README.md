@@ -2919,6 +2919,11 @@ under. After a sign-in, a logout or `Dispose`:
   stop with `AuthError` before their next request;
 - the decision memo is empty.
 
+A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies, and the tenant
+`OpaqueEnrollmentForSelfAsync` uses, go in the same step. An answer that signs nobody in changes nothing: a `200`
+without an access cookie the client can send back to `BaseUrl` (a `Secure` cookie on plain `http`, for example)
+fails with `AuthError`, and the earlier session stays.
+
 ### Telemetry hooks (§19)
 
 Wire metrics without this package depending on any metrics library:

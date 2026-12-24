@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`OidcExchangeAsync` refuses an answer without an `id_token`** (`AuthError`, reason `id_token_missing`), and with
   it "Login with AXIAM" answers `401`. AXIAM issues one for every such exchange; if you see this, look at what
   answers your token endpoint. Refreshes and the other grants are unaffected.
+- **A sign-in answered `200` without an access cookie fails with `AuthError`** and leaves the earlier session as it
+  was. It used to be reported as a success. The usual cause is a server that marks its cookies `Secure` while
+  `BaseUrl` is plain `http`, or a proxy that drops `Set-Cookie`. **Tests** whose fake server answers a sign-in must
+  set the `axiam_access` cookie.
+- **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
+  SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
+  tenant.
 - **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
   your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
   `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep
@@ -94,6 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A JWKS key naming another algorithm is unusable.
 - A SET's `iat` is bounded on both sides.
 - A code exchange without an ID token is refused, and its other tokens are dropped.
+- A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies go in the same step. Before, an
+  answer that set no refresh cookie left the earlier user's, and the next refresh signed that user in again.
 - A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
   are not bound on the wrong one.
 - A refresh overtaken by a login, a logout or a close brings nothing back.
@@ -131,6 +140,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The principal tenant that `OpaqueEnrollmentForSelfAsync` uses ends with its session, and is shared with the
+  `ActingTenant` handles of one client. Before, it survived a logout and a sign-in as somebody else.
 - A passkey-setup sign-in replaces the session whole: both cookies are adopted, the earlier session's are
   removed, and none stays in the anonymous transport. Before, the client could keep the earlier user's refresh
   cookie and become that user again on the next refresh.

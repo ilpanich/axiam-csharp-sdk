@@ -287,23 +287,13 @@ public sealed partial class AxiamClient
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
         using HttpResponseMessage http = await PostAnonymousRawJsonAsync(
             WebauthnSetupRegisterFinishPath, body, cancellationToken).ConfigureAwait(false);
+        AdoptAnonymousSession(http);
         if (http.StatusCode != HttpStatusCode.OK)
         {
             throw await RegisterFinishErrorAsync(
                 http, cancellationToken, nameof(WebauthnSetupRegisterFinishAsync)).ConfigureAwait(false);
         }
 
-        // §24.3 rule 2: a cookie-jar SDK adopts through the jar. This call ran over the
-        // anonymous, session-credential-free transport, so the server's Set-Cookie triple
-        // landed in THAT transport's own jar rather than the shared one every other call
-        // reads from — copy it across before this client is asked to act on the new
-        // session. Also mirrors AxiamHttpMessageHandler's own X-CSRF-Token capture, so the
-        // very next state-changing call already carries it.
-        AdoptAnonymousCookies();
-        _authHandler.CaptureCsrfToken(http);
-
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(http, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -357,8 +347,6 @@ public sealed partial class AxiamClient
             throw ErrorMapper.FromHttpResponse(http, $"{operation} failed");
         }
 
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        AdoptSession();
         JsonElement wire = await ReadJsonAsync(http, cancellationToken).ConfigureAwait(false);
         return new WebauthnLoginResult(
             Sensitive.Of(ReadString(wire, "access_token")),
@@ -618,37 +606,19 @@ public sealed partial class AxiamClient
     }
 
     /// <summary>
-    /// &#167;24.3 rule 2 for a call that ran over the anonymous transport: copies whatever
-    /// cookies <see cref="_anonymousPrimaryHandler"/>'s own jar captured (a real
-    /// <see cref="HttpClientHandler"/> in production parses the server's Set-Cookie triple
-    /// into it exactly as it would for any other request) into <see cref="_cookieContainer"/>
-    /// — the jar every other call on this client reads from.
+    /// &#167;24.3 rule 2 for the call that ran over the anonymous transport, outside
+    /// <see cref="AxiamHttpMessageHandler"/>: hands its answer to the same sign-in step every other one goes
+    /// through, and leaves none of the new cookies in the anonymous jar, or they would ride on the next anonymous
+    /// call.
     /// </summary>
-    /// <remarks>
-    /// A no-op when <see cref="_anonymousPrimaryHandler"/> is a test double rather than a
-    /// real <see cref="HttpClientHandler"/> (<c>CreateForTesting</c>'s fake transport does
-    /// not perform real Set-Cookie parsing at all — see <c>AxiamClientAuthFlowTests</c>'
-    /// remarks — so there is nothing here to copy in that case; <see cref="CookieJarBridge"/>
-    /// carries its own unit test of the copy logic in isolation).
-    /// </remarks>
-    private void AdoptAnonymousCookies()
+    private void AdoptAnonymousSession(HttpResponseMessage response)
     {
         if (_anonymousPrimaryHandler is HttpClientHandler real)
         {
-            lock (_refreshGuard.CommitGate)
-            {
-                if (_refreshGuard.ChangeOfThisFlow is { } own && !_refreshGuard.IsLatestChange(own))
-                {
-                    ExpireAll(real.CookieContainer);
-                    throw new AuthError("a later logout, login or close replaced this sign-in; it was not adopted");
-                }
-
-                // The earlier session's cookies first, or one the server does not send again would stay beside the
-                // new ones; the anonymous jar last, or the new session would ride on the next anonymous call.
-                ExpireAll(_cookieContainer);
-                CookieJarBridge.Copy(real.CookieContainer, _cookieContainer, _baseUrl);
-                ExpireAll(real.CookieContainer);
-            }
+            ExpireAll(real.CookieContainer);
         }
+
+        _authHandler.CommitSignIn(
+            new Uri(_baseUrl, WebauthnSetupRegisterFinishPath), response, _refreshGuard.ChangeOfThisFlow!.Value);
     }
 }

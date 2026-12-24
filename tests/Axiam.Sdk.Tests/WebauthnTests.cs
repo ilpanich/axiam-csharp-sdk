@@ -143,7 +143,7 @@ public class WebauthnTests
         OidcTestKit.JsonOk($$"""
             {"access_token":"{{AccessToken}}","refresh_token":"{{RefreshToken}}",
              "session_id":"{{Guid.NewGuid()}}","expires_in":900}
-            """);
+            """).WithSession();
 
     // -----------------------------------------------------------------------
     // §24.0 — options and responses pass through untouched
@@ -495,7 +495,7 @@ public class WebauthnTests
     public async Task SetupRegisterFinish_SendsOnlyTheSetupTokenAndNoSessionCredential()
     {
         using var handler = new RoutingHandler();
-        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}"));
+        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}").WithSession());
         using AxiamClient client = Client(handler);
         SeedSession(client);
 
@@ -517,7 +517,7 @@ public class WebauthnTests
     public async Task SetupRegisterFinish_AdoptsCredentialsExactlyAsMfaSetupConfirmDoes()
     {
         using var handler = new RoutingHandler();
-        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}"));
+        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}").WithSession());
         using AxiamClient client = Client(handler);
 
         // No session configured — this is the ordinary case: a login just answered
@@ -539,7 +539,7 @@ public class WebauthnTests
         var resource = Guid.Parse("55555555-5555-5555-5555-555555555555");
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/authz/check", _ => OidcTestKit.JsonOk("""{"allowed":true}"""));
-        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}"));
+        handler.Map(SetupRegisterFinishPath, _ => OidcTestKit.JsonOk("{}").WithSession());
 
         var options = new AxiamClientOptions
         {
@@ -570,12 +570,12 @@ public class WebauthnTests
         using var handler = new RoutingHandler();
         handler.Map(SetupRegisterFinishPath, _ =>
         {
-            HttpResponseMessage response = OidcTestKit.JsonOk("{}");
+            HttpResponseMessage response = OidcTestKit.JsonOk("{}").WithSession();
             response.Headers.Add("X-CSRF-Token", "csrf-from-setup-finish");
             return response;
         });
         handler.Map("/api/v1/authz/check", _ => OidcTestKit.JsonOk("""{"allowed":true}"""));
-        using AxiamClient client = Client(handler).SignedIn(); // the fake transport sets no cookie
+        using AxiamClient client = Client(handler);
 
         await client.WebauthnSetupRegisterFinishAsync(
             Sensitive.Of(SetupToken), Sensitive.Of(StateToken), "key", RegistrationResponse);

@@ -18,4 +18,12 @@ public static class TestSession
         ((CookieContainer)Field("_cookieContainer")).Add((Uri)Field("_baseUrl"), new Cookie("axiam_access", "test-session"));
         return client;
     }
+
+    /// <summary>Adds the access cookie the server sets when a sign-in succeeds: without one the SDK does not
+    /// accept the answer.</summary>
+    public static HttpResponseMessage WithSession(this HttpResponseMessage response, string access = "test-session")
+    {
+        response.Headers.Add("Set-Cookie", $"axiam_access={access}; Path=/; HttpOnly");
+        return response;
+    }
 }

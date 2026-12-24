@@ -312,7 +312,7 @@ public class GrpcAuthzClientTests
         restHandler.Map("/api/v1/auth/login", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent("""{"user":{"organization_level":false}}""", Encoding.UTF8, "application/json"),
-        });
+        }.WithSession());
         byte[] certPem = Encoding.ASCII.GetBytes(
             "-----BEGIN CERTIFICATE-----\nMIIBkTCB+wIJAKZ0000000000MA0GCSqGSIb3DQEBCwUAMBQxEjAQBgNVBAMMCWxv\n-----END CERTIFICATE-----\n");
         byte[] keyPem = Encoding.ASCII.GetBytes(

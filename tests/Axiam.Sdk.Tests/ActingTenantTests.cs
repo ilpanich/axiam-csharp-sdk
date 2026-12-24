@@ -52,7 +52,7 @@ public sealed class ActingTenantTests
             user["reachable_tenant_ids"] = reachable.Select(g => g.ToString()).ToArray();
         }
         string body = JsonSerializer.Serialize(new Dictionary<string, object?> { ["user"] = user });
-        return JsonOk(body);
+        return JsonOk(body).WithSession();
     }
 
     // ---- §8 rule 7: sent when set, absent when not (the I4 twin) ----------------------
@@ -200,7 +200,7 @@ public sealed class ActingTenantTests
         Guid tenant = Guid.Parse("aabbccdd-eeff-40ab-8cde-1234567890ab");
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => JsonOk(
-            $"{{\"user\":{{\"id\":\"{Guid.NewGuid()}\",\"organization_level\":true,\"reachable_tenant_ids\":[\"{tenant.ToString().ToUpperInvariant()}\"]}}}}"));
+            $"{{\"user\":{{\"id\":\"{Guid.NewGuid()}\",\"organization_level\":true,\"reachable_tenant_ids\":[\"{tenant.ToString().ToUpperInvariant()}\"]}}}}").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -276,7 +276,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/oidc/callback", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -297,7 +297,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/oauth2/callback", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -318,7 +318,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/handoff", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Axiam.Sdk;
 using Axiam.Sdk.Options;
 using Axiam.Sdk.Core;
+using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
 namespace Axiam.Sdk.Tests;
@@ -117,8 +118,7 @@ public class Contract175LateRefreshTests
                     Set("axiam_refresh", "old-refresh");
                     return ok;
                 case "/api/v1/auth/login":
-                    Set("axiam_access", LoginToken);
-                    return ok;
+                    return ok.WithSession(LoginToken);
                 case "/api/v1/authz/check":
                     Interlocked.Increment(ref Checks);
                     return new HttpResponseMessage(HttpStatusCode.Unauthorized);

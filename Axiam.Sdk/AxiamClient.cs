@@ -61,8 +61,8 @@ public sealed partial class AxiamClient : IDisposable
     /// this client would otherwise wrap in <see cref="AxiamHttpMessageHandler"/> in
     /// production, or the test double <c>CreateForTesting</c> was given. Kept as its own
     /// field (rather than only living inside <c>_anonymousHttpClient</c>) so
-    /// <c>AdoptAnonymousCookies</c> can pattern-match it back to a real
-    /// <see cref="HttpClientHandler"/> and read the cookies it captured.
+    /// <c>AdoptAnonymousSession</c> can pattern-match it back to a real
+    /// <see cref="HttpClientHandler"/> and empty its cookie jar.
     /// </summary>
     private readonly HttpMessageHandler _anonymousPrimaryHandler;
 
@@ -80,21 +80,6 @@ public sealed partial class AxiamClient : IDisposable
     /// </summary>
     private readonly HttpClient _anonymousHttpClient;
 
-    /// <summary>
-    /// CONTRACT.md &#167;5.2.2 — the tenant the signed-in principal's record <i>lives</i> in,
-    /// as reported by the login response.
-    /// </summary>
-    /// <remarks>
-    /// Distinct from the tenant being acted on, which is <see cref="_tenant"/>'s: the two
-    /// diverge for an organization-level principal that has selected another one. Read by
-    /// <see cref="OpaqueEnrollmentForSelfAsync"/>, which must seal a &#167;23 record against the
-    /// account's own tenant rather than whichever one this client is currently pointed at.
-    /// Held as a string because a client is shared and this must be visible across threads:
-    /// <c>volatile</c> cannot be applied to <c>Guid?</c>, which is a struct wider than a
-    /// reference, and a torn read of one would be worse than the round trip through text.
-    /// <c>null</c> until a login completes.
-    /// </remarks>
-    private volatile string? _principalTenantId;
     private readonly AuthzRestClient _authz;
     private readonly TelemetryDispatcher _telemetry;
     private readonly DecisionMemo _decisionMemo;
@@ -190,6 +175,18 @@ public sealed partial class AxiamClient : IDisposable
         // them, but its cookie expires with it and a refresh is needed exactly then. Not reset with the gate:
         // only an adopted session replaces them, and ClearCredentials drops them.
         internal volatile SessionIds? Ids;
+
+        /// <summary>
+        /// CONTRACT.md &#167;5.2.2 — the tenant the signed-in principal's record <i>lives</i> in, as reported by the
+        /// login response; <c>null</c> when none did. It ends with the session, like <see cref="Ids"/>.
+        /// </summary>
+        /// <remarks>
+        /// Distinct from the tenant being acted on, which is <see cref="_tenant"/>'s: the two diverge for an
+        /// organization-level principal that has selected another one. Read by
+        /// <see cref="OpaqueEnrollmentForSelfAsync"/>, which must seal a &#167;23 record against the account's own
+        /// tenant. A string because <c>volatile</c> cannot be applied to <c>Guid?</c>.
+        /// </remarks>
+        internal volatile string? PrincipalTenantId;
 
         internal bool? OrganizationLevel
         {
@@ -692,6 +689,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         _decisionMemo.Clear();
         _session.Ids = null;
+        _session.PrincipalTenantId = null;
         ExpireAll(_cookieContainer);
         if (_anonymousPrimaryHandler is HttpClientHandler anonymous)
         {
@@ -795,18 +793,12 @@ public sealed partial class AxiamClient : IDisposable
     /// <summary>
     /// CONTRACT.md &#167;6.1 rule 11 / N4.4 (C-12, contract 1.52 draft) — "held until
     /// replaced": releases this handle's device credential (if any), so it falls back to
-    /// the cookie jar exactly like a handle that was never device-credentialed. Called
-    /// once the call has actually SUCCEEDED and adopted a new session — after the status
-    /// check, not up front alongside <see cref="OnCredentialChange"/> — in every
-    /// session-establishing method: <see cref="LoginAsync"/>, <see cref="VerifyMfaAsync"/>,
-    /// <see cref="LoginOpaqueAsync"/>, <c>MfaSetupConfirmAsync</c>, the WebAuthn
-    /// ceremony-completion methods, and the three SSO/federation completions (the latter
-    /// two of those funnel through the shared <c>CompleteFederationSessionAsync</c>, so
-    /// there is exactly one call site for both). <see cref="RefreshAsync"/> never calls it
-    /// ("refresh does not clear it"). <see cref="LogoutAsync"/> is the one exception to
-    /// "only on success": it releases unconditionally, at the top, because logout clears
-    /// the credential whatever the server answers. A no-op for a handle that was never
-    /// device-credentialed (no device token held already).
+    /// the cookie jar exactly like a handle that was never device-credentialed. The rest of what
+    /// belonged to the earlier session goes with it: its tenant and organization, its principal tenant, the
+    /// memoized decisions. Called by <see cref="AxiamHttpMessageHandler.CommitSignIn"/>, for every kind of
+    /// sign-in, once it has SUCCEEDED and its cookies have replaced the earlier ones.
+    /// <see cref="RefreshAsync"/> never calls it ("refresh does not clear it"), and
+    /// <see cref="LogoutAsync"/> releases by itself, whatever the server answers.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -836,6 +828,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         _authHandler.ReleaseStaticBearerToken();
         _session.Ids = ReadSessionIds(ReadCookie(AccessCookieName));
+        _session.PrincipalTenantId = null; // stated again only by an answer that describes the user
         _decisionMemo.Clear();
     }
 
@@ -870,8 +863,7 @@ public sealed partial class AxiamClient : IDisposable
             // N4.4: only a call that actually establishes a session replaces the device
             // credential — a 202 (MFA challenge) or a 403 (MFA setup required) below is
             // not that, and neither is a refused (any other status) call, which throws
-            // out of this method without ever reaching here.
-            AdoptSession();
+            // out of this method without ever reaching here. The message handler has done it.
             (bool organizationLevel, PrincipalScope? scope) =
                 await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
             return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -961,8 +953,6 @@ public sealed partial class AxiamClient : IDisposable
             throw ErrorMapper.FromHttpResponse(response, "MFA verification failed");
         }
 
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -1408,8 +1398,6 @@ public sealed partial class AxiamClient : IDisposable
             return new LoginResult(true, Sensitive.Of(ReadString(wire, "challenge_token")));
         }
 
-        // N4.4: a real 200 — a session was actually adopted.
-        AdoptSession();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -1482,7 +1470,7 @@ public sealed partial class AxiamClient : IDisposable
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        if (_principalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
+        if (_session.PrincipalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
         {
             // FromMessage, not `new`: the constructor is protected so that FromResponse
             // stays the only path from a live response into this type (see NetworkError's
@@ -1616,8 +1604,6 @@ public sealed partial class AxiamClient : IDisposable
             // "For C-12" item 5 (OPAQUE shares this method with the password login: the
             // wire shape, not which endpoint produced it, decides whether the scope is
             // known — see AxiamClient.cs's remarks on ActingTenant()).
-            _session.OrganizationLevel = null;
-            _session.ReachableTenantIds = null;
             return (false, null);
         }
 
@@ -1654,19 +1640,18 @@ public sealed partial class AxiamClient : IDisposable
         // documented safe default, false. Every one of those is "known" for gating
         // purposes: only the complete absence of a `user` object, handled above, is
         // "unknown".
-        _session.OrganizationLevel = organizationLevel;
-        _session.ReachableTenantIds = reachable;
-
-        if (acting is null && principal is null && orgId is null
-            && principalSlug is null && reachable is null)
+        PrincipalScope? scope = acting is null && principal is null && orgId is null && principalSlug is null && reachable is null
+            ? null
+            : new PrincipalScope(acting, principal, principalSlug, orgId, reachable);
+        lock (_refreshGuard.CommitGate)
         {
-            return (organizationLevel, null);
-        }
-
-        var scope = new PrincipalScope(acting, principal, principalSlug, orgId, reachable);
-        if (scope.PrincipalTenantId is Guid resolved)
-        {
-            _principalTenantId = resolved.ToString();
+            // Not over a session that has already replaced this one, or ended it.
+            if (_refreshGuard.ChangeOfThisFlow is { } own && _refreshGuard.IsLatestChange(own))
+            {
+                _session.OrganizationLevel = organizationLevel;
+                _session.ReachableTenantIds = reachable;
+                _session.PrincipalTenantId = scope?.PrincipalTenantId?.ToString();
+            }
         }
 
         return (organizationLevel, scope);

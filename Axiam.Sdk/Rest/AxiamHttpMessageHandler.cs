@@ -48,6 +48,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     private const string LoginPath = "/api/v1/auth/login";
     private const string MfaVerifyPath = "/api/v1/auth/mfa/verify";
     private const string LogoutPath = "/api/v1/auth/logout";
+    private const string OpaqueLoginStartPath = "/api/v1/auth/opaque/login/start";
 
     /// <summary>
     /// CONTRACT.md &#167;12.3 rule 3 / &#167;12.1 note 5: a <c>401</c> from
@@ -272,7 +273,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     // all, stored here, where a response of an earlier session can be refused.
     internal bool ManagesCookies { get; init; }
 
-    // Called under the guard's commit gate when a login's response has stored an access cookie.
+    // Called under the guard's commit gate when a sign-in has replaced the session.
     internal Action? SessionAdopted { get; init; }
 
     // A request that carries its own copy of credentials the client has already dropped (logout).
@@ -498,16 +499,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             }
             else if (change is { } own)
             {
-                if (!_refreshGuard.IsLatestChange(own))
-                {
-                    response.Dispose();
-                    throw new AuthError("a later logout, login or close replaced this sign-in; it was not adopted");
-                }
-
-                if (response.StatusCode == HttpStatusCode.OK && Store(request, response))
-                {
-                    SessionAdopted?.Invoke();
-                }
+                CommitSignIn(request.RequestUri!, response, own);
             }
             else if (_refreshGuard.IsCurrent(generation))
             {
@@ -516,31 +508,78 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         }
     }
 
-    // Returns whether the response set an access cookie.
-    private bool Store(HttpRequestMessage request, HttpResponseMessage response)
+    /// <summary>
+    /// The answer to a request of sign-in <paramref name="change"/>. A <c>200</c> replaces the session whole: the
+    /// earlier one's cookies and CSRF token go in the same step. One without an access cookie signs nobody in, so
+    /// it fails and changes nothing.
+    /// </summary>
+    internal void CommitSignIn(Uri uri, HttpResponseMessage response, long change)
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            if (!_refreshGuard.IsLatestChange(change))
+            {
+                response.Dispose();
+                throw new AuthError("a later logout, login or close replaced this sign-in; it was not adopted");
+            }
+
+            // The first of the two OPAQUE requests signs nobody in yet.
+            if (response.StatusCode != HttpStatusCode.OK || uri.AbsolutePath == OpaqueLoginStartPath)
+            {
+                return;
+            }
+
+            var answered = new CookieContainer();
+            SetCookies(answered, uri, response);
+            if (answered.GetCookies(_baseUri)[AccessCookieName] is not { Value.Length: > 0 })
+            {
+                response.Dispose();
+                throw new AuthError(
+                    "the sign-in was answered without an access cookie this client can use; the earlier session, if any, is unchanged");
+            }
+
+            foreach (Cookie cookie in _cookieContainer.GetAllCookies())
+            {
+                if (cookie.Name is AccessCookieName or RefreshCookieName or CsrfCookieName)
+                {
+                    cookie.Expired = true;
+                }
+            }
+
+            ResetCsrfToken();
+            SetCookies(_cookieContainer, uri, response);
+            CaptureCsrfToken(response);
+            SessionAdopted?.Invoke();
+        }
+    }
+
+    private void Store(HttpRequestMessage request, HttpResponseMessage response)
     {
         CaptureCsrfToken(response);
-        if (!ManagesCookies || request.RequestUri is not { IsAbsoluteUri: true } uri
-            || !response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+        if (ManagesCookies && request.RequestUri is { IsAbsoluteUri: true } uri)
         {
-            return false;
+            SetCookies(_cookieContainer, uri, response);
+        }
+    }
+
+    private static void SetCookies(CookieContainer jar, Uri uri, HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+        {
+            return;
         }
 
-        bool access = false;
         foreach (string cookie in cookies)
         {
             try
             {
-                _cookieContainer.SetCookies(uri, cookie);
-                access |= cookie.StartsWith(AccessCookieName + "=", StringComparison.Ordinal);
+                jar.SetCookies(uri, cookie);
             }
             catch (CookieException)
             {
                 // A malformed cookie is dropped, as the transport's own cookie handling does.
             }
         }
-
-        return access;
     }
 
     private bool IsForeignHost(HttpRequestMessage request) =>
