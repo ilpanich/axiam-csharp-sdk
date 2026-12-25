@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Webhook signature v2 (CONTRACT §13, contract 1.75)
+
+- `AxiamWebhooks.Verify` has an overload taking `WebhookVerifyOptions` (`DeliveryId`, `EventType`, the
+  `X-Axiam-Delivery` and `X-Axiam-Event` headers as received; `RequireV2`; `Tolerance`). It checks the `v2`
+  signature, which covers both values: with a `v2` present and both given, a wrong `v2` is refused whatever
+  `v1` says. A header with only `v2` is accepted. The old form stays and checks `v1`.
+- New: `WebhookVerifyOptions`, `WebhookSignatureVersion`, `WebhookEvent.SignatureVersion`.
+- **Behaviour changes:** `WebhookEvent.DeliveryId` is no longer the body's `id`. It is the signed
+  `X-Axiam-Delivery` after `v2`, and `null` after `v1`: do not deduplicate on the body's `id`. After `v2`,
+  `EventType` is the signed `X-Axiam-Event` value. `t` must be digits only, and a stale delivery is now
+  reported as stale before its signature is checked.
+- Upgrade order: the server, then the SDK, pass the two headers, then switch `RequireV2` on.
+
 ### Upgrade notes: what stops working, and what to set
 
 - **Manifest `PlanAsync`/`ApplyAsync` refuse a tenant that holds two resources with the declared name under the

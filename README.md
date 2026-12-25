@@ -118,7 +118,7 @@ declarative form; there is no separate code-generation attribute to decline.
 | §10.4 | Optional session-revocation feed poller — off by default, never on the request path once warm, never fails closed, only ever rejects, and never matches a token with no `sid` | `Auth/RevocationFeed.cs` + the `revocationFeed` argument to `Auth/JwksVerifier`, exercised by `tests/Axiam.Sdk.Tests/RevocationFeedTests.cs` |
 | §11 | Declarative `[AxiamAccess(action, resource)]` authorization attribute with scope + route-param resolution; `require_auth`/`require_role` as framework-native `[Authorize]`/`[Authorize(Roles = ...)]` | `Axiam.Sdk.AspNetCore/AxiamAccessAttribute.cs`, `AxiamRequirement.cs`, `AxiamPolicyHandler.cs`/`AxiamPolicyProvider.cs` |
 | §12 | OIDC/SSO relying-party helpers: `OidcDiscoverAsync`/`OidcBegin`/`OidcExchangeAsync`/`OidcRefreshAsync`/`LoginClientCredentialsAsync`/`IntrospectAsync`/`RevokeAsync`/`SsoStartAsync`/`SsoCompleteAsync`/`SsoProvidersAsync`/`SsoStartOauth2Async`/`SsoCompleteOauth2Async`/`SsoCompleteHandoffAsync`; `MapAxiamOidcLogin` ASP.NET Core glue | `AxiamClient.Oidc.cs`, `Auth/Oidc/*.cs`, `Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs` |
-| §13 | Webhook signature verifier: HMAC-SHA256 over `<t>.<raw_body>`, `CryptographicOperations.FixedTimeEquals` constant-time compare on decoded bytes, two-sided 300s default freshness tolerance, `TimeProvider` injection seam, fail-closed on malformed/tampered input | `Webhooks/AxiamWebhooks.cs`, `Webhooks/WebhookEvent.cs`, `Webhooks/WebhookVerificationException.cs` |
+| §13 | Webhook signature verifier: `v1` (HMAC-SHA256) and `v2` (HMAC-SHA-512, covers the delivery id and event type, `RequireV2`), `CryptographicOperations.FixedTimeEquals` constant-time compare on decoded bytes, two-sided 300s default freshness tolerance, `TimeProvider` injection seam, fail-closed on malformed/tampered input | `Webhooks/AxiamWebhooks.cs`, `Webhooks/WebhookEvent.cs`, `Webhooks/WebhookVerificationException.cs` |
 | §22 | Reactor runtime — AMQP extension actors: `ReactorServeAsync` consumes the **server-declared** queue, verifies each event under §8 v2 before the handler sees it, and signs the reply with the same tenant subkey. The reactor canonicalization differs from §8's in exactly one place (`hmac_signature` serialized as **`null`**, not omitted), proven byte-for-byte against the server-generated §22.13 vectors. §22.7's hot-path exclusion is asserted against the constant list. | `Reactor/ReactorProtocol.cs`, `Reactor/ReactorServer.cs`, `Reactor/ReactorEvents.cs`, `Reactor/ReactorDecision.cs`, `Reactor/ReactorEvent.cs`, `Reactor/ReactorServeOptions.cs` |
 
 ## Local token verification (CONTRACT.md §10.1)
@@ -1360,9 +1360,21 @@ unrecognised code is surfaced verbatim and never changes `Allowed`.
 An empty secret is refused (`WebhookVerificationException`), and so is an infinite `tolerance`; the AMQP
 and reactor entry points refuse an empty signing key and an infinite skew (`ArgumentException`).
 
-AXIAM signs every webhook delivery with a Stripe-style signed timestamp in the
-`X-Axiam-Signature` header (`t=<unix_seconds>,v1=<hex_hmac_sha256>`). Verify it with
-`Axiam.Sdk.Webhooks.AxiamWebhooks.Verify` before doing anything with the payload:
+AXIAM signs every webhook delivery:
+
+```
+X-Axiam-Signature: t=<unix_seconds>,v1=<hex>,v2=<hex>
+v1 = HMAC-SHA256(secret, "<t>.<raw_body>")
+v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-Event>\n<raw_body>")
+```
+
+`v2` covers the delivery id and the event type; `v1` covers neither. After a secret change the server signs
+with the new and the previous secret until the grace window ends, so a version may occur twice. Verify with
+`Axiam.Sdk.Webhooks.AxiamWebhooks.Verify` before doing anything with the payload.
+
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your AXIAM server is 1.75 or later, switch on
+`RequireV2`: without it, somebody who captured a delivery can strip the new signature and replay the body for
+up to five minutes under another delivery id.
 
 ```csharp
 using Axiam.Sdk.Core;
@@ -1378,22 +1390,40 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
     await request.Body.CopyToAsync(reader);
     byte[] rawBody = reader.ToArray();
 
-    string signatureHeader = request.Headers["X-Axiam-Signature"].ToString();
     Sensitive<string> webhookSecret = Sensitive<string>.Wrap(configuredWebhookSecret);
 
     WebhookEvent evt;
     try
     {
-        evt = AxiamWebhooks.Verify(webhookSecret, signatureHeader, rawBody);
+        evt = AxiamWebhooks.Verify(
+            webhookSecret,
+            request.Headers["X-Axiam-Signature"].ToString(),
+            rawBody,
+            new WebhookVerifyOptions
+            {
+                DeliveryId = request.Headers["X-Axiam-Delivery"], // null when absent
+                EventType = request.Headers["X-Axiam-Event"],
+                RequireV2 = true, // server 1.75 or later
+            });
     }
     catch (WebhookVerificationException)
     {
         return Results.Unauthorized(); // invalid/stale/malformed signature — never inspect rawBody further
     }
 
-    // evt.DeliveryId is the at-least-once dedup key (X-Axiam-Delivery) — keep a
-    // short-lived seen-set, since a retry replays a valid signature within the
-    // freshness window.
+    // Deduplicate on (this webhook, DeliveryId); DeliveryId is null unless v2 was verified.
+    string? key = evt.DeliveryId is { } id ? $"orders-webhook:{id}" : null;
+    if (key is not null && await seen.ContainsAsync(key))
+    {
+        return Results.Ok();
+    }
+
+    await HandleAsync(evt);
+    if (key is not null)
+    {
+        await seen.AddAsync(key, TimeSpan.FromHours(24)); // only after the work succeeded
+    }
+
     return Results.Ok();
 });
 ```
@@ -1405,20 +1435,20 @@ Notes:
   the MAC. In ASP.NET Core, either call `HttpRequest.EnableBuffering()` before any
   middleware/model binder reads the body, or read `Request.Body` directly (as above)
   ahead of MVC model binding.
-- **Constant-time, decoded-bytes comparison.** Uses
-  `System.Security.Cryptography.HMACSHA256` plus `CryptographicOperations.FixedTimeEquals`
-  over the *decoded* MAC bytes — never a hex-string `==` comparison, and a failed hex
-  decode fails closed rather than throwing.
+- **Constant-time, decoded-bytes comparison.** Uses `HMACSHA256`/`HMACSHA512` plus
+  `CryptographicOperations.FixedTimeEquals` over the *decoded* MAC bytes — never a hex-string `==`
+  comparison, and a failed hex decode fails closed rather than throwing.
 - **Two-sided freshness.** The default 300-second `tolerance` rejects a stale `t=` *and*
   a future-dated one (clock-skew abuse); pass a `TimeSpan` to override it, and a
   `TimeProvider` to make "now" deterministic in tests.
-- **Fail closed and quiet.** Every failure — malformed header, no `v1`, tampered body,
+- **Fail closed and quiet.** Every failure — malformed header, neither `v1` nor `v2`, tampered body,
   wrong secret, timestamp outside tolerance — throws the single
   `WebhookVerificationException`, whose message never contains the expected signature;
   the secret is never logged.
-- **Dedup is the receiver's job.** `X-Axiam-Delivery` (surfaced as `WebhookEvent.DeliveryId`
-  when present in the body) is the at-least-once dedup key — retries replay a valid
-  signature inside the freshness window.
+- **Deduplication.** The SDK ships no store. The key is the webhook plus `DeliveryId`, only from a result
+  verified with `v2`; keep it at least as long as the webhook retries and never less than 24 hours; mark it
+  done after the work succeeded. Never key on the signature, `t` or the body. With a `v1` result there is no
+  safe key. Give each webhook its own secret.
 
 ## AMQP and the minimal profile (CONTRACT.md §8)
 

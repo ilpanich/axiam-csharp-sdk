@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,18 +8,27 @@ using Axiam.Sdk.Core;
 namespace Axiam.Sdk.Webhooks;
 
 /// <summary>
-/// Verifies the <c>X-Axiam-Signature</c> HMAC-SHA256 header AXIAM attaches to every webhook
-/// delivery (CONTRACT.md &#167;13, T-145). Mirrors the server's signer
-/// (<c>crates/axiam-api-rest/src/webhook.rs</c>'s <c>compute_signature_v2</c>): the MAC covers
-/// the ASCII string <c>&lt;t&gt;.&lt;raw_body&gt;</c>, keyed with the webhook secret's raw
-/// UTF-8 bytes.
+/// Verifies the <c>X-Axiam-Signature</c> header AXIAM attaches to every webhook delivery
+/// (CONTRACT.md &#167;13, T-145): <c>t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;,v2=&lt;hex&gt;</c>, keyed with
+/// the webhook secret's raw UTF-8 bytes, where <c>v1</c> is <c>HMAC-SHA256</c> over
+/// <c>&lt;t&gt;.&lt;raw_body&gt;</c> and <c>v2</c> is <c>HMAC-SHA-512</c> over
+/// <c>axiam-webhook-v2\n&lt;t&gt;\n&lt;X-Axiam-Delivery&gt;\n&lt;X-Axiam-Event&gt;\n&lt;raw_body&gt;</c>.
+/// <c>v2</c> covers the delivery id and the event type; <c>v1</c> covers neither. After a secret
+/// change a version may occur twice. A server older than 1.75 sends <c>v1</c> only.
 /// </summary>
+/// <remarks>
+/// The SDK ships no deduplication store. Key on the webhook plus
+/// <see cref="WebhookEvent.DeliveryId"/>, only from a result verified with <c>v2</c>; keep it at
+/// least as long as the webhook retries and never less than 24 hours; mark it done after the work
+/// succeeded; never key on the signature, <c>t</c> or the body. With a <c>v1</c> result there is
+/// no safe key.
+/// </remarks>
 public static class AxiamWebhooks
 {
     /// <summary>
     /// The default freshness window (CONTRACT.md &#167;13.2): a signature whose <c>t=</c> is
     /// more than this far in the past OR the future (relative to the
-    /// <c>timeProvider</c> clock — see <see cref="Verify"/>) is rejected.
+    /// <c>timeProvider</c> clock — see <c>Verify</c>) is rejected.
     /// </summary>
     public static readonly TimeSpan DefaultTolerance = TimeSpan.FromSeconds(300);
 
@@ -32,8 +42,9 @@ public static class AxiamWebhooks
     /// <see cref="Sensitive{T}.Wrap"/>.
     /// </param>
     /// <param name="signatureHeader">
-    /// The raw, unparsed <c>X-Axiam-Signature</c> header value — <c>t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;</c>,
-    /// optionally with multiple <c>v1</c> entries during secret rotation.
+    /// The raw, unparsed <c>X-Axiam-Signature</c> header value. This form is given no delivery id
+    /// or event type, so it checks <c>v1</c>; use the overload that takes
+    /// <see cref="WebhookVerifyOptions"/> to check <c>v2</c>.
     /// </param>
     /// <param name="body">
     /// The <b>exact raw bytes</b> received off the wire, before any JSON parsing. Re-serializing
@@ -54,17 +65,55 @@ public static class AxiamWebhooks
     /// </param>
     /// <returns>The verified, parsed <see cref="WebhookEvent"/>.</returns>
     /// <exception cref="WebhookVerificationException">
-    /// The secret is empty; or the header is malformed (no <c>v1</c>, more than one <c>t</c>, non-numeric <c>t</c>, or
-    /// empty), no supplied <c>v1</c> matches the recomputed MAC, or <c>t</c> falls outside the
+    /// The secret is empty; or the header is malformed (no <c>v1</c> or <c>v2</c>, more than one <c>t</c>, non-numeric
+    /// <c>t</c>, or empty), no supplied <c>v1</c> matches the recomputed MAC, or <c>t</c> falls outside the
     /// freshness tolerance. The exception message is always a fixed, generic reason string —
     /// never the expected signature or the secret (CONTRACT.md &#167;13.3 rule 6).
     /// </exception>
+    [OverloadResolutionPriority(1)] // keeps a literal `null` or `default` bound to this form
     public static WebhookEvent Verify(
         Sensitive<string> secret,
         string signatureHeader,
         ReadOnlySpan<byte> body,
         TimeSpan? tolerance = null,
         TimeProvider? timeProvider = null)
+        => VerifyCore(secret, signatureHeader, body, null, null, false, tolerance, timeProvider);
+
+    /// <summary>
+    /// Verifies a webhook delivery, checking <c>v2</c> when the header carries it and
+    /// <paramref name="options"/> supplies both <see cref="WebhookVerifyOptions.DeliveryId"/> and
+    /// <see cref="WebhookVerifyOptions.EventType"/>. Then only <c>v2</c> decides: a mismatch fails
+    /// even where a <c>v1</c> matches (CONTRACT.md &#167;13.3 rule 9).
+    /// </summary>
+    /// <param name="secret">The webhook's plaintext signing secret.</param>
+    /// <param name="signatureHeader">The raw <c>X-Axiam-Signature</c> header value.</param>
+    /// <param name="body">The exact raw bytes received off the wire.</param>
+    /// <param name="options">The two received header values, the <c>v2</c> policy and the tolerance.</param>
+    /// <param name="timeProvider">The clock; defaults to <see cref="TimeProvider.System"/>.</param>
+    /// <returns>The verified <see cref="WebhookEvent"/>.</returns>
+    /// <exception cref="WebhookVerificationException">The delivery could not be verified.</exception>
+    public static WebhookEvent Verify(
+        Sensitive<string> secret,
+        string signatureHeader,
+        ReadOnlySpan<byte> body,
+        WebhookVerifyOptions options,
+        TimeProvider? timeProvider = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        return VerifyCore(
+            secret, signatureHeader, body, options.DeliveryId, options.EventType, options.RequireV2,
+            options.Tolerance, timeProvider);
+    }
+
+    private static WebhookEvent VerifyCore(
+        Sensitive<string> secret,
+        string signatureHeader,
+        ReadOnlySpan<byte> body,
+        string? deliveryId,
+        string? eventType,
+        bool requireV2,
+        TimeSpan? tolerance,
+        TimeProvider? timeProvider)
     {
         ArgumentNullException.ThrowIfNull(signatureHeader);
 
@@ -83,65 +132,94 @@ public static class AxiamWebhooks
         TimeSpan effectiveTolerance = tolerance is { } t && t > TimeSpan.Zero ? t : DefaultTolerance;
         TimeProvider clock = timeProvider ?? TimeProvider.System;
 
-        // 1-2. Parse the header: exactly one `t`, at least one `v1` (a header with no `v1` is
-        // always a failure — never treated as "nothing to check"), `t` must be numeric.
-        if (!TryParseHeader(signatureHeader, out string timestampRaw, out List<string> v1Values))
+        // 1-2. Parse the header: exactly one `t` of digits only, and at least one `v1` or `v2`
+        // (a header with neither is always a failure, never "nothing to check").
+        if (!TryParseHeader(signatureHeader, out string timestampRaw, out List<string> v1Values, out List<string> v2Values))
         {
             throw new WebhookVerificationException("Malformed X-Axiam-Signature header.");
         }
 
-        if (!long.TryParse(timestampRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long timestamp))
+        if (!long.TryParse(timestampRaw, NumberStyles.None, CultureInfo.InvariantCulture, out long timestamp))
         {
             throw new WebhookVerificationException("Malformed X-Axiam-Signature header: non-numeric timestamp.");
         }
 
-        // 3. Recompute HMAC-SHA256(secret, "<t>.<body>") — `<t>` is the EXACT raw text that
-        // appeared in the `t=` field (not a reformatted/reparsed integer), matching the bytes
-        // the server actually signed.
-        byte[] computed = ComputeMac(secret, timestampRaw, body);
-
-        // 4. Constant-time compare against each supplied `v1`, on the DECODED bytes. A failed
-        // hex decode fails closed for that candidate (never throws, never short-circuits the
-        // remaining candidates). Never `==` on hex strings.
-        bool matched = false;
-        foreach (string v1 in v1Values)
-        {
-            byte[] expected;
-            try
-            {
-                expected = Convert.FromHexString(v1);
-            }
-            catch (FormatException)
-            {
-                continue; // not valid hex -> this candidate can never match; fail closed for it
-            }
-
-            if (computed.Length == expected.Length && CryptographicOperations.FixedTimeEquals(computed, expected))
-            {
-                matched = true;
-                break;
-            }
-        }
-
-        if (!matched)
-        {
-            throw new WebhookVerificationException("Webhook signature verification failed.");
-        }
-
-        // 5. Freshness — two-sided: reject stale AND future-dated timestamps.
-        long nowUnix = clock.GetUtcNow().ToUnixTimeSeconds();
-        long ageSeconds = nowUnix - timestamp;
+        // 3. Freshness — two-sided: reject stale AND future-dated timestamps.
+        long ageSeconds = clock.GetUtcNow().ToUnixTimeSeconds() - timestamp;
         double toleranceSeconds = effectiveTolerance.TotalSeconds;
         if (ageSeconds > toleranceSeconds || ageSeconds < -toleranceSeconds)
         {
             throw new WebhookVerificationException("Webhook timestamp outside the freshness tolerance window.");
         }
 
-        // 6. Success — return the parsed event. `body` is copied here (not before) since it is
-        // only retained once verification has actually succeeded.
+        // 4. `v2` decides when it can be checked (§13.3 rule 9).
+        if (v2Values.Count > 0 && deliveryId is not null && eventType is not null)
+        {
+            if (!IsSignedValue(deliveryId, 128) || !IsSignedValue(eventType, 255)
+                || !AnyMatches(v2Values, ComputeV2(secret, timestampRaw, deliveryId, eventType, body)))
+            {
+                throw new WebhookVerificationException("Webhook signature verification failed.");
+            }
+
+            return new WebhookEvent(timestamp, body.ToArray(), eventType, deliveryId)
+            {
+                SignatureVersion = WebhookSignatureVersion.V2,
+            };
+        }
+
+        // 5. Otherwise `v1`, unless the receiver requires `v2`.
+        if (requireV2)
+        {
+            throw new WebhookVerificationException(
+                "A v2 signature is required, and this delivery has none that can be checked.");
+        }
+
+        if (!AnyMatches(v1Values, ComputeMac(secret, timestampRaw, body)))
+        {
+            throw new WebhookVerificationException("Webhook signature verification failed.");
+        }
+
+        // 6. Success. Nothing from an unsigned header is returned.
         byte[] bodyCopy = body.ToArray();
-        (string? eventType, string? deliveryId) = TryParseEnvelope(bodyCopy);
-        return new WebhookEvent(timestamp, bodyCopy, eventType, deliveryId);
+        return new WebhookEvent(timestamp, bodyCopy, ParseEventType(bodyCopy), DeliveryId: null);
+    }
+
+    /// <summary>Constant-time compare of the decoded bytes of each candidate with <paramref name="computed"/>.</summary>
+    private static bool AnyMatches(List<string> candidates, byte[] computed)
+    {
+        bool matched = false;
+        foreach (string candidate in candidates)
+        {
+            byte[] received;
+            try
+            {
+                received = Convert.FromHexString(candidate);
+            }
+            catch (FormatException)
+            {
+                continue; // not valid hex -> this candidate can never match; fail closed for it
+            }
+
+            // FixedTimeEquals answers false for a wrong length.
+            matched |= CryptographicOperations.FixedTimeEquals(computed, received);
+        }
+
+        return matched;
+    }
+
+    /// <summary>Visible ASCII (0x21-0x7E), 1 to <paramref name="maximum"/> bytes: no value can shift a line of the <c>v2</c> input.</summary>
+    private static bool IsSignedValue(string value, int maximum)
+        => value.Length >= 1 && value.Length <= maximum && !value.AsSpan().ContainsAnyExceptInRange('!', '~');
+
+    private static byte[] ComputeV2(
+        Sensitive<string> secret, string timestampRaw, string deliveryId, string eventType, ReadOnlySpan<byte> body)
+    {
+        byte[] prefix = Encoding.ASCII.GetBytes($"axiam-webhook-v2\n{timestampRaw}\n{deliveryId}\n{eventType}\n");
+        byte[] signedMessage = new byte[prefix.Length + body.Length];
+        prefix.CopyTo(signedMessage.AsSpan());
+        body.CopyTo(signedMessage.AsSpan(prefix.Length));
+
+        return HMACSHA512.HashData(Encoding.UTF8.GetBytes(secret.Reveal()), signedMessage);
     }
 
     /// <summary>
@@ -165,26 +243,25 @@ public static class AxiamWebhooks
     /// <summary>
     /// Parses the comma-separated <c>key=value</c> pairs of an <c>X-Axiam-Signature</c> header.
     /// Returns <c>false</c> (caller must reject) unless exactly one <c>t</c> and at least one
-    /// non-empty <c>v1</c> were found. Unknown keys are ignored for forward compatibility.
+    /// <c>v1</c> or <c>v2</c> were found. A <c>v1</c> or <c>v2</c> with an unusable value is kept:
+    /// it matches nothing, and a present <c>v2</c> is never fallen back from. Unknown keys are
+    /// ignored for forward compatibility.
     /// </summary>
-    private static bool TryParseHeader(string header, out string timestampRaw, out List<string> v1Values)
+    private static bool TryParseHeader(
+        string header, out string timestampRaw, out List<string> v1Values, out List<string> v2Values)
     {
         timestampRaw = string.Empty;
         v1Values = new List<string>();
+        v2Values = new List<string>();
         bool hasTimestamp = false;
 
         foreach (string rawPart in header.Split(','))
         {
             string part = rawPart.Trim();
-            if (part.Length == 0)
-            {
-                continue;
-            }
-
             int eq = part.IndexOf('=');
-            if (eq <= 0 || eq == part.Length - 1)
+            if (eq <= 0)
             {
-                continue; // not a well-formed key=value pair -> ignore (forward-compat)
+                continue; // not a key=value pair -> ignore (forward-compat)
             }
 
             string key = part[..eq].Trim();
@@ -202,50 +279,37 @@ public static class AxiamWebhooks
             }
             else if (key.Equals("v1", StringComparison.Ordinal))
             {
-                if (value.Length > 0)
-                {
-                    v1Values.Add(value);
-                }
+                v1Values.Add(value);
             }
-            // else: unknown/future scheme key -> ignored, forward compat.
+            else if (key.Equals("v2", StringComparison.Ordinal))
+            {
+                v2Values.Add(value);
+            }
         }
 
-        // A header with no `v1` is ALWAYS a failure — never "nothing to check" == success.
-        return hasTimestamp && v1Values.Count > 0;
+        // A header with no known signature is ALWAYS a failure.
+        return hasTimestamp && (v1Values.Count > 0 || v2Values.Count > 0);
     }
 
     /// <summary>
-    /// Best-effort parse of the verified body's <c>"event"</c>/<c>"id"</c> JSON fields. Never
-    /// throws and never affects the verification result — a non-JSON or differently-shaped
-    /// body still verifies successfully (only the raw bytes are covered by the MAC), it simply
-    /// yields <c>(null, null)</c> here.
+    /// Best-effort read of the verified body's <c>"event"</c> member. Never throws and never
+    /// affects the verification result.
     /// </summary>
-    private static (string? EventType, string? DeliveryId) TryParseEnvelope(byte[] body)
+    private static string? ParseEventType(byte[] body)
     {
         try
         {
             using JsonDocument document = JsonDocument.Parse(body);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                return (null, null);
-            }
-
-            string? eventType = root.TryGetProperty("event", out JsonElement eventElement)
-                                 && eventElement.ValueKind == JsonValueKind.String
-                ? eventElement.GetString()
-                : null;
-
-            string? deliveryId = root.TryGetProperty("id", out JsonElement idElement)
-                                  && idElement.ValueKind == JsonValueKind.String
-                ? idElement.GetString()
-                : null;
-
-            return (eventType, deliveryId);
+            return root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("event", out JsonElement element)
+                && element.ValueKind == JsonValueKind.String
+                    ? element.GetString()
+                    : null;
         }
         catch (JsonException)
         {
-            return (null, null);
+            return null;
         }
     }
 }

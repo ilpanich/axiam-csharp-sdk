@@ -56,7 +56,9 @@ public class WebhookVerifyTests
         Assert.Equal(timestamp, evt.Timestamp);
         Assert.Equal(Body, evt.Body);
         Assert.Equal("user.created", evt.EventType);
-        Assert.Equal("01JQ0000000000000000000000", evt.DeliveryId);
+        // Contract 1.75 rule 10: after v1 there is no delivery id; the body's `id` is not one.
+        Assert.Null(evt.DeliveryId);
+        Assert.Equal(WebhookSignatureVersion.V1, evt.SignatureVersion);
     }
 
     [Fact]
