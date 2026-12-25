@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reported as stale before its signature is checked.
 - Upgrade order: the server, then the SDK, pass the two headers, then switch `RequireV2` on.
 
+### Fixed: a manifest `ApplyAsync` treats a `404` on an unassign as removed
+
+- A 1.75 server answers `404` when a role is unassigned on a scope the subject does not hold it on.
+  `Manifest.ApplyAsync` counts that as removed (for a `Remove` and for the first half of an update, which then
+  restores nothing) and goes on; other errors are reported as before. A direct `Roles.UnassignFrom*Async` call
+  still throws `NotFoundError`.
+
 ### Upgrade notes: what stops working, and what to set
 
 - **Manifest `PlanAsync`/`ApplyAsync` refuse a tenant that holds two resources with the declared name under the

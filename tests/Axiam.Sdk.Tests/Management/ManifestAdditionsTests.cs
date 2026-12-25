@@ -988,6 +988,75 @@ public sealed class ManifestAdditionsTests
         Assert.Contains("'a'", report.Failure.Outcome.Message, StringComparison.Ordinal);
     }
 
+    // ---- S2-R6: a 404 on an unassign ----------------------------------------------
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task A404OnARemoveCountsAsDoneAndTheRunGoesOn(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, null, true, null));
+        held.Fake.UnassignAlreadyGone = true;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "b"));
+
+        Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
+        Assert.Equal(["POST", "DELETE", "DELETE"], Writes(held).Select(r => r.Method));
+        Assert.Equal(2, report.Steps.Count(s => s.Outcome.Status == ApplyStatus.Removed));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task A404OnAnUpdateGoesOnToTheAssign(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.UnassignAlreadyGone = true;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "a!"));
+
+        Assert.True(report.IsComplete, report.Failure?.Outcome.Message);
+        Assert.Equal(["DELETE", "POST"], Writes(held).Select(r => r.Method));
+        Assert.False(Assert.Single(held.Fake.Assignments).Inherit);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AnUpdateWhoseAssignFailsAfterA404RestoresNothing(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.UnassignAlreadyGone = true;
+        held.Fake.RefuseNextAssigns = 1;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "a!"));
+
+        Assert.Equal(["DELETE", "POST"], Writes(held).Select(r => r.Method));
+        Assert.Equal(ApplyStatus.Failed, report.Failure!.Outcome.Status);
+        Assert.Null(report.Failure.Outcome.RestoreSucceeded);
+        Assert.Empty(held.Fake.Assignments);
+    }
+
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task ADirectUnassignStillReportsThe404(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        var roles = client.Management.Roles;
+
+        await Assert.ThrowsAsync<NotFoundError>(() => kind switch
+        {
+            "users" => roles.UnassignFromUserAsync(held.Role, held.Subject, held.A.ToString()),
+            "groups" => roles.UnassignFromGroupAsync(held.Role, held.Subject, held.A.ToString()),
+            _ => roles.UnassignFromServiceAccountAsync(held.Role, held.Subject, held.A.ToString()),
+        });
+    }
+
     [Theory]
     [MemberData(nameof(SubjectKinds))]
     public async Task UnlistedAssignmentsOfANamedRoleAreRemoved_TenantWideFirst_AndOtherRolesAreLeftAlone(string kind)
@@ -1194,6 +1263,9 @@ public sealed class ManifestAdditionsTests
 
         /// <summary>Refuses every unassign.</summary>
         internal bool RefuseUnassign;
+
+        /// <summary>Every unassign finds the assignment already gone: <c>404</c> (contract 1.75).</summary>
+        internal bool UnassignAlreadyGone;
 
         /// <summary>Refuses EVERY assign, regardless of resource — used to prove the
         /// restore-also-fails branch of a rebind (RestoreSucceeded: false).</summary>
@@ -1518,7 +1590,7 @@ public sealed class ManifestAdditionsTests
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
-                    return Assignments.Count == before ? Empty(404) : Empty(204);
+                    return Assignments.Count == before || UnassignAlreadyGone ? Empty(404) : Empty(204);
                 }
 
                 case ("GET", ["groups"]):

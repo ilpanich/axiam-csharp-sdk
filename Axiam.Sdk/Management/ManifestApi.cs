@@ -1205,7 +1205,7 @@ public sealed class ManifestApi
             case Kind.UnassignRole:
             {
                 var remove = (RemoveSpec)s.Spec!;
-                await UnassignAsync(remove.Kind, remove.RoleId, remove.SubjectId, remove.ResourceId, token).ConfigureAwait(false);
+                await UnassignForPlanAsync(remove.Kind, remove.RoleId, remove.SubjectId, remove.ResourceId, token).ConfigureAwait(false);
                 break;
             }
 
@@ -1369,6 +1369,26 @@ public sealed class ManifestApi
         };
 
     /// <summary>
+    /// <see cref="UnassignAsync"/> for <c>ApplyAsync</c> (contract 1.75, S2-R6): a <c>404</c> says
+    /// the assignment the plan wanted gone is not there, so the step is done and this answers
+    /// <c>false</c>. Every other error is thrown. The <c>404</c>'s error code is <c>not_found</c>
+    /// whatever is missing and its message is not for branching, so an unknown role or subject is
+    /// not told apart; either way nothing is left to remove.
+    /// </summary>
+    private async Task<bool> UnassignForPlanAsync(SubjectKind kind, Guid roleId, Guid subjectId, Guid? resourceId, CancellationToken token)
+    {
+        try
+        {
+            await UnassignAsync(kind, roleId, subjectId, resourceId, token).ConfigureAwait(false);
+            return true;
+        }
+        catch (NotFoundError)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// CONTRACT.md &#167;27.6.1 item 2: an UPDATE of a role binding is unassign, then
     /// assign — there is no update endpoint, and the two calls are not atomic. If the
     /// assign half fails, re-assigns the PREVIOUS binding (same resource, same
@@ -1404,9 +1424,10 @@ public sealed class ManifestApi
             }
         }
 
+        bool removed;
         try
         {
-            await UnassignAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
+            removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1428,12 +1449,12 @@ public sealed class ManifestApi
             await AssignAsync(kind, roleId, subjectId, newResourceId, rebind.Wanted.Inherit, rebind.Current.TenantScope, token)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException cancelled)
+        catch (OperationCanceledException cancelled) when (removed)
         {
             await RestoreAfterCancellationAsync(cancelled).ConfigureAwait(false);
             throw;
         }
-        catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+        catch (Exception ex) when (removed && ex is AuthError or AuthzError or NetworkError)
         {
             bool restored;
             string? restoreError = null;

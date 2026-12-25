@@ -2563,7 +2563,9 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
   calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
   grant, losing it widens access meanwhile. Several resources for one role need an
-  AXIAM 1.75 server; an older one answers `409`.
+  AXIAM 1.75 server; an older one answers `409`. A `404` on an unassign means the assignment is already
+  gone: `ApplyAsync` counts it as removed and goes on. A direct `Roles.UnassignFrom*Async` call still
+  throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the
   server does not enforce it unique, so a name matching more than one existing account
   fails `PlanAsync`/`ApplyAsync` client-side before any write. A `Create` outcome's
