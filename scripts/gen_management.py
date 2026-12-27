@@ -291,6 +291,9 @@ CALL_SITE_NOTES: dict[str, str] = {
 # `ManagementChecks` method taking the request body (hand-written, never I/O).
 PRECHECKS: dict[str, str] = {
     "saml.parse_sp_metadata": "ParseSpMetadataExactlyOne",
+    "roles.assign_to_user": "TenantScopeNotEmpty",
+    "roles.assign_to_group": "TenantScopeNotEmpty",
+    "roles.assign_to_service_account": "TenantScopeNotEmpty",
 }
 
 # The body the generated surface test sends to an operation with a PRECHECK --
@@ -1121,7 +1124,9 @@ def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
                     f"<c>{ABSENT_READS_AS[(name, f['wire'])]}</c>.")
         body.extend(xmldoc(doc, "    "))
         body.append(f'    [JsonPropertyName("{f["wire"]}")]')
-        if f["name"] in OMIT_WHEN_EMPTY and not f["required"]:
+        # An assignment REQUEST keeps the empty list, so that the operation can refuse it:
+        # dropping it there would assign the role for every tenant (PRECHECKS).
+        if f["name"] in OMIT_WHEN_EMPTY and not f["required"] and not type_name.startswith("AssignRoleTo"):
             # CONTRACT.md §5.2.3 rule 1 — a normalising `init` is the C#
             # counterpart of a compact constructor: it runs however the record
             # is built, including an object initialiser and a `with` expression.

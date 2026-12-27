@@ -418,7 +418,10 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
                 .AccessToken.Reveal();
         }
 
-        ApplyHeaders(request, renewed);
+        // §9 rule 10: a sign-in (the OPAQUE start included) carries nothing of the session before it.
+        bool signingIn = change is not null && path != RefreshPath && path != LogoutPath;
+
+        ApplyHeaders(request, renewed, signingIn);
         string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
@@ -628,7 +631,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         request.RequestUri is { IsAbsoluteUri: true } uri
         && uri.AbsolutePath.StartsWith("/oauth2/", StringComparison.Ordinal);
 
-    private void ApplyHeaders(HttpRequestMessage request, string? overrideAccessToken = null)
+    private void ApplyHeaders(HttpRequestMessage request, string? overrideAccessToken = null, bool signingIn = false)
     {
         bool isForeignHost = IsForeignHost(request);
 
@@ -665,10 +668,18 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             request.Headers.Remove("Cookie");
             if (!isForeignHost && !IsOAuth2EndpointPath(request.RequestUri?.AbsolutePath)
                 && request.RequestUri is { IsAbsoluteUri: true } target
-                && _cookieContainer.GetCookieHeader(target) is { Length: > 0 } header)
+                && CookieHeader(target, signingIn) is { Length: > 0 } header)
             {
                 request.Headers.TryAddWithoutValidation("Cookie", header);
             }
+        }
+
+        if (signingIn)
+        {
+            // No bearer and no CSRF header of an earlier session.
+            request.Headers.Remove(AuthorizationHeaderName);
+            request.Headers.Remove(CsrfHeaderName);
+            return;
         }
 
         if (isForeignHost)
@@ -710,6 +721,14 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             request.Headers.TryAddWithoutValidation(CsrfHeaderName, csrf);
         }
     }
+
+    // The jar's Cookie header; for a sign-in without the session's own cookies. The federation
+    // binding cookie is not one of them.
+    private string CookieHeader(Uri target, bool signingIn) => signingIn
+        ? string.Join("; ", _cookieContainer.GetCookies(target)
+            .Where(cookie => cookie.Name is not (AccessCookieName or RefreshCookieName or CsrfCookieName))
+            .Select(cookie => $"{cookie.Name}={cookie.Value}"))
+        : _cookieContainer.GetCookieHeader(target);
 
     /// <summary>
     /// Captures the <c>X-CSRF-Token</c> response header into this handler's in-memory

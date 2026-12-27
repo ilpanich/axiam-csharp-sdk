@@ -1402,6 +1402,13 @@ public sealed partial class AxiamClient : IDisposable
             await PostJsonAsync(OpaqueLoginFinishPath, finishBody, cancellationToken)
                 .ConfigureAwait(false);
 
+        // §23.2: the same 200/202/403 union as LoginAsync, the pending MFA setup included.
+        if (response.StatusCode == HttpStatusCode.Forbidden
+            && await ReadSetupTokenAsync(response, cancellationToken).ConfigureAwait(false) is { } setupToken)
+        {
+            return new LoginResult(false, null, true, setupToken);
+        }
+
         if (response.StatusCode != HttpStatusCode.OK && response.StatusCode != HttpStatusCode.Accepted)
         {
             throw ErrorMapper.FromHttpResponse(response, "OPAQUE login/finish failed");

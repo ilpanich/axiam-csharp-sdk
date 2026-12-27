@@ -227,6 +227,7 @@ public sealed class RolesApi
     public async Task AssignToUserAsync(Guid roleId, AssignRoleToUserRequest body, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/roles/{roleId}/users";
+        ManagementChecks.TenantScopeNotEmpty(body);
         string payload = ManagementSupport.EncodeBody("roles.assign_to_user", body);
         await _transport.SendAsync(
             "roles.assign_to_user",
@@ -310,6 +311,7 @@ public sealed class RolesApi
     public async Task AssignToGroupAsync(Guid roleId, AssignRoleToGroupRequest body, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/roles/{roleId}/groups";
+        ManagementChecks.TenantScopeNotEmpty(body);
         string payload = ManagementSupport.EncodeBody("roles.assign_to_group", body);
         await _transport.SendAsync(
             "roles.assign_to_group",
@@ -459,6 +461,7 @@ public sealed class RolesApi
     public async Task AssignToServiceAccountAsync(Guid roleId, AssignRoleToServiceAccountRequest body, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/roles/{roleId}/service-accounts";
+        ManagementChecks.TenantScopeNotEmpty(body);
         string payload = ManagementSupport.EncodeBody("roles.assign_to_service_account", body);
         await _transport.SendAsync(
             "roles.assign_to_service_account",

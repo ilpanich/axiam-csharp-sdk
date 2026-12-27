@@ -31,6 +31,46 @@ namespace Axiam.Sdk.Management
                     new[] { new FieldError(hasXml ? "metadata_xml" : "metadata_url", why) });
             }
         }
+
+        /// <summary>&#167;5.2.3 rule 1 for <c>roles.assign_to_user</c>.</summary>
+        /// <param name="body">The request body.</param>
+        /// <exception cref="ValidationError">The tenant scope is empty.</exception>
+        internal static void TenantScopeNotEmpty(AssignRoleToUserRequest body)
+        {
+            ArgumentNullException.ThrowIfNull(body);
+            RequireTenants("roles.assign_to_user", body.TenantScope);
+        }
+
+        /// <summary>&#167;5.2.3 rule 1 for <c>roles.assign_to_group</c>.</summary>
+        /// <param name="body">The request body.</param>
+        /// <exception cref="ValidationError">The tenant scope is empty.</exception>
+        internal static void TenantScopeNotEmpty(AssignRoleToGroupRequest body)
+        {
+            ArgumentNullException.ThrowIfNull(body);
+            RequireTenants("roles.assign_to_group", body.TenantScope);
+        }
+
+        /// <summary>&#167;5.2.3 rule 1 for <c>roles.assign_to_service_account</c>.</summary>
+        /// <param name="body">The request body.</param>
+        /// <exception cref="ValidationError">The tenant scope is empty.</exception>
+        internal static void TenantScopeNotEmpty(AssignRoleToServiceAccountRequest body)
+        {
+            ArgumentNullException.ThrowIfNull(body);
+            RequireTenants("roles.assign_to_service_account", body.TenantScope);
+        }
+
+        // CONTRACT.md §5.2.3 rule 1: the server refuses an empty tenant_scope, and leaving the field
+        // out instead would assign the role for every tenant of the organization.
+        private static void RequireTenants(string operation, IReadOnlyList<Guid>? scope)
+        {
+            if (scope is { Count: 0 })
+            {
+                const string why = "an empty list names no tenant; pass null to assign for every tenant the role reaches (CONTRACT.md §5.2.3)";
+                throw new ValidationError(
+                    $"{operation}: tenant_scope: {why}; no request was sent",
+                    new[] { new FieldError("tenant_scope", why) });
+            }
+        }
     }
 
     /// <summary>
