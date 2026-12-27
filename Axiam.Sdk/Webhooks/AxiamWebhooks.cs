@@ -257,15 +257,11 @@ public static class AxiamWebhooks
 
         foreach (string rawPart in header.Split(','))
         {
-            string part = rawPart.Trim();
-            int eq = part.IndexOf('=');
-            if (eq <= 0)
-            {
-                continue; // not a key=value pair -> ignore (forward-compat)
-            }
-
-            string key = part[..eq].Trim();
-            string value = part[(eq + 1)..].Trim();
+            // An element without "=" is a key with an empty value; spaces and tabs around a key and a value
+            // are removed; unknown keys, the empty one included, are ignored.
+            int eq = rawPart.IndexOf('=');
+            string key = (eq < 0 ? rawPart : rawPart[..eq]).Trim(' ', '\t');
+            string value = eq < 0 ? string.Empty : rawPart[(eq + 1)..].Trim(' ', '\t');
 
             if (key.Equals("t", StringComparison.Ordinal))
             {

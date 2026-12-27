@@ -54,7 +54,7 @@ public class WebhookV2Tests
     public static TheoryData<string> Names => new(Vectors.Select(v => v.Name));
 
     [Fact]
-    public void AllSeventeenCasesAreThere() => Assert.Equal(17, Vectors.Count);
+    public void AllFortyCasesAreThere() => Assert.Equal(40, Vectors.Count);
 
     [Theory]
     [MemberData(nameof(Names))]

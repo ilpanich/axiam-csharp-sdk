@@ -1464,10 +1464,10 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
         return Results.Ok();
     }
 
-    if (!await seen.TryClaimAsync(key, TimeSpan.FromMinutes(5))) // atomic set-if-absent, short lease
+    if (!await seen.TryClaimAsync(key, TimeSpan.FromSeconds(30))) // atomic set-if-absent, short lease
     {
-        // Done: acknowledge. Still running: let the sender retry.
-        return await seen.IsDoneAsync(key) ? Results.Ok() : Results.Conflict();
+        // Done: 2xx, without doing the work again. Still in progress: 503, so the server tries again.
+        return await seen.IsDoneAsync(key) ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     try
@@ -1483,6 +1483,14 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
     }
 });
 ```
+
+**Deduplication.** The SDK ships no store; `seen` is yours. A key that is **done** is answered `2xx`
+without doing the work again. One that is **in progress** is answered `503`, so the server tries
+again. A **new** one is claimed atomically with a short lease, then the work is done, then the key is
+marked done and kept at least as long as the webhook retries and never under 24 hours; release it when
+the work fails. A `2xx` for a delivery still in progress loses the event if that work fails. The
+server retries at most `retry_policy.max_retries` times (5 by default, possibly 0), so the lease must
+be shorter than the retry time that remains.
 
 Notes:
 
