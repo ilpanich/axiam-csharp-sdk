@@ -32,6 +32,12 @@ public sealed class SessionMatrixTests
 
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// The client timeout of a test that runs into it. It covers the sign-in that prepares the test
+    /// too, so it is one a loaded machine does not reach there.
+    /// </summary>
+    private static readonly TimeSpan RequestLimit = TimeSpan.FromSeconds(5);
+
     private static string Jwt(string user)
     {
         static string B64(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -314,7 +320,7 @@ public sealed class SessionMatrixTests
     public async Task Row6_ALateLogoutAnswerDoesNotTouchTheNextSession(string answer)
     {
         using var server = new Server();
-        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? TimeSpan.FromSeconds(1) : null);
+        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? RequestLimit : null);
         Held logout = server.Hold(LogoutPath, answer switch
         {
             "204 with Set-Cookie" => new ServerReply(
@@ -353,7 +359,7 @@ public sealed class SessionMatrixTests
     public async Task Row7_ALogoutWithAnExpiredAccessCookieStillClears(string answer)
     {
         using var server = new Server();
-        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? TimeSpan.FromSeconds(1) : null);
+        using AxiamClient client = await AsAsync(server, "alice", answer == "timeout" ? RequestLimit : null);
         server.Answer = r => r.Path == LogoutPath && answer == "500" ? new ServerReply(500, "{}") : null;
         ExpireAccessCookie(client);
 
@@ -766,7 +772,7 @@ public sealed class SessionMatrixTests
     public async Task Row9_ALoginThatDoesNotCompleteLeavesAlicesSessionWhole(string answer)
     {
         using var server = new Server();
-        using AxiamClient client = await AsAsync(server, "alice", TimeSpan.FromSeconds(1));
+        using AxiamClient client = await AsAsync(server, "alice", RequestLimit);
         server.Answer = r => r.Path != LoginPath
             ? null
             : answer == "mfa"
@@ -1172,7 +1178,7 @@ public sealed class SessionMatrixTests
     public async Task Row14_AStalledBodyIsBoundedByTheTimeout(string path)
     {
         using var server = new Server();
-        using AxiamClient client = await AsAsync(server, "alice", TimeSpan.FromSeconds(1));
+        using AxiamClient client = await AsAsync(server, "alice", RequestLimit);
         server.Answer = r => r.Path == path
             ? new ServerReply(200, "{}", [.. SessionHeaders("bob"), DroppingServer.StallBody])
             : null;

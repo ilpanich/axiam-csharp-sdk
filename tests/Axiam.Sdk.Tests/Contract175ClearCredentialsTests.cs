@@ -138,16 +138,29 @@ public class Contract175ClearCredentialsTests
     [Fact]
     public async Task Logout_ThatTimesOut_LeavesNoCredential()
     {
+        using var arrived = new ManualResetEventSlim();
+        using var testEnded = new ManualResetEventSlim();
+        // Only the logout's answer is held, until the test ends. The client timeout covers the
+        // sign-in too, so it is one a loaded machine does not reach there.
         using DroppingServer server = Server(_ =>
         {
-            Thread.Sleep(1500);
+            arrived.Set();
+            testEnded.Wait(TimeSpan.FromSeconds(60));
             return new ServerReply(204, string.Empty);
         });
-        using AxiamClient client = await SignedInAsync(server, TimeSpan.FromMilliseconds(400));
+        try
+        {
+            using AxiamClient client = await SignedInAsync(server, TimeSpan.FromSeconds(5));
 
-        await Assert.ThrowsAsync<NetworkError>(() => client.LogoutAsync());
+            await Assert.ThrowsAsync<NetworkError>(() => client.LogoutAsync());
 
-        await AssertHoldsNothingAsync(client, server);
+            Assert.True(arrived.IsSet, "the logout never reached the server");
+            await AssertHoldsNothingAsync(client, server);
+        }
+        finally
+        {
+            testEnded.Set();
+        }
     }
 
     [Fact]
