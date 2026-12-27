@@ -303,7 +303,7 @@ public sealed record ManagementManifest
     /// Listing one (role, resource) twice is rejected before any request. A new assignment of a role
     /// the subject already holds carries its <c>tenant_scope</c>; one for a new holder sends none, so
     /// an organization-level account then reaches every tenant. Several resources for one role need
-    /// an AXIAM 1.75 server.
+    /// AXIAM 1.8.0 or later.
     /// </para>
     /// </remarks>
     /// <param name="Role">The <see cref="RoleSpec"/> key being bound.</param>

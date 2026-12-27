@@ -45,7 +45,7 @@ ManagementManifest manifest = ManagementManifest.Builder()
     .Grant("reader", "read")
     .Group("staff", "Staff", "Everyone in the company", "reader")
     .User("alice", "alice", "alice@example.test", Sensitive<string>.Wrap("correct-horse-battery"))
-    // One role on several resources for one subject (an AXIAM 1.75 server is needed for that).
+    // One role on several resources for one subject (AXIAM 1.8.0 or later is needed for that).
     .AssignRole("alice", "editor", "docs")
     .AssignRole("alice", "editor", "reports")
     .AddToGroup("alice", "staff")

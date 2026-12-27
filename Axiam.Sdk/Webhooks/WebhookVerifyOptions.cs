@@ -17,7 +17,7 @@ public sealed class WebhookVerifyOptions
     /// <summary>
     /// Refuse a delivery that cannot be checked with <c>v2</c>: no <c>v2</c> in the header, or
     /// <see cref="DeliveryId"/> or <see cref="EventType"/> not supplied. Off by default; switch it
-    /// on once the server is at 1.75. Without it, somebody who captured a delivery can strip the
+    /// on once the server is AXIAM 1.8.0 or later. Without it, somebody who captured a delivery can strip the
     /// new signature and replay the body for up to five minutes under another delivery id.
     /// </summary>
     public bool RequireV2 { get; init; }

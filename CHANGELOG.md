@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed: a manifest `ApplyAsync` treats a `404` on an unassign as removed
 
-- A 1.75 server answers `404` when a role is unassigned on a scope the subject does not hold it on.
+- AXIAM 1.8.0 or later answers `404` when a role is unassigned on a scope the subject does not hold it on.
   `Manifest.ApplyAsync` counts that as removed (for a `Remove` and for the first half of an update, which then
   restores nothing) and goes on; other errors are reported as before. A direct `Roles.UnassignFrom*Async` call
   still throws `NotFoundError`.
@@ -141,7 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A JWK that names another algorithm than `EdDSA` verifies nothing.**
 - **Manifests: `apply` now removes assignments.** For a role a subject's bindings name, every direct
   assignment of that role that is not listed is removed. Run `plan` first. Binding one role on several
-  resources needs an AXIAM 1.75 server. Two specs with one natural name are refused.
+  resources needs AXIAM 1.8.0 or later. Two specs with one natural name are refused.
 - **A `MapAxiamOidcLogin` application whose client has a tenant slug and never signs in** must set
   `AxiamOidcLoginOptions.TenantId`; the login route now throws `ValidationError` instead of failing at the
   callback.

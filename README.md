@@ -1417,7 +1417,7 @@ v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-E
 with the new and the previous secret until the grace window ends, so a version may occur twice. Verify with
 `Axiam.Sdk.Webhooks.AxiamWebhooks.Verify` before doing anything with the payload.
 
-Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your AXIAM server is 1.75 or later, switch on
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your server is AXIAM 1.8.0 or later, switch on
 `RequireV2`: without it, somebody who captured a delivery can strip the new signature and replay the body for
 up to five minutes under another delivery id.
 
@@ -1448,7 +1448,7 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
             {
                 DeliveryId = request.Headers["X-Axiam-Delivery"], // null when absent
                 EventType = request.Headers["X-Axiam-Event"],
-                RequireV2 = true, // server 1.75 or later
+                RequireV2 = true, // AXIAM 1.8.0 or later
             });
     }
     catch (WebhookVerificationException)
@@ -1509,7 +1509,7 @@ Notes:
 - **Event type after `v1`.** `EventType` is then the string member `event` of the signed body, and AXIAM's user
   events have no such member, so expect none. Do not read the `X-Axiam-Event` header in its place: `v1` does not
   sign it, and somebody who captured a delivery could change it (for example `user.created` to `user.deleted`).
-  Upgrade the server to 1.75 first; then `v2` signs the type.
+  Upgrade the server to AXIAM 1.8.0 first; then `v2` signs the type.
 
 ## AMQP and the minimal profile (CONTRACT.md §8)
 
@@ -2623,8 +2623,8 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   carried across, and a failed re-assign restores the previous binding, reported on
   `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
   calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
-  grant, losing it widens access meanwhile. Several resources for one role need an
-  AXIAM 1.75 server; an older one answers `409`. A `404` on an unassign means the assignment is already
+  grant, losing it widens access meanwhile. Several resources for one role need AXIAM 1.8.0
+  or later; an older one answers `409`. A `404` on an unassign means the assignment is already
   gone: `ApplyAsync` counts it as removed and goes on. A direct `Roles.UnassignFrom*Async` call still
   throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the

@@ -14,7 +14,7 @@ namespace Axiam.Sdk.Webhooks;
 /// <c>&lt;t&gt;.&lt;raw_body&gt;</c> and <c>v2</c> is <c>HMAC-SHA-512</c> over
 /// <c>axiam-webhook-v2\n&lt;t&gt;\n&lt;X-Axiam-Delivery&gt;\n&lt;X-Axiam-Event&gt;\n&lt;raw_body&gt;</c>.
 /// <c>v2</c> covers the delivery id and the event type; <c>v1</c> covers neither. After a secret
-/// change a version may occur twice. A server older than 1.75 sends <c>v1</c> only.
+/// change a version may occur twice. A server older than AXIAM 1.8.0 sends <c>v1</c> only.
 /// </summary>
 /// <remarks>
 /// The SDK ships no deduplication store. Key on the webhook plus

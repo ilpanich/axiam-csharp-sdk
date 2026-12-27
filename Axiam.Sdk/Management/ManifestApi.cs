@@ -990,7 +990,7 @@ public sealed class ManifestApi
             " -- the previous assignment was already gone; the subject holds no such binding",
         Kind.UnassignRole => $" (the assignment remains: {step.Action.Summary})",
         Kind.AssignRoleToGroup or Kind.AssignRoleToUser or Kind.AssignRoleToServiceAccount when ex is ConflictError =>
-            " (one role on several resources for one subject needs an AXIAM 1.75 server)",
+            " (one role on several resources for one subject needs AXIAM 1.8.0 or later)",
         _ => string.Empty,
     };
 
