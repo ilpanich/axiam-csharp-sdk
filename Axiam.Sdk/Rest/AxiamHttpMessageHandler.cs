@@ -101,6 +101,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             "/api/v1/auth/mfa/confirm", "/api/v1/auth/mfa/setup/enroll", "/api/v1/auth/reset/confirm",
             "/api/v1/auth/reset/context", "/api/v1/auth/verify-email", "/api/v1/auth/webauthn/register/finish",
             "/api/v1/auth/webauthn/setup/register/start", "/api/v1/federation/oidc/callback",
+            "/api/v1/auth/federation/link-offer", "/api/v1/auth/federation/link-offer/decline",
         };
 
     /// <summary>
@@ -273,6 +274,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
             "/api/v1/auth/federation/oauth2/callback", "/api/v1/auth/federation/oauth2/start",
             "/api/v1/auth/federation/oidc/callback", "/api/v1/auth/federation/oidc/callback/form",
             "/api/v1/auth/federation/oidc/start", "/api/v1/auth/federation/providers", LoginPath,
+            "/api/v1/auth/federation/link-offer", "/api/v1/auth/federation/link-offer/decline",
             "/api/v1/auth/mfa/setup/confirm", "/api/v1/auth/mfa/setup/enroll", MfaVerifyPath,
             "/api/v1/auth/opaque/login/finish", "/api/v1/auth/opaque/login/start",
             "/api/v1/auth/opaque/register/start", RefreshPath, "/api/v1/auth/resend-verification",

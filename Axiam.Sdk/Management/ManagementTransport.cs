@@ -232,7 +232,11 @@ internal sealed class ManagementTransport
         return (int)response.StatusCode switch
         {
             404 => new NotFoundError($"{operation}: not found{detail}") { ErrorCode = ParseString(peeked, "error") },
-            409 => new ConflictError($"{operation}: conflict{detail}", ParseString(peeked, "reason_code")),
+            409 => new ConflictError($"{operation}: conflict{detail}", ParseString(peeked, "reason_code"))
+            {
+                ErrorCode = ParseString(peeked, "error"),
+                ServerMessage = ParseString(peeked, "message"),
+            },
             400 or 422 => new ValidationError($"{operation}: rejected{detail}", ParseFieldErrors(peeked)),
             // §36.4 and §27.6.2 item 3: a 403 is surfaced as the server gave it, so the
             // refusal of a value above the tenant's cap (a 403 with a message and neither
@@ -259,7 +263,14 @@ internal sealed class ManagementTransport
     }
 
     private static AuthzError WithServerMessage(AuthzError mapped, string detail) =>
-        detail.Length == 0 ? mapped : new AuthzError(mapped.Message + detail, mapped.Action, mapped.ResourceId);
+        detail.Length == 0
+            ? mapped
+            : new AuthzError(mapped.Message + detail, mapped.Action, mapped.ResourceId)
+            {
+                ErrorCode = mapped.ErrorCode,
+                ReasonCode = mapped.ReasonCode,
+                ServerMessage = mapped.ServerMessage,
+            };
 
     /// <summary>
     /// A string member of an error body, verbatim (<c>reason_code</c>: CONTRACT.md &#167;36.4), or

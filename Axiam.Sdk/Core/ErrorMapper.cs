@@ -24,10 +24,81 @@ public static class ErrorMapper
         ArgumentNullException.ThrowIfNull(response);
         return (int)response.StatusCode switch
         {
-            401 => new AuthError(context),
+            401 => BuildAuthError(response, context),
             403 or 409 => BuildAuthzError(response, context),
             _ => NetworkError.FromResponse(response, context),
         };
+    }
+
+    /// <summary>
+    /// <see cref="FromHttpResponse"/> for a sign-in through a provider: a <c>409</c> also carries
+    /// its <c>link_offer</c> (contract 1.75, &#167;38.3).
+    /// </summary>
+    internal static Exception FromFederationSignIn(HttpResponseMessage response, string context)
+    {
+        Exception mapped = FromHttpResponse(response, context);
+        if (response.StatusCode != HttpStatusCode.Conflict || mapped is not AuthzError refused)
+        {
+            return mapped;
+        }
+
+        string? offer = Member(ReadBody(response), "link_offer");
+        return string.IsNullOrEmpty(offer)
+            ? refused
+            : new AuthzError(refused.Message, refused.Action, refused.ResourceId)
+            {
+                ErrorCode = refused.ErrorCode,
+                ReasonCode = refused.ReasonCode,
+                ServerMessage = refused.ServerMessage,
+                LinkOffer = Sensitive.Of(offer),
+            };
+    }
+
+    private static AuthError BuildAuthError(HttpResponseMessage response, string context)
+    {
+        string body = ReadBody(response);
+        return new AuthError(context)
+        {
+            ErrorCode = Member(body, "error"),
+            ReasonCode = Member(body, "reason_code"),
+            ServerMessage = Member(body, "message"),
+        };
+    }
+
+    // Synchronous read is safe here: this path only runs for the error branch of an
+    // already-awaited HTTP call, and there is no SynchronizationContext to deadlock on.
+    private static string ReadBody(HttpResponseMessage response)
+    {
+        try
+        {
+            return response.Content?.ReadAsStringAsync().GetAwaiter().GetResult() ?? string.Empty;
+        }
+        catch (HttpRequestException)
+        {
+            return string.Empty;
+        }
+    }
+
+    private static string? Member(string body, string name)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return null;
+        }
+
+        try
+        {
+            using JsonDocument doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == JsonValueKind.Object &&
+                   doc.RootElement.TryGetProperty(name, out JsonElement value) &&
+                   value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -45,12 +116,9 @@ public static class ErrorMapper
     {
         string? action = null;
         string? resourceId = null;
+        string body = ReadBody(response);
         try
         {
-            // Synchronous read is safe here: this path only runs for the error branch of
-            // an already-awaited HTTP call, no caller re-reads the content afterwards, and
-            // there is no SynchronizationContext in this library/its tests to deadlock on.
-            string body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             if (!string.IsNullOrWhiteSpace(body))
             {
                 using JsonDocument doc = JsonDocument.Parse(body);
@@ -72,7 +140,12 @@ public static class ErrorMapper
             // Non-JSON or malformed body — fall back to message-only AuthzError.
         }
 
-        return new AuthzError(context, action, resourceId);
+        return new AuthzError(context, action, resourceId)
+        {
+            ErrorCode = Member(body, "error"),
+            ReasonCode = Member(body, "reason_code"),
+            ServerMessage = Member(body, "message"),
+        };
     }
 
     /// <summary>

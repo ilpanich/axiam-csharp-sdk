@@ -32,6 +32,20 @@ public class AuthError : Exception
     /// </summary>
     public string? Reason { get; }
 
+    /// <summary>
+    /// The <c>error</c> member of a refused REST call's body (contract 1.75), or <c>null</c>.
+    /// </summary>
+    public string? ErrorCode { get; internal init; }
+
+    /// <summary>
+    /// The <c>reason_code</c> member of a refused REST call's body (contract 1.75), such as
+    /// <c>link_offer_invalid</c>, or <c>null</c>. Branch on this, never on a message.
+    /// </summary>
+    public string? ReasonCode { get; internal init; }
+
+    /// <summary>The server's own <c>message</c> (contract 1.75), or <c>null</c>.</summary>
+    public string? ServerMessage { get; internal init; }
+
     /// <summary>Constructs an <see cref="AuthError"/> with the given diagnostic message.</summary>
     /// <param name="message">Describes the authentication failure (CONTRACT.md &#167;2 MUST).</param>
     public AuthError(string message) : base(message)

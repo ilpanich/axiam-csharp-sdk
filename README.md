@@ -639,6 +639,51 @@ Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an option
 `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
 `{"current_password": ...}` only when given.
 
+### Step-up, the choice of proof and link offers (contract 1.75)
+
+The operations above are unchanged; these are added.
+
+- **One proof, chosen by you.** `StartProviderLinkWithProofAsync` and `UnlinkProviderWithProofAsync` take a
+  `LinkProof`: `LinkProof.Password(...)` or `LinkProof.StepUpToken(...)`. The SDK never picks one, keeps one or
+  starts a step-up after a `403`.
+- **Step-up.** `ListMyProviderLinksAsync` says how the account confirms a change (`StepUp`, per link
+  `CanStepUp`, and `FirstPassword` when it cannot). An account without a password calls
+  `StartProviderLinkStepUpAsync`, sends the browser to `AuthorizeUrl`, and passes `state` and `code` from the
+  return to `CompleteProviderLinkStepUpAsync` on the same `AxiamClient`.
+- **Errors.** A `403` is an `AuthzError` with `ErrorCode` `step_up_required` or `step_up_unavailable`,
+  `ReasonCode` and `ServerMessage`. Whether an account without a password can set one by 'forgot password'
+  depends on its providers. Show the server's message, or use `FirstPassword`; do not add advice of your own.
+- **Link offers.** A federation sign-in (`SsoCompleteAsync`, `SsoCompleteOauth2Async`,
+  `SsoCompleteHandoffAsync`) whose address already has an account is still refused with `409`;
+  `AuthzError.LinkOffer` may now carry an offer. `GetProviderLinkOfferAsync` describes it,
+  `DeclineProviderLinkOfferAsync` deletes it and `AcceptProviderLinkOfferAsync` links it after an ordinary
+  sign-in on the same `AxiamClient`, second factor included. An offer does not mean that the account has a
+  password. The SDK never signs in, accepts or declines on its own. If your application has its own callback
+  page instead (the SAML and Apple returns), read `axiam_link_offer` beside `error=account_exists`, comparing
+  `state` first.
+
+```csharp
+Sensitive<string> offer;
+try
+{
+    await client.SsoCompleteAsync(new SsoCompleteParams { State = state, Code = code });
+    return;
+}
+catch (AuthzError refused) when (refused.LinkOffer is { } carried) // no offer: an ordinary refusal
+{
+    offer = carried;
+}
+
+ProviderLinkOffer who = await client.GetProviderLinkOfferAsync(offer);
+// Show who.ProviderName and BOTH who.ExternalName and who.ExternalAccount before asking for a password.
+await client.LoginAsync(who.Email, password); // and VerifyMfaAsync if asked
+ProviderLinkResult linked = await client.AcceptProviderLinkOfferAsync(offer);
+```
+
+A `409` with `ReasonCode` `signed_in_to_another_account` leaves the offer valid: sign in with the other account
+on the same `AxiamClient`. Do not call `LogoutAsync` first; it clears every cookie, the offer's browser binding
+included. `link_offer_invalid` means the offer is gone: start the provider sign-in again.
+
 ## Supported .NET versions
 
 Both published packages ship a `lib/` folder per target framework they declare:

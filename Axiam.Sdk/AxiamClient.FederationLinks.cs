@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Axiam.Sdk.Account;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
@@ -12,6 +13,7 @@ namespace Axiam.Sdk;
 // §27 error classification gives 404 -> NotFoundError and 409 -> ConflictError.
 //
 // Not bound here, by contract: the native ID-token link (row 3) is a MAY for this SDK.
+// Contract 1.75 adds the step-up, the choice of proof and the link offers, at the end of the file.
 public sealed partial class AxiamClient
 {
     private const string FederationLinksPath = "/api/v1/users/me/federation-links";
@@ -177,5 +179,194 @@ public sealed partial class AxiamClient
             null,
             body,
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private const string LinkOfferPath = "/api/v1/auth/federation/link-offer";
+
+    /// <summary>
+    /// <c>POST /api/v1/users/me/federation-links/step-up/start</c> (contract 1.75): a new sign-in
+    /// at a provider that is already linked, to confirm a change without a password.
+    /// </summary>
+    /// <remarks>
+    /// Send the browser to <see cref="ProviderLinkStart.AuthorizeUrl"/> and finish with
+    /// <see cref="CompleteProviderLinkStepUpAsync"/> <b>on this same client</b>: the start sets the
+    /// browser-binding cookie. Sent once.
+    /// </remarks>
+    /// <param name="linkId">The link whose provider to sign in at.</param>
+    /// <param name="redirectUri">The callback, passed verbatim.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="AuthzError">403: <c>step_up_unavailable</c>, with a <c>ReasonCode</c>.</exception>
+    public async Task<ProviderLinkStart> StartProviderLinkStepUpAsync(
+        Guid linkId, string redirectUri, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(redirectUri);
+        var body = new Dictionary<string, string> { ["link_id"] = linkId.ToString(), ["redirect_uri"] = redirectUri };
+        return await LinkPostAsync<ProviderLinkStart>(
+            "account.start_provider_link_step_up", "/step-up/start", body, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <c>POST /api/v1/users/me/federation-links/step-up/complete</c> (contract 1.75): the token to
+    /// pass, as <see cref="LinkProof.StepUpToken"/>, to one change. Sent once.
+    /// </summary>
+    /// <param name="state">The state the step-up start returned.</param>
+    /// <param name="code">The provider's authorization code.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<ProviderLinkStepUp> CompleteProviderLinkStepUpAsync(
+        string state, Sensitive<string> code, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var body = new Dictionary<string, string> { ["state"] = state, ["code"] = code.Reveal() };
+        return await LinkPostAsync<ProviderLinkStepUp>(
+            "account.complete_provider_link_step_up", "/step-up/complete", body, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <see cref="StartProviderLinkAsync"/> with a <see cref="LinkProof"/> in place of the
+    /// password (contract 1.75). Sent once.
+    /// </summary>
+    /// <param name="federationConfigId">The provider to link.</param>
+    /// <param name="redirectUri">The callback, passed verbatim.</param>
+    /// <param name="proof">The password or the step-up token.</param>
+    /// <param name="invitationToken">An administrator's invitation token, when there is one.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<ProviderLinkStart> StartProviderLinkWithProofAsync(
+        Guid federationConfigId,
+        string redirectUri,
+        LinkProof proof,
+        Sensitive<string>? invitationToken = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(redirectUri);
+        ArgumentNullException.ThrowIfNull(proof);
+        var body = new Dictionary<string, string>
+        {
+            ["federation_config_id"] = federationConfigId.ToString(),
+            ["redirect_uri"] = redirectUri,
+            [proof.Member] = proof.Value.Reveal(),
+        };
+        if (invitationToken is { } invitation)
+        {
+            body["invitation_token"] = invitation.Reveal();
+        }
+
+        return await LinkPostAsync<ProviderLinkStart>(
+            "account.start_provider_link_with_proof", "/start", body, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <see cref="UnlinkProviderAsync"/> with a <see cref="LinkProof"/> in place of the password
+    /// (contract 1.75). Sent once.
+    /// </summary>
+    /// <param name="linkId">The link to remove.</param>
+    /// <param name="proof">The password or the step-up token.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task UnlinkProviderWithProofAsync(
+        Guid linkId, LinkProof proof, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        var body = new Dictionary<string, string> { [proof.Member] = proof.Value.Reveal() };
+        await ManagementRequests.SendAsync(
+            "account.unlink_provider_with_proof",
+            HttpMethod.Delete,
+            $"{FederationLinksPath}/{{link_id}}",
+            $"{FederationLinksPath}/{linkId}",
+            null,
+            JsonSerializer.Serialize(body),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <c>POST /api/v1/auth/federation/link-offer</c> (contract 1.75, &#167;38.3): who the offer of a
+    /// refused sign-in would link. No session is needed, but the offer works only on the client
+    /// (cookie jar) of that sign-in.
+    /// </summary>
+    /// <param name="offer"><see cref="AuthzError.LinkOffer"/>.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <exception cref="AuthError">401 with <c>ReasonCode</c> <c>link_offer_invalid</c>: the offer is gone.</exception>
+    public async Task<ProviderLinkOffer> GetProviderLinkOfferAsync(
+        Sensitive<string> offer, CancellationToken cancellationToken = default)
+    {
+        const string operation = "account.get_provider_link_offer";
+        using HttpResponseMessage response =
+            await PostOfferAsync(operation, LinkOfferPath, offer, cancellationToken).ConfigureAwait(false);
+        JsonElement node = await ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<ProviderLinkOffer>(operation, node);
+    }
+
+    /// <summary>
+    /// <c>POST /api/v1/auth/federation/link-offer/decline</c> (contract 1.75): drop the offer.
+    /// Succeeds too when it is already gone. No session is needed.
+    /// </summary>
+    /// <param name="offer">The offer.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task DeclineProviderLinkOfferAsync(
+        Sensitive<string> offer, CancellationToken cancellationToken = default)
+    {
+        using HttpResponseMessage response = await PostOfferAsync(
+            "account.decline_provider_link_offer", $"{LinkOfferPath}/decline", offer, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <c>POST /api/v1/users/me/federation-links/offer/complete</c> (contract 1.75): link the
+    /// offered identity to the signed-in account.
+    /// </summary>
+    /// <remarks>
+    /// Call it after an ordinary sign-in (MFA included) on the client of the refused sign-in. Pass a
+    /// proof when a <c>403</c> asks for it (<c>ReasonCode</c> <c>current_password</c>, or
+    /// <c>ErrorCode</c> <c>step_up_required</c>). A <c>409</c> with
+    /// <c>signed_in_to_another_account</c> leaves the offer usable. Sent once; show the person
+    /// <c>Link.ExternalAccount</c>.
+    /// </remarks>
+    /// <param name="offer">The offer.</param>
+    /// <param name="proof">The password or step-up token, or <c>null</c> to send none.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<ProviderLinkResult> AcceptProviderLinkOfferAsync(
+        Sensitive<string> offer, LinkProof? proof = null, CancellationToken cancellationToken = default)
+    {
+        var body = new Dictionary<string, string> { ["offer"] = offer.Reveal() };
+        if (proof is not null)
+        {
+            body[proof.Member] = proof.Value.Reveal();
+        }
+
+        return await LinkPostAsync<ProviderLinkResult>(
+            "account.accept_provider_link_offer", "/offer/complete", body, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<T> LinkPostAsync<T>(
+        string operation, string suffix, Dictionary<string, string> body, CancellationToken cancellationToken)
+    {
+        System.Text.Json.JsonElement? node = await ManagementRequests.SendAsync(
+            operation,
+            HttpMethod.Post,
+            FederationLinksPath + suffix,
+            FederationLinksPath + suffix,
+            null,
+            JsonSerializer.Serialize(body),
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<T>(operation, node);
+    }
+
+    // The two offer routes need no session, so they do not go through the management transport,
+    // which refuses without one.
+    private async Task<HttpResponseMessage> PostOfferAsync(
+        string operation, string path, Sensitive<string> offer, CancellationToken cancellationToken)
+    {
+        EnsureNotDisposed();
+        HttpResponseMessage response = await PostJsonAsync(
+            path, new Dictionary<string, object?> { ["offer"] = offer.Reveal() }, cancellationToken)
+            .ConfigureAwait(false);
+        if (response.IsSuccessStatusCode)
+        {
+            return response;
+        }
+
+        using (response)
+        {
+            throw await ManagementTransport.ClassifyAsync(operation, response, cancellationToken).ConfigureAwait(false);
+        }
     }
 }

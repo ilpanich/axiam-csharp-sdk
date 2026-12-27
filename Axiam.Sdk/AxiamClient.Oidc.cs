@@ -907,7 +907,7 @@ public sealed partial class AxiamClient
         using HttpResponseMessage response = await PostJsonAsync(SsoCompletePath, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            throw ErrorMapper.FromHttpResponse(response, "sso_complete failed");
+            throw ErrorMapper.FromFederationSignIn(response, "sso_complete failed");
         }
 
         SsoLoginSuccessResponseWire wire = await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
@@ -1107,7 +1107,7 @@ public sealed partial class AxiamClient
         using HttpResponseMessage response = await PostJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            throw ErrorMapper.FromHttpResponse(response, $"{operation} failed");
+            throw ErrorMapper.FromFederationSignIn(response, $"{operation} failed");
         }
 
         SsoLoginSuccessResponseWire wire =

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: provider linking, step-up and link offers (CONTRACT §38, contract 1.75)
+
+- `StartProviderLinkStepUpAsync`, `CompleteProviderLinkStepUpAsync` (`ProviderLinkStepUp`),
+  `StartProviderLinkWithProofAsync`, `UnlinkProviderWithProofAsync`, `LinkProof` with `LinkProof.Password` and
+  `LinkProof.StepUpToken`.
+- `GetProviderLinkOfferAsync` (`ProviderLinkOffer`), `DeclineProviderLinkOfferAsync`,
+  `AcceptProviderLinkOfferAsync`.
+- `MyProviderLinks.StepUp` and `.FirstPassword`, `LinkedProvider.CanStepUp`; `AuthzError.ReasonCode`,
+  `.ServerMessage`, `.LinkOffer`; `AuthError.ErrorCode`, `.ReasonCode`, `.ServerMessage`.
+- Each new operation is sent once; a `401` starts no refresh.
+
 ### Webhook signature v2 (CONTRACT §13, contract 1.75)
 
 - `AxiamWebhooks.Verify` has an overload taking `WebhookVerifyOptions` (`DeliveryId`, `EventType`, the
