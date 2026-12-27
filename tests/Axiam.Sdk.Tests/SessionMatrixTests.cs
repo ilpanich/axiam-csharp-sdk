@@ -231,7 +231,7 @@ public sealed class SessionMatrixTests
         await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
         first.Release();
 
-        await Record.ExceptionAsync(() => alice);
+        await Assert.ThrowsAsync<AuthError>(() => alice);
         AssertIs("bob", client);
     }
 

@@ -805,6 +805,17 @@ public sealed class ManifestApi
 
             // A new assignment of a role already held keeps that role's tenant_scope; leaving it out
             // would widen an organization-level account to every tenant.
+            // An assignment held with an empty tenant_scope cannot be carried to a new one: left out it
+            // would reach every tenant, and an empty list is refused (CONTRACT.md §5.2.3 rule 1).
+            if ((added.Count > 0 && held.Any(c => c.TenantScope is { Count: 0 })) ||
+                changed.Any(r => r.Current.TenantScope is { Count: 0 }))
+            {
+                throw NetworkError.FromMessage(
+                    $"this manifest cannot be reconciled:\n  - {subjectLabel} holds role '{roleKey}' with an empty " +
+                    "tenant_scope, which cannot be carried to a new assignment; remove or replace that assignment " +
+                    "first (CONTRACT.md §5.2.3).\n\nNothing was sent.");
+            }
+
             IReadOnlyList<Guid>? tenantScope = held.FirstOrDefault()?.TenantScope;
             if (added.Count > 0 && held.Any(c => !SameTenants(c.TenantScope, tenantScope)))
             {

@@ -134,6 +134,34 @@ public sealed class Contract175BareSignInTests : IDisposable
     [Theory]
     [InlineData(202, "{\"challenge_token\":\"c\"}")]
     [InlineData(403, "{\"mfa_setup_required\":true,\"setup_token\":\"s\"}")]
+    public async Task AChallengeAnsweredAfterALaterSignInIsRefused(int status, string body)
+    {
+        using AxiamClient client = Client();
+        using var arrived = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        int logins = 0;
+        _answer = r =>
+        {
+            if (r.Path != LoginPath || Interlocked.Increment(ref logins) != 1)
+            {
+                return null;
+            }
+
+            arrived.Set();
+            release.Wait(TimeSpan.FromSeconds(30));
+            return new ServerReply(status, body);
+        };
+        Task<LoginResult> late = client.LoginAsync("x@example.com", "pw");
+        Assert.True(arrived.Wait(TimeSpan.FromSeconds(10)));
+        await client.LoginAsync("a@example.com", "pw").WaitAsync(TimeSpan.FromSeconds(10));
+        release.Set();
+
+        await Assert.ThrowsAsync<AuthError>(() => late);
+    }
+
+    [Theory]
+    [InlineData(202, "{\"challenge_token\":\"c\"}")]
+    [InlineData(403, "{\"mfa_setup_required\":true,\"setup_token\":\"s\"}")]
     public async Task AChallengeAnsweredAfterALogoutIsRefused(int status, string body)
     {
         using AxiamClient client = Client();

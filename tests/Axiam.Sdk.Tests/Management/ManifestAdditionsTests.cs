@@ -1273,6 +1273,24 @@ public sealed class ManifestAdditionsTests
 
     // ================================================================================
     // The fake tenant
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AnEmptyTenantScopeTheServerHoldsIsNeverCarriedAsAbsent(string kind)
+    {
+        // Carrying it as absent would reach every tenant; sending it would be refused.
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, []));
+
+        NetworkError added = await Assert.ThrowsAsync<NetworkError>(
+            () => client.Management.Manifest.PlanAsync(Binding(kind, "a", "b")));
+        Assert.Contains("empty tenant_scope", added.Message, StringComparison.Ordinal);
+        Assert.Empty(Writes(held));
+        Assert.Equal(
+            [PlanChange.NoChange],
+            RoleSteps(await client.Management.Manifest.PlanAsync(Binding(kind, "a"))).Select(a => a.Change));
+    }
+
     // ================================================================================
 
     private sealed record Assignment(
@@ -1573,7 +1591,7 @@ public sealed class ManifestAdditionsTests
                             row["source"] = a.Source; // required on a user's row since contract 1.74
                         }
 
-                        if (a.TenantScope is { Count: > 0 } ts)
+                        if (a.TenantScope is { } ts)
                         {
                             row["tenant_scope"] = new JsonArray(ts.Select(t => (JsonNode)GuidNode(t)).ToArray());
                         }
