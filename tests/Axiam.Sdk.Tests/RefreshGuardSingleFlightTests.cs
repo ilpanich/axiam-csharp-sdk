@@ -196,4 +196,26 @@ public class RefreshGuardSingleFlightTests
             await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
         }
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACallMadeWhileTheGuardIsClosingGetsAuthError(bool refreshAnswersAtOnce)
+    {
+        var guard = new RefreshGuard(async ct =>
+        {
+            if (!refreshAnswersAtOnce)
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+
+            return FreshTokenPair(1);
+        });
+        Task<TokenPair>? during = null;
+        guard.WhileClosingForTesting = () => during = guard.RefreshIfNeededAsync();
+
+        guard.Dispose();
+
+        await Assert.ThrowsAsync<AuthError>(() => during!.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
 }
