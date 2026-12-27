@@ -128,7 +128,7 @@ public class AxiamClientAuthFlowTests
     public async Task LogoutAsync_ValidSession_PostsAndClearsCsrf()
     {
         using var handler = new RoutingHandler();
-        handler.Map("/api/v1/auth/logout", _ => Ok());
+        handler.Map("/api/v1/auth/logout", _ => new HttpResponseMessage(HttpStatusCode.NoContent));
         using AxiamClient client = Client(handler);
         SeedCookie(client, "axiam_access", Jwt(new { jti = "session-abc", tenant_id = TenantGuid, exp = ExpFuture }));
 

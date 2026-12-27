@@ -983,8 +983,10 @@ public sealed partial class AxiamClient : IDisposable
     /// <remarks>
     /// Ending the session needs a valid access token. When the client has none (the cookie expired), or the
     /// logout is answered <c>401</c>, and a refresh cookie is held, one private refresh obtains a token for this
-    /// logout only; nothing of it is stored. A refused refresh (<c>401</c>) means the session is already over,
-    /// and the call succeeds. The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
+    /// logout only; nothing of it is stored. Only a <c>204</c> of the logout is success: a refused refresh
+    /// (<c>401</c>) is an error like any other, because it does not prove that the session is over. After an
+    /// exception, do not tell the person that they are signed out. When a refresh was already running and
+    /// failed, the logout is still sent once with the access token held. The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
     /// cancellation, or no session to name. The error still surfaces.
     /// <para>
     /// On a handle of <see cref="AuthenticateDeviceAsync"/> the call discards the device token, sends nothing and
@@ -997,7 +999,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         EnsureNotDisposed();
         // Not the caller's token: a logout that gave up waiting for a refresh would let it bring the session back.
-        using IDisposable change = await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
+        using var change = (RefreshGuard.Change)await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
         // §9 rules 8 and 9: take what the logout needs, clear, then send. Nothing the server answers, or fails
         // to answer, can then leave a credential behind, or touch a session signed in meanwhile.
         DetachedSession session = DetachSession();
@@ -1013,11 +1015,19 @@ public sealed partial class AxiamClient : IDisposable
         }
 
         // The logout needs a valid access token. Without one, or when it is refused, the detached refresh token
-        // buys one for this logout only; a refused refresh (401) means the session is already over.
-        bool refreshed = session.Access is null;
-        if (refreshed && !await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false))
+        // buys one for this logout only. A refresh that was running has spent that token: no other is sent, and
+        // the logout goes out with what is held, or the refresh's failure is reported.
+        bool refreshed = change.Running is not null;
+        if (session.Access is null)
         {
-            return;
+            if (change.Running is { } running)
+            {
+                await running.ConfigureAwait(false);
+                throw new AuthError("no access token to log out with after the refresh");
+            }
+
+            refreshed = true;
+            await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false);
         }
 
         HttpResponseMessage response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
@@ -1025,16 +1035,12 @@ public sealed partial class AxiamClient : IDisposable
         {
             if (response.StatusCode == HttpStatusCode.Unauthorized && !refreshed && session.CanRefresh)
             {
-                if (!await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false))
-                {
-                    return;
-                }
-
+                await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false);
                 response.Dispose();
                 response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
             }
 
-            if (!response.IsSuccessStatusCode)
+            if (response.StatusCode != HttpStatusCode.NoContent)
             {
                 throw ErrorMapper.FromHttpResponse(response, "logout failed");
             }
@@ -1123,16 +1129,11 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     // False when the server refuses the refresh token: there is no session left to end.
-    private async Task<bool> RefreshDetachedAsync(DetachedSession session, CancellationToken cancellationToken)
+    private async Task RefreshDetachedAsync(DetachedSession session, CancellationToken cancellationToken)
     {
         session.Access = null;
         using HttpResponseMessage response = await SendDetachedAsync(
             session, RefreshPath, RefreshBody(session.Ids), cancellationToken).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.Unauthorized)
-        {
-            return false;
-        }
-
         if (!response.IsSuccessStatusCode)
         {
             throw ErrorMapper.FromHttpResponse(response, "logout failed: the token refresh it needs was not answered");
@@ -1161,7 +1162,6 @@ public sealed partial class AxiamClient : IDisposable
 
         session.Access = session.Jar.GetCookies(_baseUrl)[AccessCookieName]?.Value
             ?? throw new AuthError("refresh response did not set the axiam_access cookie");
-        return true;
     }
 
     private Dictionary<string, object?> RefreshBody(SessionIds? ids)

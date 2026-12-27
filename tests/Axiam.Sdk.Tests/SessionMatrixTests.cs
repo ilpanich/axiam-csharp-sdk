@@ -373,7 +373,7 @@ public sealed class SessionMatrixTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Row17_ARefusedRefreshMeansTheSessionIsOver(bool cookieExpired)
+    public async Task Row17_ARefusedRefreshIsAFailure(bool cookieExpired)
     {
         using var server = new Server();
         using AxiamClient client = await AsAsync(server, "alice");
@@ -383,9 +383,47 @@ public sealed class SessionMatrixTests
             ExpireAccessCookie(client);
         }
 
-        await client.LogoutAsync();
+        await Assert.ThrowsAsync<AuthError>(() => client.LogoutAsync());
 
         Assert.Equal((1, cookieExpired ? 0 : 1), (server.Count(RefreshPath), server.Count(LogoutPath)));
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(202)]
+    public async Task Row17_OnlyA204IsSuccess(int status)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = r => r.Path == LogoutPath ? new ServerReply(status, "{}") : null;
+
+        Assert.NotNull(await Record.ExceptionAsync(() => client.LogoutAsync()));
+
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [InlineData(401, 204)]
+    [InlineData(401, 401)]
+    [InlineData(500, 204)]
+    [InlineData(500, 401)]
+    public async Task Row17_AFailedRefreshInFlightStillSendsTheLogoutOnce(int refreshStatus, int logoutStatus)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Held refresh = server.Hold(RefreshPath, new ServerReply(refreshStatus, "{}"));
+        server.Answer = r => r.Path == LogoutPath ? new ServerReply(logoutStatus, logoutStatus == 204 ? string.Empty : "{}") : null;
+        Task refreshing = client.RefreshAsync();
+        refresh.Arrived();
+
+        Task loggingOut = client.LogoutAsync();
+        refresh.Release();
+
+        Exception? error = await Record.ExceptionAsync(() => loggingOut.WaitAsync(Wait));
+        await Assert.ThrowsAnyAsync<Exception>(() => refreshing);
+        Assert.Equal(logoutStatus == 204, error is null);
+        Assert.Equal((1, 1), (server.Count(RefreshPath), server.Count(LogoutPath)));
         AssertHoldsNothing(client);
     }
 

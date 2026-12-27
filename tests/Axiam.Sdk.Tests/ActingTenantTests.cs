@@ -241,7 +241,7 @@ public sealed class ActingTenantTests
     {
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
-        handler.Map("/api/v1/auth/logout", _ => JsonOk("{}"));
+        handler.Map("/api/v1/auth/logout", _ => new HttpResponseMessage(HttpStatusCode.NoContent));
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         var loginResult = await original.LoginAsync("alice@example.com", "pw");

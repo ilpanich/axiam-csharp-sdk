@@ -3001,7 +3001,10 @@ cookies at every path, its stored tokens, a device token and the CSRF token **wh
 error status, a timeout or no answer included (the error still surfaces, and the server-side session may then
 still exist until it expires). The server needs a valid access token to end a session: when yours has expired,
 `LogoutAsync()` uses the refresh cookie once, for that logout only, and nothing of it is stored. A refresh refused
-with `401` means the session is already over, and the call succeeds. `Dispose()` clears them too, so a gRPC client that outlives it has no token.
+with `401` is an error like any other (it does not prove that the session is over), and only a `204` of the
+logout is success. A refresh that was already running and failed still lets the logout be sent once with the
+token held. **After a failed `LogoutAsync()` do not tell the person that they are signed out**: say that the
+sign-out could not be confirmed. `Dispose()` clears them too, so a gRPC client that outlives it has no token.
 Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
 its own (a §6.1 client certificate) is not affected over REST. Over gRPC the server wants an access token from
 everybody, so a call without one fails with `AuthError` and is not sent, also with a client certificate, and also
@@ -3100,3 +3103,19 @@ The TTL is clamped to 5 seconds rather than rejected. Allows and denies are memo
 memoized: caching a transport error as a deny would turn a blip into a TTL-long outage. The memo
 is cleared on `LoginAsync`, `VerifyMfaAsync`, `RefreshAsync` and `LogoutAsync`, since entries are
 keyed by subject rather than by session. It is thread-safe.
+
+## Server behaviour to know (AXIAM 1.8.0 or later)
+
+- **Strict revocation over gRPC** refuses what REST refuses, with `UNAUTHENTICATED`: a user's token
+  whose session is over or cannot be read (it fails closed), and a user's token that names no
+  session, such as one of the device grant.
+- **`prompt` and `max_age=0`.** For a client registered to honour them, an authorization request
+  can end in `login_required`. Do not retry it automatically, and never send `axiam_login_hop` or
+  `axiam_consent_hop`.
+- **OPAQUE and the password sign-in.** If you fall back from a failed OPAQUE exchange to a password
+  sign-in, one mistyped password counts as **two** failed attempts.
+- **Apple sign-in settings.** Setting or clearing `apple_team_id` / `apple_key_id` on a federation
+  configuration needs `client_secret` in the same request, else `400`.
+- **Lock reports.** While a report is open, a `users.update` that sets `status` to `Active` or
+  `PendingVerification` answers `409`, as `users.unlock` does. After an unlock do not assume that
+  the account is `Active`: read `account_status` of the answer.

@@ -129,7 +129,7 @@ public class Contract175LateRefreshTests
                         cookie.Expired = true;
                     }
 
-                    return ok;
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
                 default:
                     return ok;
             }

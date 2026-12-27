@@ -189,6 +189,7 @@ public sealed class RefreshGuard : IDisposable
             _gate.Release();
             if (live is not null)
             {
+                change.Running = live.IsCompleted ? null : live;
                 await ((Task)live.WaitAsync(cancellationToken)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -214,8 +215,11 @@ public sealed class RefreshGuard : IDisposable
     private static AuthError Superseded() =>
         new("the session was replaced or closed while this call was waiting for a token refresh");
 
-    private sealed class Change(RefreshGuard guard) : IDisposable
+    internal sealed class Change(RefreshGuard guard) : IDisposable
     {
+        /// <summary>The refresh that was still on the wire when this change waited for it, or <c>null</c>.</summary>
+        internal Task<TokenPair>? Running { get; set; }
+
         public void Dispose()
         {
             // A new generation at the end too: a request captured while the change ran belongs to neither side.
