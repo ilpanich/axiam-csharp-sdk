@@ -166,4 +166,34 @@ public class RefreshGuardSingleFlightTests
         await guard.RefreshIfNeededAsync();
         Assert.Equal(2, callCount);
     }
+
+    [Fact]
+    public async Task ClosingWithARefreshInFlightGivesNoCallerAnObjectDisposedException()
+    {
+        for (int round = 0; round < 50; round++)
+        {
+            var guard = new RefreshGuard(async ct =>
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                await Task.Delay(Timeout.Infinite, linked.Token);
+                return FreshTokenPair(1);
+            });
+            Task<Exception?>[] callers = Enumerable.Range(0, 8)
+                .Select(_ => Task.Run(() => Record.ExceptionAsync(() => guard.RefreshIfNeededAsync())))
+                .ToArray();
+            Task closing = Task.Run(() =>
+            {
+                guard.Dispose();
+                guard.Dispose();
+            });
+
+            await closing.WaitAsync(TimeSpan.FromSeconds(30));
+            foreach (Exception? error in await Task.WhenAll(callers).WaitAsync(TimeSpan.FromSeconds(30)))
+            {
+                Assert.IsType<AuthError>(error);
+            }
+
+            await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
+        }
+    }
 }

@@ -30,6 +30,11 @@ public sealed class RefreshGuard : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<CancellationToken, Task<TokenPair>> _doRefresh;
     private readonly CancellationTokenSource _closed = new();
+
+    // Taken once: the source is disposed on close, and its Token property would then throw to a
+    // caller that passed the closed check just before. The token itself stays usable.
+    private readonly CancellationToken _closedToken;
+    private bool _disposed;
     private Task<TokenPair>? _inFlight;
     private int _changes;
     private int _epoch;
@@ -44,7 +49,7 @@ public sealed class RefreshGuard : IDisposable
     /// <summary>The login or logout the calling flow belongs to, or <c>null</c> outside one.</summary>
     internal long? ChangeOfThisFlow => _changeOfThisFlow.Value;
 
-    internal bool IsClosed => _closed.IsCancellationRequested;
+    internal bool IsClosed => _closedToken.IsCancellationRequested;
 
     internal bool IsLatestChange(long change) => !IsClosed && change == Volatile.Read(ref _latestChange);
 
@@ -61,6 +66,7 @@ public sealed class RefreshGuard : IDisposable
     public RefreshGuard(Func<CancellationToken, Task<TokenPair>> doRefresh)
     {
         _doRefresh = doRefresh ?? throw new ArgumentNullException(nameof(doRefresh));
+        _closedToken = _closed.Token;
     }
 
     /// <summary>
@@ -75,7 +81,7 @@ public sealed class RefreshGuard : IDisposable
             // The epoch first: a change that starts after this read either leaves _changes raised or has raised
             // the epoch again by the time it ends.
             int epoch = Volatile.Read(ref _epoch);
-            return Volatile.Read(ref _changes) > 0 || _closed.IsCancellationRequested ? -1 : epoch;
+            return Volatile.Read(ref _changes) > 0 || _closedToken.IsCancellationRequested ? -1 : epoch;
         }
     }
 
@@ -114,7 +120,7 @@ public sealed class RefreshGuard : IDisposable
         {
             // Read before _changes, which SupersedeAsync raises first: no interleaving escapes both.
             epoch = Volatile.Read(ref _epoch);
-            if (Volatile.Read(ref _changes) > 0 || _closed.IsCancellationRequested)
+            if (Volatile.Read(ref _changes) > 0 || _closedToken.IsCancellationRequested)
             {
                 throw Superseded();
             }
@@ -127,7 +133,7 @@ public sealed class RefreshGuard : IDisposable
             {
                 // §9 rule 8: no caller's token. The call is shared, so one caller giving up must neither
                 // abort it nor decide its outcome for the others.
-                _inFlight = _doRefresh(_closed.Token);
+                _inFlight = _doRefresh(_closedToken);
             }
 
             refresh = _inFlight;
@@ -233,10 +239,17 @@ public sealed class RefreshGuard : IDisposable
     {
         lock (CommitGate)
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
             Interlocked.Increment(ref _epoch);
         }
 
         _closed.Cancel();
+        _closed.Dispose();
         // The gate is not disposed: a caller queued on it would never be woken, and a later one gets this
         // guard's AuthError instead of an ObjectDisposedException. It holds nothing that needs releasing.
     }

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: closing releases the refresh guard's cancellation source
+
+- `RefreshGuard.Dispose` now disposes the source it cancels and may be called again. A caller that
+  races the close still gets `AuthError`, never `ObjectDisposedException`.
+
 ### Added
 
 - `Opaque.OpaqueEnrollment.ToManagementModel()` gives the type `CreateUserRequest.Opaque` takes; the

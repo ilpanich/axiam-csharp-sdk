@@ -299,14 +299,6 @@ public sealed class McpResourceServerTests
         exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
     });
 
-    /// <summary>
-    /// Builds an in-memory ASP.NET Core host wiring <c>AddAxiamAspNetCore</c>,
-    /// <c>UseMiddleware&lt;AxiamAuthMiddleware&gt;()</c>, <c>ServeProtectedResourceMetadata</c>
-    /// (only when <paramref name="mcpEnabled"/>), a bare <c>[Authorize]</c>-equivalent
-    /// ("/protected"), and the two <see cref="AxiamAccessAttribute"/> routes §28.5 rule
-    /// 5's tests need — one that names a scope ("/attr-scoped/{docId:guid}") and one
-    /// that does not ("/attr-noscope/{docId:guid}").
-    /// </summary>
     /// <summary>&#167;28.5 rule 3: one audience is one audience, whichever of the two options names it.</summary>
     [Fact]
     public void TheDocumentIsServedWhenTheOneAudienceIsNamedByTheListOption()
@@ -326,9 +318,17 @@ public sealed class McpResourceServerTests
         };
         using var app = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder().Build();
 
-        app.ServeProtectedResourceMetadata(metadata, guard);
+        Assert.Null(Record.Exception(() => app.ServeProtectedResourceMetadata(metadata, guard)));
     }
 
+    /// <summary>
+    /// Builds an in-memory ASP.NET Core host wiring <c>AddAxiamAspNetCore</c>,
+    /// <c>UseMiddleware&lt;AxiamAuthMiddleware&gt;()</c>, <c>ServeProtectedResourceMetadata</c>
+    /// (only when <paramref name="mcpEnabled"/>), a bare <c>[Authorize]</c>-equivalent
+    /// ("/protected"), and the two <see cref="AxiamAccessAttribute"/> routes §28.5 rule
+    /// 5's tests need — one that names a scope ("/attr-scoped/{docId:guid}") and one
+    /// that does not ("/attr-noscope/{docId:guid}").
+    /// </summary>
     private static async Task<IHost> CreateHostAsync(
         FakeAxiamServerHandler serverHandler,
         bool mcpEnabled,
