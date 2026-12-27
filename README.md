@@ -1413,18 +1413,29 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
 
     // Deduplicate on (this webhook, DeliveryId); DeliveryId is null unless v2 was verified.
     string? key = evt.DeliveryId is { } id ? $"orders-webhook:{id}" : null;
-    if (key is not null && await seen.ContainsAsync(key))
+    if (key is null)
     {
+        await HandleAsync(evt);
         return Results.Ok();
     }
 
-    await HandleAsync(evt);
-    if (key is not null)
+    if (!await seen.TryClaimAsync(key, TimeSpan.FromMinutes(5))) // atomic set-if-absent, short lease
     {
-        await seen.AddAsync(key, TimeSpan.FromHours(24)); // only after the work succeeded
+        // Done: acknowledge. Still running: let the sender retry.
+        return await seen.IsDoneAsync(key) ? Results.Ok() : Results.Conflict();
     }
 
-    return Results.Ok();
+    try
+    {
+        await HandleAsync(evt);
+        await seen.ExtendAsync(key, TimeSpan.FromHours(24));
+        return Results.Ok();
+    }
+    catch
+    {
+        await seen.ReleaseAsync(key); // the retry must be able to claim it
+        throw;
+    }
 });
 ```
 
@@ -1445,10 +1456,15 @@ Notes:
   wrong secret, timestamp outside tolerance — throws the single
   `WebhookVerificationException`, whose message never contains the expected signature;
   the secret is never logged.
-- **Deduplication.** The SDK ships no store. The key is the webhook plus `DeliveryId`, only from a result
-  verified with `v2`; keep it at least as long as the webhook retries and never less than 24 hours; mark it
-  done after the work succeeded. Never key on the signature, `t` or the body. With a `v1` result there is no
-  safe key. Give each webhook its own secret.
+- **Deduplication.** The SDK ships no store; `seen` above is yours (for example Redis `SET NX PX`). The key is
+  the webhook plus `DeliveryId`, only from a result verified with `v2`. Claim it atomically with a short lease,
+  do the work, then extend the key to at least 24 hours and at least as long as the webhook retries; release it
+  on failure. Checking first and marking afterwards lets two concurrent copies both do the work. Never key on
+  the signature, `t` or the body. With a `v1` result there is no safe key. Give each webhook its own secret.
+- **Event type after `v1`.** `EventType` is then the string member `event` of the signed body, and AXIAM's user
+  events have no such member, so expect none. Do not read the `X-Axiam-Event` header in its place: `v1` does not
+  sign it, and somebody who captured a delivery could change it (for example `user.created` to `user.deleted`).
+  Upgrade the server to 1.75 first; then `v2` signs the type.
 
 ## AMQP and the minimal profile (CONTRACT.md §8)
 

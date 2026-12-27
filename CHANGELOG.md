@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `EventType` is the signed `X-Axiam-Event` value. `t` must be digits only, and a stale delivery is now
   reported as stale before its signature is checked.
 - Upgrade order: the server, then the SDK, pass the two headers, then switch `RequireV2` on.
+- Deduplicate by claiming the key atomically with a short lease, extending it to at least 24 hours after the
+  work succeeded and releasing it on failure.
+- After `v1` the event type is the body's `event` member, which AXIAM's user events do not have. Do not read
+  `X-Axiam-Event` in its place: `v1` does not sign it.
 
 ### Fixed: a manifest `ApplyAsync` treats a `404` on an unassign as removed
 
@@ -26,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Manifest.ApplyAsync` counts that as removed (for a `Remove` and for the first half of an update, which then
   restores nothing) and goes on; other errors are reported as before. A direct `Roles.UnassignFrom*Async` call
   still throws `NotFoundError`.
+- Only AXIAM's own `404` counts: the body must be a JSON object whose `error` is `not_found`. A proxy's or
+  ingress's `404` (HTML or empty) fails the step, as before the change. `AuthzError.ErrorCode` carries the
+  body's `error` member.
+- When an update finds the old assignment already gone and the new assignment then fails, the failure says that
+  the subject holds no such binding.
 
 ### Upgrade notes: what stops working, and what to set
 

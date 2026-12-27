@@ -1041,6 +1041,57 @@ public sealed class ManifestAdditionsTests
         Assert.Empty(held.Fake.Assignments);
     }
 
+    // Review F1: only AXIAM's own 404 (a JSON object whose "error" is "not_found") says the
+    // assignment is gone. A proxy's or an ingress's 404 removed nothing.
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AForeign404DoesNotCountAsRemoved(string kind)
+    {
+        foreach (string page in new[]
+        {
+            "<html>default backend - 404</html>", "", "{\"error\":\"no_route\"}", "[\"not_found\"]", "{\"error\":404}",
+        })
+        {
+            foreach (string binding in new[] { "b", "a!" })
+            {
+                Held held = Seed(kind);
+                using AxiamClient client = held.Client;
+                held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+                if (binding == "b")
+                {
+                    held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.B, true, null));
+                }
+
+                held.Fake.UnassignAlreadyGone = true;
+                held.Fake.NotFoundBody = page;
+
+                ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, binding));
+
+                Assert.False(report.IsComplete, $"{binding}: '{page}'");
+                Assert.Equal(["DELETE"], Writes(held).Select(r => r.Method));
+            }
+        }
+    }
+
+    // Review F7: after a 404 the run removed nothing, so a failed assign leaves the subject with
+    // neither binding, and the failure says so.
+    [Theory]
+    [MemberData(nameof(SubjectKinds))]
+    public async Task AFailedAssignAfterA404SaysNeitherBindingIsHeld(string kind)
+    {
+        Held held = Seed(kind);
+        using AxiamClient client = held.Client;
+        held.Fake.SeedAssignment(new Assignment(kind, held.Role, held.Subject, held.A, true, null));
+        held.Fake.UnassignAlreadyGone = true;
+        held.Fake.RefuseNextAssigns = 1;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(Binding(kind, "a!"));
+
+        Assert.Contains(
+            "the previous assignment was already gone; the subject holds no such binding",
+            report.Failure!.Outcome.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [MemberData(nameof(SubjectKinds))]
     public async Task ADirectUnassignStillReportsThe404(string kind)
@@ -1266,6 +1317,9 @@ public sealed class ManifestAdditionsTests
 
         /// <summary>Every unassign finds the assignment already gone: <c>404</c> (contract 1.75).</summary>
         internal bool UnassignAlreadyGone;
+
+        /// <summary>With a <c>404</c>: a body that is not AXIAM's own.</summary>
+        internal string? NotFoundBody;
 
         /// <summary>Refuses EVERY assign, regardless of resource — used to prove the
         /// restore-also-fails branch of a rebind (RestoreSucceeded: false).</summary>
@@ -1590,7 +1644,9 @@ public sealed class ManifestAdditionsTests
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
-                    return Assignments.Count == before || UnassignAlreadyGone ? Empty(404) : Empty(204);
+                    return Assignments.Count == before || UnassignAlreadyGone
+                        ? Text(404, NotFoundBody ?? "{\"error\":\"not_found\",\"message\":\"gone\"}")
+                        : Empty(204);
                 }
 
                 case ("GET", ["groups"]):

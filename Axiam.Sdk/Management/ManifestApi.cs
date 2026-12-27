@@ -981,8 +981,13 @@ public sealed class ManifestApi
     }
 
     /// <summary>What a refused role-assignment step leaves behind, for its outcome's message.</summary>
+    /// <summary>Marks an assign failure whose unassign found nothing to remove.</summary>
+    private const string NothingHeld = "axiam.nothing-held";
+
     private static string Consequence(Step step, Exception ex) => step.Kind switch
     {
+        _ when ex.Data.Contains(NothingHeld) =>
+            " -- the previous assignment was already gone; the subject holds no such binding",
         Kind.UnassignRole => $" (the assignment remains: {step.Action.Summary})",
         Kind.AssignRoleToGroup or Kind.AssignRoleToUser or Kind.AssignRoleToServiceAccount when ex is ConflictError =>
             " (one role on several resources for one subject needs an AXIAM 1.75 server)",
@@ -1369,11 +1374,12 @@ public sealed class ManifestApi
         };
 
     /// <summary>
-    /// <see cref="UnassignAsync"/> for <c>ApplyAsync</c> (contract 1.75, S2-R6): a <c>404</c> says
-    /// the assignment the plan wanted gone is not there, so the step is done and this answers
-    /// <c>false</c>. Every other error is thrown. The <c>404</c>'s error code is <c>not_found</c>
-    /// whatever is missing and its message is not for branching, so an unknown role or subject is
-    /// not told apart; either way nothing is left to remove.
+    /// <see cref="UnassignAsync"/> for <c>ApplyAsync</c> (contract 1.75, S2-R6): AXIAM's own
+    /// <c>404</c> says the assignment the plan wanted gone is not there, so the step is done and
+    /// this answers <c>false</c>. Every other error is thrown, a <c>404</c> without the
+    /// <c>not_found</c> body (a proxy's or an ingress's) included. Its error code is
+    /// <c>not_found</c> whatever is missing, so an unknown role or subject is not told apart;
+    /// either way nothing is left to remove.
     /// </summary>
     private async Task<bool> UnassignForPlanAsync(SubjectKind kind, Guid roleId, Guid subjectId, Guid? resourceId, CancellationToken token)
     {
@@ -1382,7 +1388,7 @@ public sealed class ManifestApi
             await UnassignAsync(kind, roleId, subjectId, resourceId, token).ConfigureAwait(false);
             return true;
         }
-        catch (NotFoundError)
+        catch (NotFoundError e) when (e.ErrorCode == "not_found")
         {
             return false;
         }
@@ -1452,6 +1458,11 @@ public sealed class ManifestApi
         catch (OperationCanceledException cancelled) when (removed)
         {
             await RestoreAfterCancellationAsync(cancelled).ConfigureAwait(false);
+            throw;
+        }
+        catch (Exception ex) when (!removed && ex is AuthError or AuthzError or NetworkError)
+        {
+            ex.Data[NothingHeld] = true;
             throw;
         }
         catch (Exception ex) when (removed && ex is AuthError or AuthzError or NetworkError)
