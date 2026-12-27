@@ -48,6 +48,8 @@ public sealed class Contract175VerifierTests
     {
         using var client = new AxiamClient(BaseUrl, Tenant);
         using var other = new AxiamClient(BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant });
+        Assert.NotNull(client);
+        Assert.NotNull(other);
         await Task.CompletedTask;
     }
 

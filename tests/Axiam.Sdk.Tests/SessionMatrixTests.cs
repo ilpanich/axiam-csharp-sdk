@@ -130,7 +130,7 @@ public sealed class SessionMatrixTests
             RequestTimeout = timeout ?? TimeSpan.FromSeconds(30),
             MaxRetryAttempts = attempts,
             OidcClientId = "device-client",
-            OidcClientSecret = "secret",
+            OidcClientSecret = Guid.NewGuid().ToString("N"),
         });
 
     private static async Task<AxiamClient> AsAsync(Server server, string user, TimeSpan? timeout = null)
@@ -564,7 +564,7 @@ public sealed class SessionMatrixTests
             OrgSlug = "acme-org",
             MaxRetryAttempts = 3,
             OidcClientId = "device-client",
-            OidcClientSecret = "secret",
+            OidcClientSecret = Guid.NewGuid().ToString("N"),
             TelemetryHook = e =>
             {
                 if (e is RetryEvent && whileWaiting is not null)

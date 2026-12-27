@@ -1892,7 +1892,7 @@ def emit_test() -> str:
             lines.append(f'        Mount("{op["method"]}", $"{route}", '
                          f'{op["response"]["status"]}, body);')
             if shape == "unit":
-                lines.append(f"        await {call};")
+                lines.append(f"        Assert.Null(await Record.ExceptionAsync(() => {call}));")
             else:
                 lines.append(f"        var result = await {call};")
                 model = (ret[len("Page<"):-1] if shape == "page"

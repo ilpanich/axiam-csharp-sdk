@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Opaque.OpaqueEnrollment.ToManagementModel()` gives the type `CreateUserRequest.Opaque` takes; the
+  two had to be converted by hand.
+
 ### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3 rule 1)
 
 - A role manifest no longer carries an empty `TenantScope` the server holds as an absent one, which

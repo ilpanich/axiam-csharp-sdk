@@ -23,6 +23,17 @@ namespace Axiam.Sdk.Opaque;
 public sealed record OpaqueEnrollment(string OpaqueSession, string RegistrationRecord)
 {
     /// <summary>
+    /// This enrolment as the type the management requests carry, for
+    /// <c>CreateUserRequest.Opaque</c>.
+    /// </summary>
+    /// <returns>The same two values.</returns>
+    public Management.Models.OpaqueEnrollment ToManagementModel() => new()
+    {
+        OpaqueSession = OpaqueSession,
+        RegistrationRecord = RegistrationRecord,
+    };
+
+    /// <summary>
     /// This enrolment as the dictionary the password-setting endpoints accept as their
     /// <c>opaque</c> member.
     /// </summary>

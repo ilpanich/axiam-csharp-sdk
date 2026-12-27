@@ -1997,6 +1997,13 @@ OpaqueEnrollment enrolment = await client.OpaqueEnrollmentAsync(newPassword);
 body["opaque"] = enrolment.ToWire();
 ```
 
+The typed management API takes its own type for the same two values; convert with
+`ToManagementModel()`:
+
+```csharp
+var opaque = (await client.OpaqueEnrollmentAsync(newPassword)).ToManagementModel(); // CreateUserRequest.Opaque
+```
+
 Note the parameters that are gone. There is no `identity`: the SRP version required the
 account's **username**, an email there produced a verifier no login could ever satisfy — and
 renaming a user invalidated their verifier outright. A record binds to a credential identifier
