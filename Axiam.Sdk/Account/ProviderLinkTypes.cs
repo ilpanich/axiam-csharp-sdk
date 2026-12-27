@@ -112,6 +112,15 @@ public sealed record MyProviderLinks
     /// </summary>
     [JsonPropertyName("first_password")]
     public string? FirstPassword { get; init; }
+
+    /// <summary>
+    /// <c>true</c> when a provider manages the accounts it signs in: the account changes none of its links
+    /// itself, and those calls are refused with reason code <c>managed_by_provider</c>. Only an
+    /// administrator can change them (an invitation still works, so nothing is refused locally).
+    /// <c>false</c> from a server that does not send it.
+    /// </summary>
+    [JsonPropertyName("managed")]
+    public bool Managed { get; init; }
 }
 
 /// <summary>

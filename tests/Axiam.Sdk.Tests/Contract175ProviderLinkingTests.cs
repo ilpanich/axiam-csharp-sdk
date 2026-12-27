@@ -222,6 +222,7 @@ public sealed class Contract175ProviderLinkingTests : IDisposable
         Assert.Null(old.StepUp);
         Assert.Null(old.FirstPassword);
         Assert.Null(old.Links[0].CanStepUp);
+        Assert.False(old.Managed);
 
         foreach ((string stepUp, string first, bool can) in new[]
         {
@@ -295,6 +296,31 @@ public sealed class Contract175ProviderLinkingTests : IDisposable
                 }
             }
         }
+    }
+
+    /// <summary>§38.5 test 11.</summary>
+    [Fact]
+    public async Task AnAccountWhoseLinksAProviderManages()
+    {
+        await SignInAsync();
+        Answer(200, "{\"links\":[],\"providers\":[],\"managed\":true}");
+        Assert.True((await _client.ListMyProviderLinksAsync()).Managed);
+
+        foreach (string name in new[] { "startWithProof", "unlinkWithProof", "accept" })
+        {
+            Answer(403, "{\"error\":\"step_up_unavailable\",\"message\":\"said\",\"reason_code\":\"managed_by_provider\"}");
+            int before = _server.Requests.Count;
+            var refused = await Assert.ThrowsAsync<AuthzError>(Operations()[name]);
+            Assert.Equal(("step_up_unavailable", "managed_by_provider", "said"),
+                (refused.ErrorCode, refused.ReasonCode, refused.ServerMessage));
+            Assert.Equal(before + 1, _server.Requests.Count);
+        }
+
+        // Nothing is refused locally: an administrator's invitation still works.
+        Answer(200, Start);
+        int sent = _server.Requests.Count;
+        await _client.StartProviderLinkAsync(Config, "r", Wrap("pw"), Wrap("invitation"));
+        Assert.Equal(sent + 1, _server.Requests.Count);
     }
 
     private Dictionary<string, Func<Task>> SignIns() => new()

@@ -20,7 +20,8 @@ namespace Axiam.Sdk.Webhooks;
 /// The SDK ships no deduplication store. Key on the webhook plus
 /// <see cref="WebhookEvent.DeliveryId"/>, only from a result verified with <c>v2</c>; keep it at
 /// least as long as the webhook retries and never less than 24 hours; mark it done after the work
-/// succeeded; never key on the signature, <c>t</c> or the body. With a <c>v1</c> result there is
+/// succeeded; answer a done key with <c>2xx</c> and one still in progress with <c>503</c>; never key on
+/// the signature, <c>t</c> or the body. With a <c>v1</c> result there is
 /// no safe key.
 /// </remarks>
 public static class AxiamWebhooks
