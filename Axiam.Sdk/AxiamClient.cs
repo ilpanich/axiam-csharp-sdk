@@ -1128,7 +1128,8 @@ public sealed partial class AxiamClient : IDisposable
             .ConfigureAwait(false);
     }
 
-    // False when the server refuses the refresh token: there is no session left to end.
+    // Obtains a token for this logout only. Throws when the server refuses the refresh: that does not prove
+    // that the session is over.
     private async Task RefreshDetachedAsync(DetachedSession session, CancellationToken cancellationToken)
     {
         session.Access = null;

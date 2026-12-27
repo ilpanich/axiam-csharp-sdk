@@ -14,6 +14,13 @@ namespace Axiam.Sdk.Management.Models;
 /// <summary>
 /// Which directory attribute feeds each AXIAM user field.
 /// </summary>
+/// <remarks>
+/// <para>
+/// <c>external_id</c> is what binds an AXIAM account to its directory entry, so map it only to
+/// an attribute that users cannot write on their own entry (the default is <c>entryUUID</c> /
+/// <c>objectGUID</c>).
+/// </para>
+/// </remarks>
 public sealed record UserAttributeMap
 {
     /// <summary>

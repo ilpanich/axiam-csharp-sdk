@@ -87,4 +87,34 @@ public sealed class Contract175VendorTests : ManagementTestBase
         Assert.Empty(got.TokenExchange.AllowedClientIds);
         Assert.False(got.TokenExchange.SingleUse);
     }
+
+    [Fact]
+    public async Task AnUnknownRegistrationTokenIsNotFound()
+    {
+        Mount("DELETE", $"{Tokens}/{ExampleId}", 404, """{"error":"not_found","message":"Resource not found"}""");
+        await Assert.ThrowsAsync<NotFoundError>(
+            () => Client.Management.Oauth2Clients.RevokeRegistrationTokenAsync(ExampleId));
+    }
+
+    /// <summary>§27.9: against a server that puts at most 200 rows on a page, the walk skips none.</summary>
+    [Fact]
+    public async Task TheWalkAdvancesByTheRowsReceived()
+    {
+        var offsets = new List<int>();
+        MountDynamic("GET", "/api/v1/users", 200, recorded =>
+        {
+            int offset = int.Parse(
+                recorded.Query.GetValueOrDefault("offset", "0"), System.Globalization.CultureInfo.InvariantCulture);
+            offsets.Add(offset);
+            IEnumerable<string> items = Enumerable.Range(offset, Math.Max(0, Math.Min(200, 450 - offset))).Select(i =>
+                $$"""{"id":"{{i:D8}}-0000-4000-8000-000000000000","tenant_id":"{{TenantId}}","username":"u{{i}}","email":"u{{i}}@example.test","email_verified":true,"failed_login_attempts":0,"is_locked":false,"metadata":{},"mfa_enabled":false,"status":"Active","created_at":"2026-12-27T00:00:00Z","updated_at":"2026-12-27T00:00:00Z"}""");
+            return $$"""{"items":[{{string.Join(",", items)}}],"total":450,"offset":{{offset}},"limit":200}""";
+        });
+
+        var rows = await Client.Management.Users.ListAllAsync(new PageRequest(0, 500));
+
+        Assert.Equal([0, 200, 400], offsets);
+        Assert.Equal(450, rows.Count);
+        Assert.Equal(450, rows.Select(row => row.Id).Distinct().Count());
+    }
 }

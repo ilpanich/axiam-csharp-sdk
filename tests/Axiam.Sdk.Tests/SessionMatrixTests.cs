@@ -181,6 +181,60 @@ public sealed class SessionMatrixTests
     private static Task<AccessDecision> Check(AxiamClient client) =>
         client.Authz.CheckAccessDecisionAsync("read", Guid.NewGuid());
 
+    // ---- 20: two sign-ins, the earlier one answered last (§9 rule 10) ----
+
+    [Fact]
+    public async Task Test20_ASignInAnsweredAfterALaterOneWasAdoptedIsNotAdopted()
+    {
+        using var server = new Server();
+        using AxiamClient client = NewClient(server);
+        Held first = server.Hold(LoginPath);
+        Task alice = client.LoginAsync("alice@example.com", "pw");
+        first.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        first.Release();
+
+        await Assert.ThrowsAsync<AuthError>(() => alice);
+        AssertIs("bob", client);
+    }
+
+    [Fact]
+    public async Task Test20_WhenTheLaterSignInFailsTheEarlierOneIsStillNotAdopted()
+    {
+        using var server = new Server();
+        using AxiamClient client = NewClient(server);
+        Held first = server.Hold(LoginPath);
+        Task alice = client.LoginAsync("alice@example.com", "pw");
+        first.Arrived();
+
+        server.Answer = r => r.Path == LoginPath && r.Body.Contains("bob", StringComparison.Ordinal)
+            ? new ServerReply(401, "{}")
+            : null;
+        await Assert.ThrowsAsync<AuthError>(() => client.LoginAsync("bob@example.com", "pw"));
+        first.Release();
+
+        // The stricter MAY of test 20: a sign-in that was overtaken is refused.
+        await Assert.ThrowsAsync<AuthError>(() => alice);
+        AssertHoldsNothing(client);
+    }
+
+    [Fact]
+    public async Task Test20_AChallengeAnsweredAfterALaterSignInStoresNothing()
+    {
+        using var server = new Server();
+        using AxiamClient client = NewClient(server);
+        Held first = server.Hold(LoginPath, new ServerReply(202, "{\"challenge_token\":\"mfa\"}"));
+        Task<LoginResult> alice = client.LoginAsync("alice@example.com", "pw");
+        first.Arrived();
+
+        await client.LoginAsync("bob@example.com", "pw").WaitAsync(Wait);
+        first.Release();
+
+        await Record.ExceptionAsync(() => alice);
+        AssertIs("bob", client);
+    }
+
     // ---- 1, 2: a refresh of A and a login of B ----
 
     [Fact]
@@ -398,7 +452,7 @@ public sealed class SessionMatrixTests
         using AxiamClient client = await AsAsync(server, "alice");
         server.Answer = r => r.Path == LogoutPath ? new ServerReply(status, "{}") : null;
 
-        Assert.NotNull(await Record.ExceptionAsync(() => client.LogoutAsync()));
+        await Assert.ThrowsAsync<NetworkError>(() => client.LogoutAsync());
 
         AssertHoldsNothing(client);
     }

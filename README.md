@@ -2517,7 +2517,8 @@ Nine things worth knowing:
   (§27.11). `Tenant.Kind` is `null` on a row written before organization scope existed — read it as
   `Standard`. `MtlsTrustAnchorResponse.TrustedAnchors` is `null` when nothing was reloaded, which is
   *not* zero: "the listener trusts no CAs" and "there was no listener to ask" are different states,
-  and only one is a problem. `Certificate.BoundServiceAccountId` is resolved by
+  and only one is a problem. `RestartRequired` can be `true` beside a number (another listener could
+  not be reloaded), so do not derive one from the other; `Message` explains. `Certificate.BoundServiceAccountId` is resolved by
   `Certificates.ListAsync` and `null` on `GetAsync`; the SDK does not issue a second request to fill
   it in.
 
@@ -2645,15 +2646,18 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   is refused before any request, as are two specs of one kind with the same name. When the server holds
   more than one resource with the declared name under the declared parent, `PlanAsync` and `ApplyAsync` fail
   before any write and name it. New assignments are
-  added before unlisted ones are removed, and a new one sends no `tenant_scope` of its own. Only a
+  added before unlisted ones are removed. A new one carries the `tenant_scope` the subject's other
+  assignments of the role share, and `PlanAsync` fails when they differ. A subject that does not hold
+  the role yet gets no `tenant_scope`, which in an organization's scope reaches every tenant of it. Only a
   change of `Inherit` is still unassign then assign (there is no update endpoint): `tenant_scope` is
   carried across, and a failed re-assign restores the previous binding, reported on
   `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
   calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
   grant, losing it widens access meanwhile. Several resources for one role need AXIAM 1.8.0
-  or later; an older one answers `409`. A `404` on an unassign means the assignment is already
-  gone: `ApplyAsync` counts it as removed and goes on. A direct `Roles.UnassignFrom*Async` call still
-  throws `NotFoundError`.
+  or later; an older one answers `409`. AXIAM's own `404` on an unassign (`error` is
+  `not_found`) means the assignment is already gone: `ApplyAsync` counts it as removed and goes on.
+  Any other `404`, a gateway's for example, fails the step. A direct `Roles.UnassignFrom*Async` call
+  still throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the
   server does not enforce it unique, so a name matching more than one existing account
   fails `PlanAsync`/`ApplyAsync` client-side before any write. A `Create` outcome's
@@ -2794,6 +2798,9 @@ wherever you build the body another way: an `events_requested` outside the ceili
 out resets the stream to every allowed event (the three meanings of §32.2), and an update conditional
 on the version read is `409` once the stream has been written since. Prefer the change-taking form.
 
+- **The directory's `external_id` attribute** (`UserAttributeMap.ExternalId`) is what binds an AXIAM
+  account to its directory entry, so it must be one users cannot write on their own entry. Keep the
+  defaults, `entryUUID` / `objectGUID`.
 - **No secret on a response.** `DirectoryConfig`, `SsfStream`, `ScimTargetResponse` and
   `SamlIdpCredential` declare no secret or key member, and a stray `bind_secret`, `credential`,
   `authorization_header` or `private_key_pem` in a response is dropped by the decoder.

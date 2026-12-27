@@ -1051,6 +1051,16 @@ def emit_enum(name: str, schema: Any) -> str:
 OMIT_WHEN_EMPTY = {"TenantScope"}
 
 
+#: What the contract says a schema means and the spec's description does not.
+SCHEMA_NOTES = {
+    "UserAttributeMap": (
+        "<c>external_id</c> is what binds an AXIAM account to its directory entry, so map it only "
+        "to an attribute that users cannot write on their own entry (the default is "
+        "<c>entryUUID</c> / <c>objectGUID</c>)."
+    ),
+}
+
+
 def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
     """A ``sealed record`` for an object schema."""
     type_name = pascal(name)
@@ -1058,6 +1068,8 @@ def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
     all_optional = bool(fields) and not required
 
     text = escape(description or f"The {type_name} schema from the server's OpenAPI document.")
+    if name in SCHEMA_NOTES:
+        text += "\n\n" + SCHEMA_NOTES[name]
     if all_optional and name in sparse_update_schemas():
         text += ("\n\nEvery property is optional, so this is a SPARSE body: what you leave "
                  "unset is left unchanged, and is omitted from the wire request entirely "

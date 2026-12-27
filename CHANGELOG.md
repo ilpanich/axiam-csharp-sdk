@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Vendored `CONTRACT.md`, `openapi.json` and `management-registry.json` are the final 1.75
   (207 operations).
 
+### Documentation
+
+- The directory's `external_id` attribute must be one users cannot write; `RestartRequired` can be
+  `true` beside a number; only AXIAM's own `404` counts as a removed assignment; which `tenant_scope`
+  a new manifest assignment carries.
+
 ### Added: `MyProviderLinks.Managed` (CONTRACT §38 rule 19, contract 1.75)
 
 - `true` when a provider manages the account's links; `false` when the server does not send it.
