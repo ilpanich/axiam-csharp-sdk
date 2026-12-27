@@ -980,10 +980,10 @@ public sealed class ManifestApi
         return new ApplyReport(applied);
     }
 
-    /// <summary>What a refused role-assignment step leaves behind, for its outcome's message.</summary>
     /// <summary>Marks an assign failure whose unassign found nothing to remove.</summary>
     private const string NothingHeld = "axiam.nothing-held";
 
+    /// <summary>What a refused role-assignment step leaves behind, for its outcome's message.</summary>
     private static string Consequence(Step step, Exception ex) => step.Kind switch
     {
         _ when ex.Data.Contains(NothingHeld) =>
