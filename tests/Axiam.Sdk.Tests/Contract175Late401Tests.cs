@@ -273,6 +273,9 @@ public class Contract175Late401Tests
                     return ok;
                 case "/api/v1/auth/login":
                     return ok.WithSession(LoginToken);
+                case "/api/v1/auth/logout":
+                    // The only answer that is a successful logout (contract 1.75).
+                    return new HttpResponseMessage(HttpStatusCode.NoContent);
                 default:
                     return ok;
             }
