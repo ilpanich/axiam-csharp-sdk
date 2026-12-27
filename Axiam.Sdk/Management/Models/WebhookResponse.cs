@@ -41,6 +41,13 @@ public sealed record WebhookResponse
     public required Guid Id { get; init; }
 
     /// <summary>
+    /// Until when the secret that was replaced last keeps signing deliveries beside the current
+    /// one; <c>null</c> when none does.
+    /// </summary>
+    [JsonPropertyName("previous_secret_expires_at")]
+    public DateTimeOffset? PreviousSecretExpiresAt { get; init; }
+
+    /// <summary>
     /// the server's retry_policy field
     /// </summary>
     [JsonPropertyName("retry_policy")]

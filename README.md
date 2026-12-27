@@ -24,6 +24,10 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
+This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+`204`, the webhook header rules, `ClientIp` on a token exchange,
+`Oauth2Clients.RevokeRegistrationTokenAsync` and managed provider links).
+
 This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)), and to **contract 1.74** (§5.2 rule 4 step-up, §27.16, §38 provider linking, §34.18; see [Linking a sign-in provider](#linking-a-sign-in-provider-contractmd-38-contract-174)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
@@ -798,7 +802,7 @@ what it actually is. Neither is exercised by the test suite. Ubuntu 24.04 (OpenS
 `false`. A system-wide OpenSSL configuration that removes or reorders the group (a crypto policy, a
 `Groups =` line in `openssl.cnf`) is honoured, and reflected by the query.
 
-**The further hybrid groups (contract 1.75 draft, §6.2 rules 7 and 8): declined.** The SDK does not
+**The further hybrid groups (contract 1.75, §6.2 rules 7 and 8): declined.** The SDK does not
 add `SecP256r1MLKEM768` or `SecP384r1MLKEM1024`, and offers no "prefer the strongest group" setting
 (`prefer_strongest_kex`), **because .NET gives the SDK no per-connection key-exchange group list**:
 `SslClientAuthenticationOptions` on .NET 10 and 11 has no such property (`CipherSuitesPolicy` selects
@@ -1336,6 +1340,11 @@ Most of what this method does is refuse to be helpful:
   SDK's own.
 - **No auto-narrowing after `invalid_scope`.** The server refuses rather than silently
   narrowing precisely so the caller finds out here.
+- **`ClientIp` is your statement, not evidence** (§15.2 rule 11). Set it with an object initializer
+  (`new TokenExchangeParams(...) { ClientIp = address }`) to the end user's address as your backend
+  saw it (one IPv4 or IPv6 address, no port, no list); leave it `null` to send nothing. The server
+  records it as `client_ip_unverified` and decides nothing from it. The SDK sends it as given, never
+  fills it from a request header and does not log it. A server older than AXIAM 1.8.0 ignores it.
 - **No refresh token, ever** — `ExchangedToken` has no such property. Re-run the exchange.
 - **No adoption**, and no flag to enable it — a MUST NOT, where `LoginClientCredentialsAsync`
   adoption is a MAY.
@@ -2423,7 +2432,7 @@ Worked end to end in [`examples/ParLogin`](examples/ParLogin).
 
 ## Management API (CONTRACT.md §27)
 
-The administrative surface: 206 operations across 29 namespaces — users, groups, roles,
+The administrative surface: 207 operations across 29 namespaces — users, groups, roles,
 permissions, resources, scopes, service accounts, certificates, CA certificates, PGP keys, webhooks,
 OAuth2 clients, federation, notification rules, e-mail config, directory, SAML, SSF streams, SCIM
 targets, network segments and reply profiles, settings, SCIM tokens, reactors, WebAuthn policy, audit,

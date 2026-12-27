@@ -240,4 +240,34 @@ public sealed class Oauth2ClientsApi
             cancellationToken).ConfigureAwait(false);
         return ManagementSupport.DecodeList<RegistrationTokenResponse>("oauth2_clients.list_registration_tokens", node);
     }
+
+    /// <summary>
+    /// Ends an initial access token that has not been used, so that a handle that reached the
+    /// wrong hands registers nothing. Gated on <c>oauth2_clients:delete</c>. A registration
+    /// that presents it afterwards gets the answer every unusable token gets.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>DELETE /api/v1/oauth2-clients/registration-tokens/{token_id}</c>.
+    /// </para>
+    /// <para>
+    /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including
+    /// the ones that look idempotent.
+    /// </para>
+    /// </remarks>
+    /// <param name="tokenId">the token id to address.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    public async Task RevokeRegistrationTokenAsync(Guid tokenId, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/oauth2-clients/registration-tokens/{tokenId}";
+        await _transport.SendAsync(
+            "oauth2_clients.revoke_registration_token",
+            HttpMethod.Delete,
+            "/api/v1/oauth2-clients/registration-tokens/{token_id}",
+            path,
+            null,
+            null,
+            cancellationToken).ConfigureAwait(false);
+    }
 }

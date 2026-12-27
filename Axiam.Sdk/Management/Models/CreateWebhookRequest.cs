@@ -30,8 +30,9 @@ public sealed record CreateWebhookRequest
     public RetryPolicy? RetryPolicy { get; init; }
 
     /// <summary>
-    /// HMAC-SHA256 shared secret for signing payloads. -- SECRET: redacted from ToString and
-    /// from every rendering except the one request body it is sent in.
+    /// Shared secret deliveries are signed with (HMAC-SHA256 for <c>v1</c>, HMAC-SHA-512 for
+    /// <c>v2</c>). -- SECRET: redacted from ToString and from every rendering except the one
+    /// request body it is sent in.
     /// </summary>
     [JsonPropertyName("secret")]
     public required Sensitive<string> Secret { get; init; }

@@ -130,6 +130,12 @@ public sealed record UpdateFederationConfigRequest
     public JsonNullable<string>? IdpSigningCertPem { get; init; }
 
     /// <summary>
+    /// The provider manages its accounts; see the create request. Omitted leaves it.
+    /// </summary>
+    [JsonPropertyName("manages_accounts")]
+    public bool? ManagesAccounts { get; init; }
+
+    /// <summary>
     /// OIDC discovery or SAML metadata URL. Explicit <c>null</c> clears it; omitted leaves it.
     /// -- THREE states (&#167;27.4 rule 5, null is not absent): <c>null</c> (unset) is an
     /// absent member, <c>JsonNullable.Null</c> is an explicit JSON <c>null</c>, anything else a

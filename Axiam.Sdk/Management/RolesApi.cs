@@ -186,8 +186,8 @@ public sealed class RolesApi
     /// Lists this role's user assignments (the inverse of <c>GET /users/{user_id}/roles</c>).
     /// Used by the role detail page's members panel. Directly-assigned users only — a user who
     /// reaches this role through a group is not a member of it and has no grant here to revoke.
-    /// <c>resource_id</c> says whether the grant is global or applies only under one resource;
-    /// <c>has_role</c> is <c>UNIQUE(in, out)</c>, so each user appears at most once.
+    /// <c>resource_id</c> says whether the grant is global or applies only under one resource.
+    /// A user who holds the role on several resources appears once per assignment.
     /// </summary>
     /// <remarks>
     /// <para>

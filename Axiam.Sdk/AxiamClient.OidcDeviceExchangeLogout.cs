@@ -497,6 +497,10 @@ public sealed partial class AxiamClient
         {
             form["resource"] = @params.Resource;
         }
+        if (@params.ClientIp is not null)
+        {
+            form["axiam_client_ip"] = @params.ClientIp;
+        }
 
         using HttpResponseMessage response = await PostOAuth2FormAsync(
             PreferredRequiredEndpoint(configuration, a => a.TokenEndpoint, configuration.TokenEndpoint),

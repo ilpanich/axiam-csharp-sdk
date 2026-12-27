@@ -48,6 +48,14 @@ public sealed record RegistrationTokenResponse
     public required string Name { get; init; }
 
     /// <summary>
+    /// When it was revoked before it was used; <c>null</c> if it was not. Its <c>expires_at</c>
+    /// is the same moment then, so the next cleanup run removes it from the list, as it does an
+    /// expired token.
+    /// </summary>
+    [JsonPropertyName("revoked_at")]
+    public DateTimeOffset? RevokedAt { get; init; }
+
+    /// <summary>
     /// The tenant a registration on this token lands in.
     /// </summary>
     [JsonPropertyName("tenant_id")]

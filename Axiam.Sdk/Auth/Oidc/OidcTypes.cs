@@ -697,7 +697,18 @@ public sealed record TokenExchangeParams(
     string? Audience = null,
     string? Resource = null,
     Guid? TenantId = null,
-    OidcConfiguration? Configuration = null);
+    OidcConfiguration? Configuration = null)
+{
+    /// <summary>
+    /// The end user's address as your backend saw it, one IPv4 or IPv6 address with no port and
+    /// no list (&#167;15.2 rule 11), sent as <c>axiam_client_ip</c>; <see langword="null"/> sends
+    /// nothing. It is your statement, not evidence: the server records it as
+    /// <c>client_ip_unverified</c> and decides nothing from it. The SDK sends it as given, never
+    /// fills it from a request header and does not log it. A server older than AXIAM 1.8.0
+    /// ignores it.
+    /// </summary>
+    public string? ClientIp { get; init; }
+}
 
 /// <summary>
 /// The result of an RFC 8693 exchange (wire schema <c>TokenExchangeResponse</c>, &#167;15.1).

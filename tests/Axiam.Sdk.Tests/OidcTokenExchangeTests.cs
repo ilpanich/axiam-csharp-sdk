@@ -49,6 +49,25 @@ public class OidcTokenExchangeTests
         return captured;
     }
 
+    // §15.2 rule 11 (contract 1.75): client_ip is sent once, unchanged, as axiam_client_ip, and
+    // not at all when the caller gives none.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("2001:db8::1")]
+    public async Task TokenExchangeAsync_SendsClientIpOnlyWhenGiven(string? address)
+    {
+        (RoutingHandler handler, AxiamClient client) = SetUp();
+        MapExchange(handler, out Func<Dictionary<string, string>?> form);
+
+        await client.TokenExchangeAsync(new TokenExchangeParams(
+            Sensitive<string>.Wrap(SubjectToken), AxiamClient.AccessTokenType)
+        {
+            ClientIp = address,
+        });
+
+        Assert.Equal(address, form()!.GetValueOrDefault("axiam_client_ip"));
+    }
+
     [Fact]
     public async Task TokenExchangeAsync_SendsTheRfc8693Grant_AndAuthenticates()
     {

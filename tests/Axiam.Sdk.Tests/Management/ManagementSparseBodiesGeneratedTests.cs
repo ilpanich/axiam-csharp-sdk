@@ -395,6 +395,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new TokenExchangeTrustRequest { AcceptedAudiences = Array.Empty<string>() },
             "accepted_audiences");
         AssertKeys(
+            new TokenExchangeTrustRequest { AllowedClientIds = Array.Empty<string>() },
+            "allowed_client_ids");
+        AssertKeys(
             new TokenExchangeTrustRequest { Enabled = true },
             "enabled");
         AssertKeys(
@@ -407,20 +410,25 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new TokenExchangeTrustRequest { ScopeMap = JsonDocument.Parse("{}").RootElement },
             "scope_map");
         AssertKeys(
+            new TokenExchangeTrustRequest { SingleUse = true },
+            "single_use");
+        AssertKeys(
             new TokenExchangeTrustRequest { SubjectMapping = "example" },
             "subject_mapping");
         AssertKeys(
             new TokenExchangeTrustRequest
             {
                 AcceptedAudiences = Array.Empty<string>(),
+                AllowedClientIds = Array.Empty<string>(),
                 Enabled = true,
                 MaxLifetimeSecs = 1L,
                 MaxTokenAgeSecs = 1L,
                 ScopeMap = JsonDocument.Parse("{}").RootElement,
+                SingleUse = true,
                 SubjectMapping = "example",
             },
-            "accepted_audiences", "enabled", "max_lifetime_secs", "max_token_age_secs",
-            "scope_map", "subject_mapping");
+            "accepted_audiences", "allowed_client_ids", "enabled", "max_lifetime_secs",
+            "max_token_age_secs", "scope_map", "single_use", "subject_mapping");
         AssertKeys(new TokenExchangeTrustRequest());
     }
 
@@ -565,6 +573,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateFederationConfigRequest { IdpSigningCertPem = JsonNullable<string>.Of("example") },
             "idp_signing_cert_pem");
         AssertKeys(
+            new UpdateFederationConfigRequest { ManagesAccounts = true },
+            "manages_accounts");
+        AssertKeys(
             new UpdateFederationConfigRequest { MetadataUrl = JsonNullable<string>.Of("example") },
             "metadata_url");
         AssertKeys(
@@ -608,6 +619,7 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 Enabled = true,
                 IdpMetadataSigningCertPem = JsonNullable<string>.Of("example"),
                 IdpSigningCertPem = JsonNullable<string>.Of("example"),
+                ManagesAccounts = true,
                 MetadataUrl = JsonNullable<string>.Of("example"),
                 NativeLogin = new NativeLoginTrustRequest {  },
                 Provider = "example",
@@ -622,8 +634,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             "allowed_issuer_tenants", "apple_key_id", "apple_team_id", "attribute_map",
             "authorization_endpoint", "button_icon", "client_id", "client_secret",
             "enabled", "idp_metadata_signing_cert_pem", "idp_signing_cert_pem",
-            "metadata_url", "native_login", "provider", "provider_slug", "require_pkce",
-            "scopes", "token_endpoint", "token_exchange", "userinfo_endpoint");
+            "manages_accounts", "metadata_url", "native_login", "provider",
+            "provider_slug", "require_pkce", "scopes", "token_endpoint", "token_exchange",
+            "userinfo_endpoint");
         AssertKeys(new UpdateFederationConfigRequest());
         // §27.4 rule 5: an explicit null is sent as null, not omitted.
         AssertJson(new UpdateFederationConfigRequest { AppleKeyId = JsonNullable<string>.Null },
@@ -1128,6 +1141,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateWebhookRequest { Secret = Sensitive<string>.Wrap("example") },
             "secret");
         AssertKeys(
+            new UpdateWebhookRequest { SecretGraceSecs = 1 },
+            "secret_grace_secs");
+        AssertKeys(
             new UpdateWebhookRequest { Url = "example" },
             "url");
         AssertKeys(
@@ -1137,9 +1153,11 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 Events = Array.Empty<string>(),
                 RetryPolicy = new RetryPolicy { BackoffMultiplier = 1.0, InitialDelaySecs = 1L, MaxRetries = 1 },
                 Secret = Sensitive<string>.Wrap("example"),
+                SecretGraceSecs = 1,
                 Url = "example",
             },
-            "enabled", "events", "retry_policy", "secret", "url");
+            "enabled", "events", "retry_policy", "secret", "secret_grace_secs",
+            "url");
         AssertKeys(new UpdateWebhookRequest());
     }
 

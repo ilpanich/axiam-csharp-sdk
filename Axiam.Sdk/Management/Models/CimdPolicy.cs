@@ -41,12 +41,12 @@ public sealed record CimdPolicy
 {
     /// <summary>
     /// Permit an <c>http://</c> <c>client_id</c> and an <c>http://</c> fetch. **Development
-    /// only, and it does more than its name says.** AXIAM's shared SSRF guard couples the
-    /// scheme rule to the address rule — the same seam that lets an integration test point a
-    /// fetch at a loopback mock server — so a tenant that allows <c>http</c> also allows the
-    /// first hop to resolve to a private address. Redirect hops are validated strictly whatever
-    /// this says, and a public deployment that sets it has removed the control that makes
-    /// <c>169.254.169.254</c> unreachable.
+    /// only**, and without effect unless the server also sets
+    /// <c>AXIAM__OAUTH2__CIMD_ALLOW_HTTP=true</c> (off by default). Where both are on it does
+    /// more than its name says. AXIAM's shared SSRF guard couples the scheme rule to the
+    /// address rule, so the first hop may also resolve to a private or loopback address. Cloud
+    /// metadata endpoints (<c>169.254.169.254</c> among them) stay refused, and redirect hops
+    /// are validated strictly whatever this says.
     /// </summary>
     [JsonPropertyName("allow_http")]
     public bool? AllowHttp { get; init; }

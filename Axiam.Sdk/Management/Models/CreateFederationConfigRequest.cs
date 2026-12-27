@@ -113,6 +113,16 @@ public sealed record CreateFederationConfigRequest
     public string? IdpSigningCertPem { get; init; }
 
     /// <summary>
+    /// The provider manages its accounts: a person whose account is linked to it adds and
+    /// removes no provider link themselves (<c>403</c>, <c>reason_code</c>
+    /// <c>managed_by_provider</c>), and gets no first password by reset mail. Default
+    /// <c>false</c>. For an organization's own provider. Holds while the provider is disabled;
+    /// a change is audited (<c>federation.manages_accounts_changed</c>).
+    /// </summary>
+    [JsonPropertyName("manages_accounts")]
+    public bool? ManagesAccounts { get; init; }
+
+    /// <summary>
     /// OIDC discovery URL or SAML metadata URL.
     /// </summary>
     [JsonPropertyName("metadata_url")]

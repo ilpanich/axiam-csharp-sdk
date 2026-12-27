@@ -34,6 +34,15 @@ public sealed record TokenExchangeTrustRequest
     public IReadOnlyList<string>? AcceptedAudiences { get; init; }
 
     /// <summary>
+    /// The OAuth2 clients (<c>client_id</c>) that may exchange this provider's tokens. Empty
+    /// means any client registered for the exchange grant. At most 64 entries, none blank, each
+    /// a client of this tenant. **Omitted on an update, the stored list is kept**, unlike the
+    /// other members; send <c>[]</c> to clear it.
+    /// </summary>
+    [JsonPropertyName("allowed_client_ids")]
+    public IReadOnlyList<string>? AllowedClientIds { get; init; }
+
+    /// <summary>
     /// Off unless explicitly enabled. Configuring a provider for *login* is not agreement to
     /// accept its tokens as API credentials.
     /// </summary>
@@ -58,6 +67,13 @@ public sealed record TokenExchangeTrustRequest
     /// </summary>
     [JsonPropertyName("scope_map")]
     public JsonElement? ScopeMap { get; init; }
+
+    /// <summary>
+    /// Accept each token of this provider for one exchange only. <c>false</c> by default.
+    /// **Omitted on an update, the stored value is kept.**
+    /// </summary>
+    [JsonPropertyName("single_use")]
+    public bool? SingleUse { get; init; }
 
     /// <summary>
     /// <c>linked_only</c> (default) or <c>jit_provision</c>.

@@ -31,7 +31,8 @@ public sealed record ImportCaCertificateRequest
     public Sensitive<string>? PrivateKeyPem { get; init; }
 
     /// <summary>
-    /// PEM-encoded CA certificate.
+    /// PEM-encoded CA certificate: exactly one. A second PEM block is refused, and AXIAM stores
+    /// the certificate alone, without any text around it.
     /// </summary>
     [JsonPropertyName("public_cert_pem")]
     public required string PublicCertPem { get; init; }

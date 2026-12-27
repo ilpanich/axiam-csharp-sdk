@@ -94,9 +94,14 @@ EXPLICIT_NULL_FIELDS = {
 # and the value their absence reads as. `required` in C# makes System.Text.Json
 # THROW on a missing member; a plain non-required property with this default reads
 # it as the contract says. §27.15 note 6: `allow_sha1_signatures` absent (a server
-# before 1.0.0) is `false`.
+# before 1.0.0) is `false`. Contract 1.75 (§27.17 (p)) adds three a server up to
+# 1.7.1 does not send: `manages_accounts`, and `allowed_client_ids` and
+# `single_use` of the token-exchange block.
 ABSENT_READS_AS: dict[tuple[str, str], str] = {
     ("FederationConfigResponse", "allow_sha1_signatures"): "false",
+    ("FederationConfigResponse", "manages_accounts"): "false",
+    ("TokenExchangeTrustResponse", "single_use"): "false",
+    ("TokenExchangeTrustResponse", "allowed_client_ids"): "[]",
 }
 
 # `date-time` members typed `string` rather than `DateTimeOffset`. §31.3 rule 4 asks
@@ -1100,7 +1105,7 @@ def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
                     "(unset) is an absent member, <c>JsonNullable.Null</c> is an explicit JSON "
                     "<c>null</c>, anything else a value.")
         if (name, f["wire"]) in ABSENT_READS_AS:
-            doc += (f" -- A response that lacks the member (a server before 1.0.0) reads as "
+            doc += (f" -- A response that lacks the member (an older server) reads as "
                     f"<c>{ABSENT_READS_AS[(name, f['wire'])]}</c>.")
         body.extend(xmldoc(doc, "    "))
         body.append(f'    [JsonPropertyName("{f["wire"]}")]')
