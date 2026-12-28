@@ -1401,6 +1401,8 @@ contract 1.69; a token with no `kid`, such as one from an older server, is refus
 (`logout+jwt`) is not checked here, nor are §10.1 rules 10 and 11), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
 only thing separating a logout token from an ID token**), that `nonce` is *absent* (its
 presence is how an ID token gets replayed as one), that something is named, and freshness.
+The time checks allow `OidcClockSkewSeconds` of drift: at most 60 seconds, and 60 when the
+value is unset, zero or negative.
 
 It returns `Sid`/`Sub`/`Jti` rather than a bare `bool`: you have to know *which* session to
 end. **Dedup on `Jti` yourself** — delivery is at-least-once, so a valid token legitimately
