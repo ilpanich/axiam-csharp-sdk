@@ -212,7 +212,7 @@ is branding — selects which start operation to call.</p>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.html">IdTokenFailureReasons</a></dt>
-      <dd><p>The seven CONTRACT.md §12.3 rule 3 / §12.4 stable, machine-readable ID-token
+      <dd><p>The CONTRACT.md §12.3 rule 3 / §12.4 stable, machine-readable ID-token
 validation failure reason codes, carried on the resulting <a class="xref" href="Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_Reason">Reason</a>.
 Exact wire spelling — used verbatim, never translated or localized.</p>
 </dd>
@@ -328,8 +328,8 @@ is sent, and the value the provider's SDK is given.</p>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Auth.Oidc.RevokeParams.html">RevokeParams</a></dt>
-      <dd><p>Arguments to <a class="xref" href="Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_RevokeAsync_Axiam_Sdk_Auth_Oidc_RevokeParams_System_Threading_CancellationToken_">RevokeAsync(RevokeParams, CancellationToken)</a> (RFC 7009). Requires
-confidential-client credentials (§12.1 note 4).</p>
+      <dd><p>Arguments to <a class="xref" href="Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_RevokeAsync_Axiam_Sdk_Auth_Oidc_RevokeParams_System_Threading_CancellationToken_">RevokeAsync(RevokeParams, CancellationToken)</a> (RFC 7009). A public
+client needs no secret (§12.1 rule 4).</p>
 </dd>
     </dl>
     <dl class="jumplist">

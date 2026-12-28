@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class AxiamWebhooks | AXIAM .NET SDK ">
       
-      <meta name="description" content="Verifies the X-Axiam-Signature HMAC-SHA256 header AXIAM attaches to every webhook delivery (CONTRACT.md &#167;13, T-145). Mirrors the server&#39;s signer (crates/axiam-api-rest/src/webhook.rs&#39;s compute_signature_v2): the MAC covers the ASCII string &amp;lt;t&amp;gt;.&amp;lt;raw_body&amp;gt;, keyed with the webhook secret&#39;s raw UTF-8 bytes.">
+      <meta name="description" content="Verifies the X-Axiam-Signature header AXIAM attaches to every webhook delivery (CONTRACT.md &#167;13, T-145): t=&amp;lt;unix_seconds&amp;gt;,v1=&amp;lt;hex&amp;gt;,v2=&amp;lt;hex&amp;gt;, keyed with the webhook secret&#39;s raw UTF-8 bytes, where v1 is HMAC-SHA256 over &amp;lt;t&amp;gt;.&amp;lt;raw_body&amp;gt; and v2 is HMAC-SHA-512 over axiam-webhook-v2\n&amp;lt;t&amp;gt;\n&amp;lt;X-Axiam-Delivery&amp;gt;\n&amp;lt;X-Axiam-Event&amp;gt;\n&amp;lt;raw_body&amp;gt;. v2 covers the delivery id and the event type; v1 covers neither. After a secret change a version may occur twice. A server older than AXIAM 1.8.0 sends v1 only.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_Webhooks_AxiamWebhooks.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Webhooks.AxiamWebhooks%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Webhooks_AxiamWebhooks.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Webhooks.AxiamWebhooks%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Webhooks_AxiamWebhooks" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks" class="text-break">
     <span dir="auto">Class AxiamWebhooks</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -104,11 +104,13 @@
   <dl><dt>Assembly</dt><dd>Axiam.Sdk.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>Verifies the <code>X-Axiam-Signature</code> HMAC-SHA256 header AXIAM attaches to every webhook
-delivery (CONTRACT.md §13, T-145). Mirrors the server's signer
-(<code>crates/axiam-api-rest/src/webhook.rs</code>'s <code>compute_signature_v2</code>): the MAC covers
-the ASCII string <code>&lt;t&gt;.&lt;raw_body&gt;</code>, keyed with the webhook secret's raw
-UTF-8 bytes.</p>
+  <div class="markdown summary"><p>Verifies the <code>X-Axiam-Signature</code> header AXIAM attaches to every webhook delivery
+(CONTRACT.md §13, T-145): <code>t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;,v2=&lt;hex&gt;</code>, keyed with
+the webhook secret's raw UTF-8 bytes, where <code>v1</code> is <code>HMAC-SHA256</code> over
+<code>&lt;t&gt;.&lt;raw_body&gt;</code> and <code>v2</code> is <code>HMAC-SHA-512</code> over
+<code>axiam-webhook-v2\n&lt;t&gt;\n&lt;X-Axiam-Delivery&gt;\n&lt;X-Axiam-Event&gt;\n&lt;raw_body&gt;</code>.
+<code>v2</code> covers the delivery id and the event type; <code>v1</code> covers neither. After a secret
+change a version may occur twice. A server older than AXIAM 1.8.0 sends <code>v1</code> only.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -158,6 +160,14 @@ UTF-8 bytes.</p>
 
 
 
+  <h2 id="Axiam_Sdk_Webhooks_AxiamWebhooks_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>The SDK ships no deduplication store. Key on the webhook plus
+<a class="xref" href="Axiam.Sdk.Webhooks.WebhookEvent.html#Axiam_Sdk_Webhooks_WebhookEvent_DeliveryId">DeliveryId</a>, only from a result verified with <code>v2</code>; keep it at
+least as long as the webhook retries and never less than 24 hours; mark it done after the work
+succeeded; answer a done key with <code>2xx</code> and one still in progress with <code>503</code>; never key on
+the signature, <code>t</code> or the body. With a <code>v1</code> result there is
+no safe key.</p>
+</div>
 
 
   <h2 class="section" id="fields">Fields
@@ -167,12 +177,12 @@ UTF-8 bytes.</p>
 
   <h3 id="Axiam_Sdk_Webhooks_AxiamWebhooks_DefaultTolerance" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks.DefaultTolerance">
     <span dir="auto">DefaultTolerance</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The default freshness window (CONTRACT.md §13.2): a signature whose <code>t=</code> is
 more than this far in the past OR the future (relative to the
-<code>timeProvider</code> clock — see <a class="xref" href="Axiam.Sdk.Webhooks.AxiamWebhooks.html#Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_ReadOnlySpan_System_Byte__System_Nullable_System_TimeSpan__System_TimeProvider_">Verify(Sensitive&lt;string&gt;, string, ReadOnlySpan&lt;byte&gt;, TimeSpan?, TimeProvider?)</a>) is rejected.</p>
+<code>timeProvider</code> clock — see <code>Verify</code>) is rejected.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -203,9 +213,69 @@ more than this far in the past OR the future (relative to the
 
   <a id="Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks.Verify*" data-overload></a>
 
+  <h3 id="Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_ReadOnlySpan_System_Byte__Axiam_Sdk_Webhooks_WebhookVerifyOptions_System_TimeProvider_" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.ReadOnlySpan{System.Byte},Axiam.Sdk.Webhooks.WebhookVerifyOptions,System.TimeProvider)">
+    <span dir="auto">Verify(Sensitive&lt;string&gt;, string, ReadOnlySpan&lt;byte&gt;, WebhookVerifyOptions, TimeProvider?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Verifies a webhook delivery, checking <code>v2</code> when the header carries it and
+<code class="paramref">options</code> supplies both <a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_DeliveryId">DeliveryId</a> and
+<a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_EventType">EventType</a>. Then only <code>v2</code> decides: a mismatch fails
+even where a <code>v1</code> matches (CONTRACT.md §13.3 rule 9).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static WebhookEvent Verify(Sensitive&lt;string&gt; secret, string signatureHeader, ReadOnlySpan&lt;byte&gt; body, WebhookVerifyOptions options, TimeProvider? timeProvider = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>secret</code> <a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html">Sensitive</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd><p>The webhook's plaintext signing secret.</p>
+</dd>
+    <dt><code>signatureHeader</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The raw <code>X-Axiam-Signature</code> header value.</p>
+</dd>
+    <dt><code>body</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd><p>The exact raw bytes received off the wire.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerifyOptions.html">WebhookVerifyOptions</a></dt>
+    <dd><p>The two received header values, the <code>v2</code> policy and the tolerance.</p>
+</dd>
+    <dt><code>timeProvider</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timeprovider">TimeProvider</a></dt>
+    <dd><p>The clock; defaults to <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timeprovider.system">System</a>.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Axiam.Sdk.Webhooks.WebhookEvent.html">WebhookEvent</a></dt>
+    <dd><p>The verified <a class="xref" href="Axiam.Sdk.Webhooks.WebhookEvent.html">WebhookEvent</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerificationException.html">WebhookVerificationException</a></dt>
+    <dd><p>The delivery could not be verified.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks.Verify*" data-overload></a>
+
   <h3 id="Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_ReadOnlySpan_System_Byte__System_Nullable_System_TimeSpan__System_TimeProvider_" data-uid="Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.ReadOnlySpan{System.Byte},System.Nullable{System.TimeSpan},System.TimeProvider)">
     <span dir="auto">Verify(Sensitive&lt;string&gt;, string, ReadOnlySpan&lt;byte&gt;, TimeSpan?, TimeProvider?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Webhooks/AxiamWebhooks.cs/#L74"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Verifies a webhook delivery's <code>X-Axiam-Signature</code> header against
@@ -225,8 +295,9 @@ Its raw UTF-8 bytes are the HMAC key. Wrap a bare string with
 <a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html#Axiam_Sdk_Core_Sensitive_1_Wrap__0_">Wrap(T)</a>.</p>
 </dd>
     <dt><code>signatureHeader</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>The raw, unparsed <code>X-Axiam-Signature</code> header value — <code>t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;</code>,
-optionally with multiple <code>v1</code> entries during secret rotation.</p>
+    <dd><p>The raw, unparsed <code>X-Axiam-Signature</code> header value. This form is given no delivery id
+or event type, so it checks <code>v1</code>; use the overload that takes
+<a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerifyOptions.html">WebhookVerifyOptions</a> to check <code>v2</code>.</p>
 </dd>
     <dt><code>body</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
     <dd><p>The <b>exact raw bytes</b> received off the wire, before any JSON parsing. Re-serializing
@@ -264,8 +335,8 @@ fake <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timepro
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
     <dt><a class="xref" href="Axiam.Sdk.Webhooks.WebhookVerificationException.html">WebhookVerificationException</a></dt>
-    <dd><p>The header is malformed (no <code>v1</code>, more than one <code>t</code>, non-numeric <code>t</code>, or
-empty), no supplied <code>v1</code> matches the recomputed MAC, or <code>t</code> falls outside the
+    <dd><p>The secret is empty; or the header is malformed (no <code>v1</code> or <code>v2</code>, more than one <code>t</code>, non-numeric
+<code>t</code>, or empty), no supplied <code>v1</code> matches the recomputed MAC, or <code>t</code> falls outside the
 freshness tolerance. The exception message is always a fixed, generic reason string —
 never the expected signature or the secret (CONTRACT.md §13.3 rule 6).</p>
 </dd>

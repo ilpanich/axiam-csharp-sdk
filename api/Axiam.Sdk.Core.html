@@ -129,6 +129,12 @@ and gRPC transports cannot drift on the error taxonomy.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Core.ClientClosedError.html">ClientClosedError</a></dt>
+      <dd><p>A call was made on a client after <a class="xref" href="Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Dispose">Dispose()</a> (CONTRACT.md §18.1 rule 4). It is an
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.objectdisposedexception">ObjectDisposedException</a>, so handlers written for that type keep working.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Core.ConfigClampedEvent.html">ConfigClampedEvent</a></dt>
       <dd><p>Emitted at construction, once per caller-supplied setting the SDK clamped
 (CONTRACT.md §19.1, §19.2 rule 6).</p>

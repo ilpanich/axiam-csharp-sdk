@@ -13,6 +13,57 @@ references:
   commentId: N:Axiam.Sdk.Account
   fullName: Axiam.Sdk.Account
   nameWithType: Axiam.Sdk.Account
+- uid: Axiam.Sdk.Account.LinkProof
+  name: LinkProof
+  href: api/Axiam.Sdk.Account.LinkProof.html
+  commentId: T:Axiam.Sdk.Account.LinkProof
+  fullName: Axiam.Sdk.Account.LinkProof
+  nameWithType: LinkProof
+- uid: Axiam.Sdk.Account.LinkProof.Password(Axiam.Sdk.Core.Sensitive{System.String})
+  name: Password(Sensitive<string>)
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_Password_Axiam_Sdk_Core_Sensitive_System_String__
+  commentId: M:Axiam.Sdk.Account.LinkProof.Password(Axiam.Sdk.Core.Sensitive{System.String})
+  name.vb: Password(Sensitive(Of String))
+  fullName: Axiam.Sdk.Account.LinkProof.Password(Axiam.Sdk.Core.Sensitive<string>)
+  fullName.vb: Axiam.Sdk.Account.LinkProof.Password(Axiam.Sdk.Core.Sensitive(Of String))
+  nameWithType: LinkProof.Password(Sensitive<string>)
+  nameWithType.vb: LinkProof.Password(Sensitive(Of String))
+- uid: Axiam.Sdk.Account.LinkProof.Password*
+  name: Password
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_Password_
+  commentId: Overload:Axiam.Sdk.Account.LinkProof.Password
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkProof.Password
+  nameWithType: LinkProof.Password
+- uid: Axiam.Sdk.Account.LinkProof.StepUpToken(Axiam.Sdk.Core.Sensitive{System.String})
+  name: StepUpToken(Sensitive<string>)
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_StepUpToken_Axiam_Sdk_Core_Sensitive_System_String__
+  commentId: M:Axiam.Sdk.Account.LinkProof.StepUpToken(Axiam.Sdk.Core.Sensitive{System.String})
+  name.vb: StepUpToken(Sensitive(Of String))
+  fullName: Axiam.Sdk.Account.LinkProof.StepUpToken(Axiam.Sdk.Core.Sensitive<string>)
+  fullName.vb: Axiam.Sdk.Account.LinkProof.StepUpToken(Axiam.Sdk.Core.Sensitive(Of String))
+  nameWithType: LinkProof.StepUpToken(Sensitive<string>)
+  nameWithType.vb: LinkProof.StepUpToken(Sensitive(Of String))
+- uid: Axiam.Sdk.Account.LinkProof.StepUpToken*
+  name: StepUpToken
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_StepUpToken_
+  commentId: Overload:Axiam.Sdk.Account.LinkProof.StepUpToken
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkProof.StepUpToken
+  nameWithType: LinkProof.StepUpToken
+- uid: Axiam.Sdk.Account.LinkProof.ToString
+  name: ToString()
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_ToString
+  commentId: M:Axiam.Sdk.Account.LinkProof.ToString
+  fullName: Axiam.Sdk.Account.LinkProof.ToString()
+  nameWithType: LinkProof.ToString()
+- uid: Axiam.Sdk.Account.LinkProof.ToString*
+  name: ToString
+  href: api/Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_ToString_
+  commentId: Overload:Axiam.Sdk.Account.LinkProof.ToString
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkProof.ToString
+  nameWithType: LinkProof.ToString
 - uid: Axiam.Sdk.Account.LinkableProvider
   name: LinkableProvider
   href: api/Axiam.Sdk.Account.LinkableProvider.html
@@ -103,6 +154,19 @@ references:
   commentId: T:Axiam.Sdk.Account.LinkedProvider
   fullName: Axiam.Sdk.Account.LinkedProvider
   nameWithType: LinkedProvider
+- uid: Axiam.Sdk.Account.LinkedProvider.CanStepUp
+  name: CanStepUp
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_CanStepUp
+  commentId: P:Axiam.Sdk.Account.LinkedProvider.CanStepUp
+  fullName: Axiam.Sdk.Account.LinkedProvider.CanStepUp
+  nameWithType: LinkedProvider.CanStepUp
+- uid: Axiam.Sdk.Account.LinkedProvider.CanStepUp*
+  name: CanStepUp
+  href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_CanStepUp_
+  commentId: Overload:Axiam.Sdk.Account.LinkedProvider.CanStepUp
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.LinkedProvider.CanStepUp
+  nameWithType: LinkedProvider.CanStepUp
 - uid: Axiam.Sdk.Account.LinkedProvider.CreatedAt
   name: CreatedAt
   href: api/Axiam.Sdk.Account.LinkedProvider.html#Axiam_Sdk_Account_LinkedProvider_CreatedAt
@@ -251,6 +315,19 @@ references:
   commentId: T:Axiam.Sdk.Account.MyProviderLinks
   fullName: Axiam.Sdk.Account.MyProviderLinks
   nameWithType: MyProviderLinks
+- uid: Axiam.Sdk.Account.MyProviderLinks.FirstPassword
+  name: FirstPassword
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_FirstPassword
+  commentId: P:Axiam.Sdk.Account.MyProviderLinks.FirstPassword
+  fullName: Axiam.Sdk.Account.MyProviderLinks.FirstPassword
+  nameWithType: MyProviderLinks.FirstPassword
+- uid: Axiam.Sdk.Account.MyProviderLinks.FirstPassword*
+  name: FirstPassword
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_FirstPassword_
+  commentId: Overload:Axiam.Sdk.Account.MyProviderLinks.FirstPassword
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.MyProviderLinks.FirstPassword
+  nameWithType: MyProviderLinks.FirstPassword
 - uid: Axiam.Sdk.Account.MyProviderLinks.Links
   name: Links
   href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Links
@@ -264,6 +341,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.MyProviderLinks.Links
   nameWithType: MyProviderLinks.Links
+- uid: Axiam.Sdk.Account.MyProviderLinks.Managed
+  name: Managed
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Managed
+  commentId: P:Axiam.Sdk.Account.MyProviderLinks.Managed
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Managed
+  nameWithType: MyProviderLinks.Managed
+- uid: Axiam.Sdk.Account.MyProviderLinks.Managed*
+  name: Managed
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Managed_
+  commentId: Overload:Axiam.Sdk.Account.MyProviderLinks.Managed
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.MyProviderLinks.Managed
+  nameWithType: MyProviderLinks.Managed
 - uid: Axiam.Sdk.Account.MyProviderLinks.Providers
   name: Providers
   href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_Providers
@@ -277,6 +367,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.MyProviderLinks.Providers
   nameWithType: MyProviderLinks.Providers
+- uid: Axiam.Sdk.Account.MyProviderLinks.StepUp
+  name: StepUp
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_StepUp
+  commentId: P:Axiam.Sdk.Account.MyProviderLinks.StepUp
+  fullName: Axiam.Sdk.Account.MyProviderLinks.StepUp
+  nameWithType: MyProviderLinks.StepUp
+- uid: Axiam.Sdk.Account.MyProviderLinks.StepUp*
+  name: StepUp
+  href: api/Axiam.Sdk.Account.MyProviderLinks.html#Axiam_Sdk_Account_MyProviderLinks_StepUp_
+  commentId: Overload:Axiam.Sdk.Account.MyProviderLinks.StepUp
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.MyProviderLinks.StepUp
+  nameWithType: MyProviderLinks.StepUp
 - uid: Axiam.Sdk.Account.PasswordResetConfirmation
   name: PasswordResetConfirmation
   href: api/Axiam.Sdk.Account.PasswordResetConfirmation.html
@@ -431,6 +534,129 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.PasswordResetRequest.TenantSlug
   nameWithType: PasswordResetRequest.TenantSlug
+- uid: Axiam.Sdk.Account.ProviderLinkOffer
+  name: ProviderLinkOffer
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html
+  commentId: T:Axiam.Sdk.Account.ProviderLinkOffer
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer
+  nameWithType: ProviderLinkOffer
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.Email
+  name: Email
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_Email
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.Email
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.Email
+  nameWithType: ProviderLinkOffer.Email
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.Email*
+  name: Email
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_Email_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.Email
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.Email
+  nameWithType: ProviderLinkOffer.Email
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExpiresInSecs
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs
+  nameWithType: ProviderLinkOffer.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs*
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExpiresInSecs_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExpiresInSecs
+  nameWithType: ProviderLinkOffer.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalAccount
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount
+  nameWithType: ProviderLinkOffer.ExternalAccount
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount*
+  name: ExternalAccount
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalAccount_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount
+  nameWithType: ProviderLinkOffer.ExternalAccount
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExternalName
+  name: ExternalName
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalName
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.ExternalName
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExternalName
+  nameWithType: ProviderLinkOffer.ExternalName
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ExternalName*
+  name: ExternalName
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalName_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.ExternalName
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ExternalName
+  nameWithType: ProviderLinkOffer.ExternalName
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_FederationConfigId
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId
+  nameWithType: ProviderLinkOffer.FederationConfigId
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId*
+  name: FederationConfigId
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_FederationConfigId_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.FederationConfigId
+  nameWithType: ProviderLinkOffer.FederationConfigId
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug
+  name: OrgSlug
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_OrgSlug
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug
+  nameWithType: ProviderLinkOffer.OrgSlug
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug*
+  name: OrgSlug
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_OrgSlug_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.OrgSlug
+  nameWithType: ProviderLinkOffer.OrgSlug
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ProviderKind
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind
+  nameWithType: ProviderLinkOffer.ProviderKind
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind*
+  name: ProviderKind
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ProviderKind_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ProviderKind
+  nameWithType: ProviderLinkOffer.ProviderKind
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ProviderName
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ProviderName
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.ProviderName
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ProviderName
+  nameWithType: ProviderLinkOffer.ProviderName
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.ProviderName*
+  name: ProviderName
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ProviderName_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.ProviderName
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.ProviderName
+  nameWithType: ProviderLinkOffer.ProviderName
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug
+  name: TenantSlug
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_TenantSlug
+  commentId: P:Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug
+  nameWithType: ProviderLinkOffer.TenantSlug
+- uid: Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug*
+  name: TenantSlug
+  href: api/Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_TenantSlug_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkOffer.TenantSlug
+  nameWithType: ProviderLinkOffer.TenantSlug
 - uid: Axiam.Sdk.Account.ProviderLinkResult
   name: ProviderLinkResult
   href: api/Axiam.Sdk.Account.ProviderLinkResult.html
@@ -508,6 +734,38 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Account.ProviderLinkStart.State
   nameWithType: ProviderLinkStart.State
+- uid: Axiam.Sdk.Account.ProviderLinkStepUp
+  name: ProviderLinkStepUp
+  href: api/Axiam.Sdk.Account.ProviderLinkStepUp.html
+  commentId: T:Axiam.Sdk.Account.ProviderLinkStepUp
+  fullName: Axiam.Sdk.Account.ProviderLinkStepUp
+  nameWithType: ProviderLinkStepUp
+- uid: Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkStepUp.html#Axiam_Sdk_Account_ProviderLinkStepUp_ExpiresInSecs
+  commentId: P:Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs
+  fullName: Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs
+  nameWithType: ProviderLinkStepUp.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs*
+  name: ExpiresInSecs
+  href: api/Axiam.Sdk.Account.ProviderLinkStepUp.html#Axiam_Sdk_Account_ProviderLinkStepUp_ExpiresInSecs_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkStepUp.ExpiresInSecs
+  nameWithType: ProviderLinkStepUp.ExpiresInSecs
+- uid: Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken
+  name: StepUpToken
+  href: api/Axiam.Sdk.Account.ProviderLinkStepUp.html#Axiam_Sdk_Account_ProviderLinkStepUp_StepUpToken
+  commentId: P:Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken
+  fullName: Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken
+  nameWithType: ProviderLinkStepUp.StepUpToken
+- uid: Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken*
+  name: StepUpToken
+  href: api/Axiam.Sdk.Account.ProviderLinkStepUp.html#Axiam_Sdk_Account_ProviderLinkStepUp_StepUpToken_
+  commentId: Overload:Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken
+  isSpec: "True"
+  fullName: Axiam.Sdk.Account.ProviderLinkStepUp.StepUpToken
+  nameWithType: ProviderLinkStepUp.StepUpToken
 - uid: Axiam.Sdk.Amqp
   name: Axiam.Sdk.Amqp
   href: api/Axiam.Sdk.Amqp.html
@@ -882,6 +1140,22 @@ references:
   commentId: F:Axiam.Sdk.Amqp.ReplayGuard.DefaultSkew
   fullName: Axiam.Sdk.Amqp.ReplayGuard.DefaultSkew
   nameWithType: ReplayGuard.DefaultSkew
+- uid: Axiam.Sdk.Amqp.ReplayGuard.Forget(System.String)
+  name: Forget(string)
+  href: api/Axiam.Sdk.Amqp.ReplayGuard.html#Axiam_Sdk_Amqp_ReplayGuard_Forget_System_String_
+  commentId: M:Axiam.Sdk.Amqp.ReplayGuard.Forget(System.String)
+  name.vb: Forget(String)
+  fullName: Axiam.Sdk.Amqp.ReplayGuard.Forget(string)
+  fullName.vb: Axiam.Sdk.Amqp.ReplayGuard.Forget(String)
+  nameWithType: ReplayGuard.Forget(string)
+  nameWithType.vb: ReplayGuard.Forget(String)
+- uid: Axiam.Sdk.Amqp.ReplayGuard.Forget*
+  name: Forget
+  href: api/Axiam.Sdk.Amqp.ReplayGuard.html#Axiam_Sdk_Amqp_ReplayGuard_Forget_
+  commentId: Overload:Axiam.Sdk.Amqp.ReplayGuard.Forget
+  isSpec: "True"
+  fullName: Axiam.Sdk.Amqp.ReplayGuard.Forget
+  nameWithType: ReplayGuard.Forget
 - uid: Axiam.Sdk.Amqp.ReplayGuard.MinKeyVersion
   name: MinKeyVersion
   href: api/Axiam.Sdk.Amqp.ReplayGuard.html#Axiam_Sdk_Amqp_ReplayGuard_MinKeyVersion
@@ -1220,12 +1494,51 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.SuccessRedirect
   nameWithType: AxiamOidcLoginOptions.SuccessRedirect
+- uid: Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId
+  name: TenantId
+  href: api/Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.html#Axiam_Sdk_AspNetCore_AxiamOidcLoginOptions_TenantId
+  commentId: P:Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId
+  fullName: Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId
+  nameWithType: AxiamOidcLoginOptions.TenantId
+- uid: Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId*
+  name: TenantId
+  href: api/Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.html#Axiam_Sdk_AspNetCore_AxiamOidcLoginOptions_TenantId_
+  commentId: Overload:Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId
+  isSpec: "True"
+  fullName: Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions.TenantId
+  nameWithType: AxiamOidcLoginOptions.TenantId
 - uid: Axiam.Sdk.AspNetCore.AxiamOptions
   name: AxiamOptions
   href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html
   commentId: T:Axiam.Sdk.AspNetCore.AxiamOptions
   fullName: Axiam.Sdk.AspNetCore.AxiamOptions
   nameWithType: AxiamOptions
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_AcceptAnyTenantAudience
+  commentId: P:Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience
+  nameWithType: AxiamOptions.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience*
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_AcceptAnyTenantAudience_
+  commentId: Overload:Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience
+  isSpec: "True"
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptAnyTenantAudience
+  nameWithType: AxiamOptions.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_AcceptPermissionTokens
+  commentId: P:Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens
+  nameWithType: AxiamOptions.AcceptPermissionTokens
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens*
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_AcceptPermissionTokens_
+  commentId: Overload:Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens
+  isSpec: "True"
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.AcceptPermissionTokens
+  nameWithType: AxiamOptions.AcceptPermissionTokens
 - uid: Axiam.Sdk.AspNetCore.AxiamOptions.BaseUrl
   name: BaseUrl
   href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_BaseUrl
@@ -1304,6 +1617,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudience
   nameWithType: AxiamOptions.ExpectedAudience
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ExpectedAudiences
+  commentId: P:Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences
+  nameWithType: AxiamOptions.ExpectedAudiences
+- uid: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences*
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ExpectedAudiences_
+  commentId: Overload:Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences
+  isSpec: "True"
+  fullName: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedAudiences
+  nameWithType: AxiamOptions.ExpectedAudiences
 - uid: Axiam.Sdk.AspNetCore.AxiamOptions.ExpectedIssuer
   name: ExpectedIssuer
   href: api/Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ExpectedIssuer
@@ -1513,6 +1839,25 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AspNetCore.AxiamPolicyProvider.GetPolicyAsync
   nameWithType: AxiamPolicyProvider.GetPolicyAsync
+- uid: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions
+  name: AxiamPrincipalExtensions
+  href: api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.html
+  commentId: T:Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions
+  fullName: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions
+  nameWithType: AxiamPrincipalExtensions
+- uid: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions(System.Security.Claims.ClaimsPrincipal)
+  name: GetAxiamPermissions(ClaimsPrincipal)
+  href: api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.html#Axiam_Sdk_AspNetCore_AxiamPrincipalExtensions_GetAxiamPermissions_System_Security_Claims_ClaimsPrincipal_
+  commentId: M:Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions(System.Security.Claims.ClaimsPrincipal)
+  fullName: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions(System.Security.Claims.ClaimsPrincipal)
+  nameWithType: AxiamPrincipalExtensions.GetAxiamPermissions(ClaimsPrincipal)
+- uid: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions*
+  name: GetAxiamPermissions
+  href: api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.html#Axiam_Sdk_AspNetCore_AxiamPrincipalExtensions_GetAxiamPermissions_
+  commentId: Overload:Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions
+  isSpec: "True"
+  fullName: Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.GetAxiamPermissions
+  nameWithType: AxiamPrincipalExtensions.GetAxiamPermissions
 - uid: Axiam.Sdk.AspNetCore.AxiamRequirement
   name: AxiamRequirement
   href: api/Axiam.Sdk.AspNetCore.AxiamRequirement.html
@@ -1986,6 +2331,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Auth.DpopVerifier.DpopRequest.Now
   nameWithType: DpopVerifier.DpopRequest.Now
+- uid: Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString
+  name: ToString()
+  href: api/Axiam.Sdk.Auth.DpopVerifier.DpopRequest.html#Axiam_Sdk_Auth_DpopVerifier_DpopRequest_ToString
+  commentId: M:Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString
+  fullName: Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString()
+  nameWithType: DpopVerifier.DpopRequest.ToString()
+- uid: Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString*
+  name: ToString
+  href: api/Axiam.Sdk.Auth.DpopVerifier.DpopRequest.html#Axiam_Sdk_Auth_DpopVerifier_DpopRequest_ToString_
+  commentId: Overload:Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.DpopVerifier.DpopRequest.ToString
+  nameWithType: DpopVerifier.DpopRequest.ToString
 - uid: Axiam.Sdk.Auth.DpopVerifier.IJtiStore
   name: DpopVerifier.IJtiStore
   href: api/Axiam.Sdk.Auth.DpopVerifier.IJtiStore.html
@@ -2231,6 +2589,32 @@ references:
   fullName.vb: Axiam.Sdk.Auth.JwksVerifier.New
   nameWithType: JwksVerifier.JwksVerifier
   nameWithType.vb: JwksVerifier.New
+- uid: Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptAnyTenantAudience
+  commentId: P:Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience
+  fullName: Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience
+  nameWithType: JwksVerifier.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience*
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptAnyTenantAudience_
+  commentId: Overload:Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.JwksVerifier.AcceptAnyTenantAudience
+  nameWithType: JwksVerifier.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptPermissionTokens
+  commentId: P:Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens
+  fullName: Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens
+  nameWithType: JwksVerifier.AcceptPermissionTokens
+- uid: Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens*
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptPermissionTokens_
+  commentId: Overload:Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.JwksVerifier.AcceptPermissionTokens
+  nameWithType: JwksVerifier.AcceptPermissionTokens
 - uid: Axiam.Sdk.Auth.JwksVerifier.CertificateThumbprintS256(System.Byte[])
   name: CertificateThumbprintS256(byte[])
   href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_CertificateThumbprintS256_System_Byte___
@@ -2253,6 +2637,32 @@ references:
   commentId: F:Axiam.Sdk.Auth.JwksVerifier.ClockSkewLeeway
   fullName: Axiam.Sdk.Auth.JwksVerifier.ClockSkewLeeway
   nameWithType: JwksVerifier.ClockSkewLeeway
+- uid: Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_ExpectedAudiences
+  commentId: P:Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences
+  fullName: Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences
+  nameWithType: JwksVerifier.ExpectedAudiences
+- uid: Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences*
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_ExpectedAudiences_
+  commentId: Overload:Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.JwksVerifier.ExpectedAudiences
+  nameWithType: JwksVerifier.ExpectedAudiences
+- uid: Axiam.Sdk.Auth.JwksVerifier.ReadPermissions(System.Text.Json.JsonElement)
+  name: ReadPermissions(JsonElement)
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_ReadPermissions_System_Text_Json_JsonElement_
+  commentId: M:Axiam.Sdk.Auth.JwksVerifier.ReadPermissions(System.Text.Json.JsonElement)
+  fullName: Axiam.Sdk.Auth.JwksVerifier.ReadPermissions(System.Text.Json.JsonElement)
+  nameWithType: JwksVerifier.ReadPermissions(JsonElement)
+- uid: Axiam.Sdk.Auth.JwksVerifier.ReadPermissions*
+  name: ReadPermissions
+  href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_ReadPermissions_
+  commentId: Overload:Axiam.Sdk.Auth.JwksVerifier.ReadPermissions
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.JwksVerifier.ReadPermissions
+  nameWithType: JwksVerifier.ReadPermissions
 - uid: Axiam.Sdk.Auth.JwksVerifier.VerifyAsync(System.String,System.String,System.Threading.CancellationToken)
   name: VerifyAsync(string, string, CancellationToken)
   href: api/Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_VerifyAsync_System_String_System_String_System_Threading_CancellationToken_
@@ -3038,6 +3448,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Auth.Oidc.CibaUserHint.Member
   nameWithType: CibaUserHint.Member
+- uid: Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString
+  name: ToString()
+  href: api/Axiam.Sdk.Auth.Oidc.CibaUserHint.html#Axiam_Sdk_Auth_Oidc_CibaUserHint_ToString
+  commentId: M:Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString
+  fullName: Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString()
+  nameWithType: CibaUserHint.ToString()
+- uid: Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString*
+  name: ToString
+  href: api/Axiam.Sdk.Auth.Oidc.CibaUserHint.html#Axiam_Sdk_Auth_Oidc_CibaUserHint_ToString_
+  commentId: Overload:Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.Oidc.CibaUserHint.ToString
+  nameWithType: CibaUserHint.ToString
 - uid: Axiam.Sdk.Auth.Oidc.CibaUserHint.Value
   name: Value
   href: api/Axiam.Sdk.Auth.Oidc.CibaUserHint.html#Axiam_Sdk_Auth_Oidc_CibaUserHint_Value
@@ -4071,6 +4494,12 @@ references:
   commentId: T:Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons
   fullName: Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons
   nameWithType: IdTokenFailureReasons
+- uid: Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.IdTokenMissing
+  name: IdTokenMissing
+  href: api/Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.html#Axiam_Sdk_Auth_Oidc_IdTokenFailureReasons_IdTokenMissing
+  commentId: F:Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.IdTokenMissing
+  fullName: Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.IdTokenMissing
+  nameWithType: IdTokenFailureReasons.IdTokenMissing
 - uid: Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.InvalidAlg
   name: InvalidAlg
   href: api/Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.html#Axiam_Sdk_Auth_Oidc_IdTokenFailureReasons_InvalidAlg
@@ -6587,6 +7016,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.Audience
   nameWithType: TokenExchangeParams.Audience
+- uid: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp
+  name: ClientIp
+  href: api/Axiam.Sdk.Auth.Oidc.TokenExchangeParams.html#Axiam_Sdk_Auth_Oidc_TokenExchangeParams_ClientIp
+  commentId: P:Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp
+  fullName: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp
+  nameWithType: TokenExchangeParams.ClientIp
+- uid: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp*
+  name: ClientIp
+  href: api/Axiam.Sdk.Auth.Oidc.TokenExchangeParams.html#Axiam_Sdk_Auth_Oidc_TokenExchangeParams_ClientIp_
+  commentId: Overload:Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp
+  isSpec: "True"
+  fullName: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.ClientIp
+  nameWithType: TokenExchangeParams.ClientIp
 - uid: Axiam.Sdk.Auth.Oidc.TokenExchangeParams.Configuration
   name: Configuration
   href: api/Axiam.Sdk.Auth.Oidc.TokenExchangeParams.html#Axiam_Sdk_Auth_Oidc_TokenExchangeParams_Configuration
@@ -7348,6 +7790,22 @@ references:
   fullName.vb: Axiam.Sdk.AxiamClient.New
   nameWithType: AxiamClient.AxiamClient
   nameWithType.vb: AxiamClient.New
+- uid: Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},Axiam.Sdk.Account.LinkProof,System.Threading.CancellationToken)
+  name: AcceptProviderLinkOfferAsync(Sensitive<string>, LinkProof?, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_AcceptProviderLinkOfferAsync_Axiam_Sdk_Core_Sensitive_System_String__Axiam_Sdk_Account_LinkProof_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},Axiam.Sdk.Account.LinkProof,System.Threading.CancellationToken)
+  name.vb: AcceptProviderLinkOfferAsync(Sensitive(Of String), LinkProof, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive<string>, Axiam.Sdk.Account.LinkProof?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive(Of String), Axiam.Sdk.Account.LinkProof, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.AcceptProviderLinkOfferAsync(Sensitive<string>, LinkProof?, CancellationToken)
+  nameWithType.vb: AxiamClient.AcceptProviderLinkOfferAsync(Sensitive(Of String), LinkProof, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync*
+  name: AcceptProviderLinkOfferAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_AcceptProviderLinkOfferAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.AcceptProviderLinkOfferAsync
+  nameWithType: AxiamClient.AcceptProviderLinkOfferAsync
 - uid: Axiam.Sdk.AxiamClient.AccessTokenType
   name: AccessTokenType
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_AccessTokenType
@@ -7540,6 +7998,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.CompleteProviderLinkAsync
   nameWithType: AxiamClient.CompleteProviderLinkAsync
+- uid: Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name: CompleteProviderLinkStepUpAsync(string, Sensitive<string>, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_CompleteProviderLinkStepUpAsync_System_String_Axiam_Sdk_Core_Sensitive_System_String__System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name.vb: CompleteProviderLinkStepUpAsync(String, Sensitive(Of String), CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync(string, Axiam.Sdk.Core.Sensitive<string>, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync(String, Axiam.Sdk.Core.Sensitive(Of String), System.Threading.CancellationToken)
+  nameWithType: AxiamClient.CompleteProviderLinkStepUpAsync(string, Sensitive<string>, CancellationToken)
+  nameWithType.vb: AxiamClient.CompleteProviderLinkStepUpAsync(String, Sensitive(Of String), CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync*
+  name: CompleteProviderLinkStepUpAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_CompleteProviderLinkStepUpAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.CompleteProviderLinkStepUpAsync
+  nameWithType: AxiamClient.CompleteProviderLinkStepUpAsync
 - uid: Axiam.Sdk.AxiamClient.ConfirmPasswordResetAsync(Axiam.Sdk.Account.PasswordResetConfirmation,System.Threading.CancellationToken)
   name: ConfirmPasswordResetAsync(PasswordResetConfirmation, CancellationToken)
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_ConfirmPasswordResetAsync_Axiam_Sdk_Account_PasswordResetConfirmation_System_Threading_CancellationToken_
@@ -7553,6 +8027,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.ConfirmPasswordResetAsync
   nameWithType: AxiamClient.ConfirmPasswordResetAsync
+- uid: Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name: DeclineProviderLinkOfferAsync(Sensitive<string>, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_DeclineProviderLinkOfferAsync_Axiam_Sdk_Core_Sensitive_System_String__System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name.vb: DeclineProviderLinkOfferAsync(Sensitive(Of String), CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive<string>, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive(Of String), System.Threading.CancellationToken)
+  nameWithType: AxiamClient.DeclineProviderLinkOfferAsync(Sensitive<string>, CancellationToken)
+  nameWithType.vb: AxiamClient.DeclineProviderLinkOfferAsync(Sensitive(Of String), CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync*
+  name: DeclineProviderLinkOfferAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_DeclineProviderLinkOfferAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.DeclineProviderLinkOfferAsync
+  nameWithType: AxiamClient.DeclineProviderLinkOfferAsync
 - uid: Axiam.Sdk.AxiamClient.DefaultCibaIntervalSeconds
   name: DefaultCibaIntervalSeconds
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_DefaultCibaIntervalSeconds
@@ -7666,6 +8156,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.Federation
   nameWithType: AxiamClient.Federation
+- uid: Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name: GetProviderLinkOfferAsync(Sensitive<string>, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_GetProviderLinkOfferAsync_Axiam_Sdk_Core_Sensitive_System_String__System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive{System.String},System.Threading.CancellationToken)
+  name.vb: GetProviderLinkOfferAsync(Sensitive(Of String), CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive<string>, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync(Axiam.Sdk.Core.Sensitive(Of String), System.Threading.CancellationToken)
+  nameWithType: AxiamClient.GetProviderLinkOfferAsync(Sensitive<string>, CancellationToken)
+  nameWithType.vb: AxiamClient.GetProviderLinkOfferAsync(Sensitive(Of String), CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync*
+  name: GetProviderLinkOfferAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_GetProviderLinkOfferAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.GetProviderLinkOfferAsync
+  nameWithType: AxiamClient.GetProviderLinkOfferAsync
 - uid: Axiam.Sdk.AxiamClient.Groups
   name: Groups
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Groups
@@ -8471,6 +8977,38 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.StartProviderLinkAsync
   nameWithType: AxiamClient.StartProviderLinkAsync
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync(System.Guid,System.String,System.Threading.CancellationToken)
+  name: StartProviderLinkStepUpAsync(Guid, string, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkStepUpAsync_System_Guid_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync(System.Guid,System.String,System.Threading.CancellationToken)
+  name.vb: StartProviderLinkStepUpAsync(Guid, String, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync(System.Guid, string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync(System.Guid, String, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.StartProviderLinkStepUpAsync(Guid, string, CancellationToken)
+  nameWithType.vb: AxiamClient.StartProviderLinkStepUpAsync(Guid, String, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync*
+  name: StartProviderLinkStepUpAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkStepUpAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkStepUpAsync
+  nameWithType: AxiamClient.StartProviderLinkStepUpAsync
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync(System.Guid,System.String,Axiam.Sdk.Account.LinkProof,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: StartProviderLinkWithProofAsync(Guid, string, LinkProof, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkWithProofAsync_System_Guid_System_String_Axiam_Sdk_Account_LinkProof_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync(System.Guid,System.String,Axiam.Sdk.Account.LinkProof,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: StartProviderLinkWithProofAsync(Guid, String, LinkProof, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync(System.Guid, string, Axiam.Sdk.Account.LinkProof, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync(System.Guid, String, Axiam.Sdk.Account.LinkProof, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.StartProviderLinkWithProofAsync(Guid, string, LinkProof, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: AxiamClient.StartProviderLinkWithProofAsync(Guid, String, LinkProof, Sensitive(Of String)?, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync*
+  name: StartProviderLinkWithProofAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_StartProviderLinkWithProofAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.StartProviderLinkWithProofAsync
+  nameWithType: AxiamClient.StartProviderLinkWithProofAsync
 - uid: Axiam.Sdk.AxiamClient.Tenants
   name: Tenants
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Tenants
@@ -8622,6 +9160,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.UnlinkProviderAsync
   nameWithType: AxiamClient.UnlinkProviderAsync
+- uid: Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync(System.Guid,Axiam.Sdk.Account.LinkProof,System.Threading.CancellationToken)
+  name: UnlinkProviderWithProofAsync(Guid, LinkProof, CancellationToken)
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UnlinkProviderWithProofAsync_System_Guid_Axiam_Sdk_Account_LinkProof_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync(System.Guid,Axiam.Sdk.Account.LinkProof,System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync(System.Guid, Axiam.Sdk.Account.LinkProof, System.Threading.CancellationToken)
+  nameWithType: AxiamClient.UnlinkProviderWithProofAsync(Guid, LinkProof, CancellationToken)
+- uid: Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync*
+  name: UnlinkProviderWithProofAsync
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UnlinkProviderWithProofAsync_
+  commentId: Overload:Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.UnlinkProviderWithProofAsync
+  nameWithType: AxiamClient.UnlinkProviderWithProofAsync
 - uid: Axiam.Sdk.AxiamClient.UpdateClientRegistrationAsync(System.String,Axiam.Sdk.Core.Sensitive{System.String},Axiam.Sdk.Auth.Oidc.ClientRegistration,System.Threading.CancellationToken)
   name: UpdateClientRegistrationAsync(string, Sensitive<string>, ClientRegistration, CancellationToken)
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_UpdateClientRegistrationAsync_System_String_Axiam_Sdk_Core_Sensitive_System_String__Axiam_Sdk_Auth_Oidc_ClientRegistration_System_Threading_CancellationToken_
@@ -8954,6 +9505,19 @@ references:
   fullName.vb: Axiam.Sdk.Core.AuthError.New
   nameWithType: AuthError.AuthError
   nameWithType.vb: AuthError.New
+- uid: Axiam.Sdk.Core.AuthError.ErrorCode
+  name: ErrorCode
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ErrorCode
+  commentId: P:Axiam.Sdk.Core.AuthError.ErrorCode
+  fullName: Axiam.Sdk.Core.AuthError.ErrorCode
+  nameWithType: AuthError.ErrorCode
+- uid: Axiam.Sdk.Core.AuthError.ErrorCode*
+  name: ErrorCode
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ErrorCode_
+  commentId: Overload:Axiam.Sdk.Core.AuthError.ErrorCode
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthError.ErrorCode
+  nameWithType: AuthError.ErrorCode
 - uid: Axiam.Sdk.Core.AuthError.Reason
   name: Reason
   href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_Reason
@@ -8967,6 +9531,32 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Core.AuthError.Reason
   nameWithType: AuthError.Reason
+- uid: Axiam.Sdk.Core.AuthError.ReasonCode
+  name: ReasonCode
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ReasonCode
+  commentId: P:Axiam.Sdk.Core.AuthError.ReasonCode
+  fullName: Axiam.Sdk.Core.AuthError.ReasonCode
+  nameWithType: AuthError.ReasonCode
+- uid: Axiam.Sdk.Core.AuthError.ReasonCode*
+  name: ReasonCode
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ReasonCode_
+  commentId: Overload:Axiam.Sdk.Core.AuthError.ReasonCode
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthError.ReasonCode
+  nameWithType: AuthError.ReasonCode
+- uid: Axiam.Sdk.Core.AuthError.ServerMessage
+  name: ServerMessage
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ServerMessage
+  commentId: P:Axiam.Sdk.Core.AuthError.ServerMessage
+  fullName: Axiam.Sdk.Core.AuthError.ServerMessage
+  nameWithType: AuthError.ServerMessage
+- uid: Axiam.Sdk.Core.AuthError.ServerMessage*
+  name: ServerMessage
+  href: api/Axiam.Sdk.Core.AuthError.html#Axiam_Sdk_Core_AuthError_ServerMessage_
+  commentId: Overload:Axiam.Sdk.Core.AuthError.ServerMessage
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthError.ServerMessage
+  nameWithType: AuthError.ServerMessage
 - uid: Axiam.Sdk.Core.AuthzError
   name: AuthzError
   href: api/Axiam.Sdk.Core.AuthzError.html
@@ -9014,6 +9604,45 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Core.AuthzError.Action
   nameWithType: AuthzError.Action
+- uid: Axiam.Sdk.Core.AuthzError.ErrorCode
+  name: ErrorCode
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ErrorCode
+  commentId: P:Axiam.Sdk.Core.AuthzError.ErrorCode
+  fullName: Axiam.Sdk.Core.AuthzError.ErrorCode
+  nameWithType: AuthzError.ErrorCode
+- uid: Axiam.Sdk.Core.AuthzError.ErrorCode*
+  name: ErrorCode
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ErrorCode_
+  commentId: Overload:Axiam.Sdk.Core.AuthzError.ErrorCode
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthzError.ErrorCode
+  nameWithType: AuthzError.ErrorCode
+- uid: Axiam.Sdk.Core.AuthzError.LinkOffer
+  name: LinkOffer
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_LinkOffer
+  commentId: P:Axiam.Sdk.Core.AuthzError.LinkOffer
+  fullName: Axiam.Sdk.Core.AuthzError.LinkOffer
+  nameWithType: AuthzError.LinkOffer
+- uid: Axiam.Sdk.Core.AuthzError.LinkOffer*
+  name: LinkOffer
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_LinkOffer_
+  commentId: Overload:Axiam.Sdk.Core.AuthzError.LinkOffer
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthzError.LinkOffer
+  nameWithType: AuthzError.LinkOffer
+- uid: Axiam.Sdk.Core.AuthzError.ReasonCode
+  name: ReasonCode
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ReasonCode
+  commentId: P:Axiam.Sdk.Core.AuthzError.ReasonCode
+  fullName: Axiam.Sdk.Core.AuthzError.ReasonCode
+  nameWithType: AuthzError.ReasonCode
+- uid: Axiam.Sdk.Core.AuthzError.ReasonCode*
+  name: ReasonCode
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ReasonCode_
+  commentId: Overload:Axiam.Sdk.Core.AuthzError.ReasonCode
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthzError.ReasonCode
+  nameWithType: AuthzError.ReasonCode
 - uid: Axiam.Sdk.Core.AuthzError.ResourceId
   name: ResourceId
   href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ResourceId
@@ -9027,6 +9656,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Core.AuthzError.ResourceId
   nameWithType: AuthzError.ResourceId
+- uid: Axiam.Sdk.Core.AuthzError.ServerMessage
+  name: ServerMessage
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ServerMessage
+  commentId: P:Axiam.Sdk.Core.AuthzError.ServerMessage
+  fullName: Axiam.Sdk.Core.AuthzError.ServerMessage
+  nameWithType: AuthzError.ServerMessage
+- uid: Axiam.Sdk.Core.AuthzError.ServerMessage*
+  name: ServerMessage
+  href: api/Axiam.Sdk.Core.AuthzError.html#Axiam_Sdk_Core_AuthzError_ServerMessage_
+  commentId: Overload:Axiam.Sdk.Core.AuthzError.ServerMessage
+  isSpec: "True"
+  fullName: Axiam.Sdk.Core.AuthzError.ServerMessage
+  nameWithType: AuthzError.ServerMessage
 - uid: Axiam.Sdk.Core.AxiamReasonCode
   name: AxiamReasonCode
   href: api/Axiam.Sdk.Core.AxiamReasonCode.html
@@ -9051,6 +9693,31 @@ references:
   commentId: F:Axiam.Sdk.Core.AxiamReasonCode.NoGrant
   fullName: Axiam.Sdk.Core.AxiamReasonCode.NoGrant
   nameWithType: AxiamReasonCode.NoGrant
+- uid: Axiam.Sdk.Core.ClientClosedError
+  name: ClientClosedError
+  href: api/Axiam.Sdk.Core.ClientClosedError.html
+  commentId: T:Axiam.Sdk.Core.ClientClosedError
+  fullName: Axiam.Sdk.Core.ClientClosedError
+  nameWithType: ClientClosedError
+- uid: Axiam.Sdk.Core.ClientClosedError.#ctor
+  name: ClientClosedError()
+  href: api/Axiam.Sdk.Core.ClientClosedError.html#Axiam_Sdk_Core_ClientClosedError__ctor
+  commentId: M:Axiam.Sdk.Core.ClientClosedError.#ctor
+  name.vb: New()
+  fullName: Axiam.Sdk.Core.ClientClosedError.ClientClosedError()
+  fullName.vb: Axiam.Sdk.Core.ClientClosedError.New()
+  nameWithType: ClientClosedError.ClientClosedError()
+  nameWithType.vb: ClientClosedError.New()
+- uid: Axiam.Sdk.Core.ClientClosedError.#ctor*
+  name: ClientClosedError
+  href: api/Axiam.Sdk.Core.ClientClosedError.html#Axiam_Sdk_Core_ClientClosedError__ctor_
+  commentId: Overload:Axiam.Sdk.Core.ClientClosedError.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Axiam.Sdk.Core.ClientClosedError.ClientClosedError
+  fullName.vb: Axiam.Sdk.Core.ClientClosedError.New
+  nameWithType: ClientClosedError.ClientClosedError
+  nameWithType.vb: ClientClosedError.New
 - uid: Axiam.Sdk.Core.ConfigClampedEvent
   name: ConfigClampedEvent
   href: api/Axiam.Sdk.Core.ConfigClampedEvent.html
@@ -11302,6 +11969,12 @@ references:
   commentId: F:Axiam.Sdk.Management.ApplyStatus.NotAttempted
   fullName: Axiam.Sdk.Management.ApplyStatus.NotAttempted
   nameWithType: ApplyStatus.NotAttempted
+- uid: Axiam.Sdk.Management.ApplyStatus.Removed
+  name: Removed
+  href: api/Axiam.Sdk.Management.ApplyStatus.html#Axiam_Sdk_Management_ApplyStatus_Removed
+  commentId: F:Axiam.Sdk.Management.ApplyStatus.Removed
+  fullName: Axiam.Sdk.Management.ApplyStatus.Removed
+  nameWithType: ApplyStatus.Removed
 - uid: Axiam.Sdk.Management.ApplyStatus.Unchanged
   name: Unchanged
   href: api/Axiam.Sdk.Management.ApplyStatus.html#Axiam_Sdk_Management_ApplyStatus_Unchanged
@@ -14695,6 +15368,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.AccountLockReport.PreviousAddressRestored
   nameWithType: AccountLockReport.PreviousAddressRestored
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus
+  name: PreviousStatus
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_PreviousStatus
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus
+  nameWithType: AccountLockReport.PreviousStatus
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus*
+  name: PreviousStatus
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_PreviousStatus_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.PreviousStatus
+  nameWithType: AccountLockReport.PreviousStatus
 - uid: Axiam.Sdk.Management.Models.AccountLockReport.ReportedAt
   name: ReportedAt
   href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ReportedAt
@@ -16827,6 +17513,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.IdpSigningCertPem
   nameWithType: CreateFederationConfigRequest.IdpSigningCertPem
+- uid: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.CreateFederationConfigRequest.html#Axiam_Sdk_Management_Models_CreateFederationConfigRequest_ManagesAccounts
+  commentId: P:Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts
+  fullName: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts
+  nameWithType: CreateFederationConfigRequest.ManagesAccounts
+- uid: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts*
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.CreateFederationConfigRequest.html#Axiam_Sdk_Management_Models_CreateFederationConfigRequest_ManagesAccounts_
+  commentId: Overload:Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.ManagesAccounts
+  nameWithType: CreateFederationConfigRequest.ManagesAccounts
 - uid: Axiam.Sdk.Management.Models.CreateFederationConfigRequest.MetadataUrl
   name: MetadataUrl
   href: api/Axiam.Sdk.Management.Models.CreateFederationConfigRequest.html#Axiam_Sdk_Management_Models_CreateFederationConfigRequest_MetadataUrl
@@ -19477,6 +20176,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.FederationConfigResponse.IdpMetadataSigningCertPem
   nameWithType: FederationConfigResponse.IdpMetadataSigningCertPem
+- uid: Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.FederationConfigResponse.html#Axiam_Sdk_Management_Models_FederationConfigResponse_ManagesAccounts
+  commentId: P:Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts
+  fullName: Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts
+  nameWithType: FederationConfigResponse.ManagesAccounts
+- uid: Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts*
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.FederationConfigResponse.html#Axiam_Sdk_Management_Models_FederationConfigResponse_ManagesAccounts_
+  commentId: Overload:Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.FederationConfigResponse.ManagesAccounts
+  nameWithType: FederationConfigResponse.ManagesAccounts
 - uid: Axiam.Sdk.Management.Models.FederationConfigResponse.MetadataUrl
   name: MetadataUrl
   href: api/Axiam.Sdk.Management.Models.FederationConfigResponse.html#Axiam_Sdk_Management_Models_FederationConfigResponse_MetadataUrl
@@ -24661,6 +25373,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.RegistrationTokenResponse.Name
   nameWithType: RegistrationTokenResponse.Name
+- uid: Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt
+  name: RevokedAt
+  href: api/Axiam.Sdk.Management.Models.RegistrationTokenResponse.html#Axiam_Sdk_Management_Models_RegistrationTokenResponse_RevokedAt
+  commentId: P:Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt
+  fullName: Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt
+  nameWithType: RegistrationTokenResponse.RevokedAt
+- uid: Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt*
+  name: RevokedAt
+  href: api/Axiam.Sdk.Management.Models.RegistrationTokenResponse.html#Axiam_Sdk_Management_Models_RegistrationTokenResponse_RevokedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.RegistrationTokenResponse.RevokedAt
+  nameWithType: RegistrationTokenResponse.RevokedAt
 - uid: Axiam.Sdk.Management.Models.RegistrationTokenResponse.TenantId
   name: TenantId
   href: api/Axiam.Sdk.Management.Models.RegistrationTokenResponse.html#Axiam_Sdk_Management_Models_RegistrationTokenResponse_TenantId
@@ -30293,6 +31018,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AcceptedAudiences
   nameWithType: TokenExchangeTrustRequest.AcceptedAudiences
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds
+  name: AllowedClientIds
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_AllowedClientIds
+  commentId: P:Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds
+  nameWithType: TokenExchangeTrustRequest.AllowedClientIds
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds*
+  name: AllowedClientIds
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_AllowedClientIds_
+  commentId: Overload:Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.AllowedClientIds
+  nameWithType: TokenExchangeTrustRequest.AllowedClientIds
 - uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.Enabled
   name: Enabled
   href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_Enabled
@@ -30345,6 +31083,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.ScopeMap
   nameWithType: TokenExchangeTrustRequest.ScopeMap
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse
+  name: SingleUse
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_SingleUse
+  commentId: P:Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse
+  nameWithType: TokenExchangeTrustRequest.SingleUse
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse*
+  name: SingleUse
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_SingleUse_
+  commentId: Overload:Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SingleUse
+  nameWithType: TokenExchangeTrustRequest.SingleUse
 - uid: Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.SubjectMapping
   name: SubjectMapping
   href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustRequest.html#Axiam_Sdk_Management_Models_TokenExchangeTrustRequest_SubjectMapping
@@ -30377,6 +31128,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AcceptedAudiences
   nameWithType: TokenExchangeTrustResponse.AcceptedAudiences
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds
+  name: AllowedClientIds
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_AllowedClientIds
+  commentId: P:Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds
+  nameWithType: TokenExchangeTrustResponse.AllowedClientIds
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds*
+  name: AllowedClientIds
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_AllowedClientIds_
+  commentId: Overload:Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.AllowedClientIds
+  nameWithType: TokenExchangeTrustResponse.AllowedClientIds
 - uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.Enabled
   name: Enabled
   href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_Enabled
@@ -30429,6 +31193,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.ScopeMap
   nameWithType: TokenExchangeTrustResponse.ScopeMap
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse
+  name: SingleUse
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_SingleUse
+  commentId: P:Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse
+  nameWithType: TokenExchangeTrustResponse.SingleUse
+- uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse*
+  name: SingleUse
+  href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_SingleUse_
+  commentId: Overload:Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SingleUse
+  nameWithType: TokenExchangeTrustResponse.SingleUse
 - uid: Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.SubjectMapping
   name: SubjectMapping
   href: api/Axiam.Sdk.Management.Models.TokenExchangeTrustResponse.html#Axiam_Sdk_Management_Models_TokenExchangeTrustResponse_SubjectMapping
@@ -31014,6 +31791,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.IdpSigningCertPem
   nameWithType: UpdateFederationConfigRequest.IdpSigningCertPem
+- uid: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.html#Axiam_Sdk_Management_Models_UpdateFederationConfigRequest_ManagesAccounts
+  commentId: P:Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts
+  fullName: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts
+  nameWithType: UpdateFederationConfigRequest.ManagesAccounts
+- uid: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts*
+  name: ManagesAccounts
+  href: api/Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.html#Axiam_Sdk_Management_Models_UpdateFederationConfigRequest_ManagesAccounts_
+  commentId: Overload:Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.ManagesAccounts
+  nameWithType: UpdateFederationConfigRequest.ManagesAccounts
 - uid: Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.MetadataUrl
   name: MetadataUrl
   href: api/Axiam.Sdk.Management.Models.UpdateFederationConfigRequest.html#Axiam_Sdk_Management_Models_UpdateFederationConfigRequest_MetadataUrl
@@ -32158,6 +32948,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.UpdateWebhookRequest.Secret
   nameWithType: UpdateWebhookRequest.Secret
+- uid: Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs
+  name: SecretGraceSecs
+  href: api/Axiam.Sdk.Management.Models.UpdateWebhookRequest.html#Axiam_Sdk_Management_Models_UpdateWebhookRequest_SecretGraceSecs
+  commentId: P:Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs
+  fullName: Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs
+  nameWithType: UpdateWebhookRequest.SecretGraceSecs
+- uid: Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs*
+  name: SecretGraceSecs
+  href: api/Axiam.Sdk.Management.Models.UpdateWebhookRequest.html#Axiam_Sdk_Management_Models_UpdateWebhookRequest_SecretGraceSecs_
+  commentId: Overload:Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UpdateWebhookRequest.SecretGraceSecs
+  nameWithType: UpdateWebhookRequest.SecretGraceSecs
 - uid: Axiam.Sdk.Management.Models.UpdateWebhookRequest.Url
   name: Url
   href: api/Axiam.Sdk.Management.Models.UpdateWebhookRequest.html#Axiam_Sdk_Management_Models_UpdateWebhookRequest_Url
@@ -32771,6 +33574,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.WebhookResponse.Id
   nameWithType: WebhookResponse.Id
+- uid: Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt
+  name: PreviousSecretExpiresAt
+  href: api/Axiam.Sdk.Management.Models.WebhookResponse.html#Axiam_Sdk_Management_Models_WebhookResponse_PreviousSecretExpiresAt
+  commentId: P:Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt
+  fullName: Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt
+  nameWithType: WebhookResponse.PreviousSecretExpiresAt
+- uid: Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt*
+  name: PreviousSecretExpiresAt
+  href: api/Axiam.Sdk.Management.Models.WebhookResponse.html#Axiam_Sdk_Management_Models_WebhookResponse_PreviousSecretExpiresAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.WebhookResponse.PreviousSecretExpiresAt
+  nameWithType: WebhookResponse.PreviousSecretExpiresAt
 - uid: Axiam.Sdk.Management.Models.WebhookResponse.RetryPolicy
   name: RetryPolicy
   href: api/Axiam.Sdk.Management.Models.WebhookResponse.html#Axiam_Sdk_Management_Models_WebhookResponse_RetryPolicy
@@ -33298,6 +34114,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Oauth2ClientsApi.ListRegistrationTokensAsync
   nameWithType: Oauth2ClientsApi.ListRegistrationTokensAsync
+- uid: Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync(System.Guid,System.Threading.CancellationToken)
+  name: RevokeRegistrationTokenAsync(Guid, CancellationToken)
+  href: api/Axiam.Sdk.Management.Oauth2ClientsApi.html#Axiam_Sdk_Management_Oauth2ClientsApi_RevokeRegistrationTokenAsync_System_Guid_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync(System.Guid,System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync(System.Guid, System.Threading.CancellationToken)
+  nameWithType: Oauth2ClientsApi.RevokeRegistrationTokenAsync(Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync*
+  name: RevokeRegistrationTokenAsync
+  href: api/Axiam.Sdk.Management.Oauth2ClientsApi.html#Axiam_Sdk_Management_Oauth2ClientsApi_RevokeRegistrationTokenAsync_
+  commentId: Overload:Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Oauth2ClientsApi.RevokeRegistrationTokenAsync
+  nameWithType: Oauth2ClientsApi.RevokeRegistrationTokenAsync
 - uid: Axiam.Sdk.Management.Oauth2ClientsApi.UpdateAsync(System.Guid,Axiam.Sdk.Management.Models.UpdateOAuth2ClientRequest,System.Threading.CancellationToken)
   name: UpdateAsync(Guid, UpdateOAuth2ClientRequest, CancellationToken)
   href: api/Axiam.Sdk.Management.Oauth2ClientsApi.html#Axiam_Sdk_Management_Oauth2ClientsApi_UpdateAsync_System_Guid_Axiam_Sdk_Management_Models_UpdateOAuth2ClientRequest_System_Threading_CancellationToken_
@@ -33872,6 +34701,12 @@ references:
   commentId: F:Axiam.Sdk.Management.PlanChange.NoChange
   fullName: Axiam.Sdk.Management.PlanChange.NoChange
   nameWithType: PlanChange.NoChange
+- uid: Axiam.Sdk.Management.PlanChange.Remove
+  name: Remove
+  href: api/Axiam.Sdk.Management.PlanChange.html#Axiam_Sdk_Management_PlanChange_Remove
+  commentId: F:Axiam.Sdk.Management.PlanChange.Remove
+  fullName: Axiam.Sdk.Management.PlanChange.Remove
+  nameWithType: PlanChange.Remove
 - uid: Axiam.Sdk.Management.PlanChange.Update
   name: Update
   href: api/Axiam.Sdk.Management.PlanChange.html#Axiam_Sdk_Management_PlanChange_Update
@@ -36910,6 +37745,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Opaque.OpaqueEnrollment.RegistrationRecord
   nameWithType: OpaqueEnrollment.RegistrationRecord
+- uid: Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel
+  name: ToManagementModel()
+  href: api/Axiam.Sdk.Opaque.OpaqueEnrollment.html#Axiam_Sdk_Opaque_OpaqueEnrollment_ToManagementModel
+  commentId: M:Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel
+  fullName: Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel()
+  nameWithType: OpaqueEnrollment.ToManagementModel()
+- uid: Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel*
+  name: ToManagementModel
+  href: api/Axiam.Sdk.Opaque.OpaqueEnrollment.html#Axiam_Sdk_Opaque_OpaqueEnrollment_ToManagementModel_
+  commentId: Overload:Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel
+  isSpec: "True"
+  fullName: Axiam.Sdk.Opaque.OpaqueEnrollment.ToManagementModel
+  nameWithType: OpaqueEnrollment.ToManagementModel
 - uid: Axiam.Sdk.Opaque.OpaqueEnrollment.ToWire
   name: ToWire()
   href: api/Axiam.Sdk.Opaque.OpaqueEnrollment.html#Axiam_Sdk_Opaque_OpaqueEnrollment_ToWire
@@ -37056,6 +37904,32 @@ references:
   commentId: T:Axiam.Sdk.Options.AxiamClientOptions
   fullName: Axiam.Sdk.Options.AxiamClientOptions
   nameWithType: AxiamClientOptions
+- uid: Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_AcceptAnyTenantAudience
+  commentId: P:Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience
+  nameWithType: AxiamClientOptions.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience*
+  name: AcceptAnyTenantAudience
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_AcceptAnyTenantAudience_
+  commentId: Overload:Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience
+  isSpec: "True"
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience
+  nameWithType: AxiamClientOptions.AcceptAnyTenantAudience
+- uid: Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_AcceptPermissionTokens
+  commentId: P:Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens
+  nameWithType: AxiamClientOptions.AcceptPermissionTokens
+- uid: Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens*
+  name: AcceptPermissionTokens
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_AcceptPermissionTokens_
+  commentId: Overload:Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens
+  isSpec: "True"
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens
+  nameWithType: AxiamClientOptions.AcceptPermissionTokens
 - uid: Axiam.Sdk.Options.AxiamClientOptions.ActingTenant
   name: ActingTenant
   href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ActingTenant
@@ -37160,6 +38034,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudience
   nameWithType: AxiamClientOptions.ExpectedAudience
+- uid: Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudiences
+  commentId: P:Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences
+  nameWithType: AxiamClientOptions.ExpectedAudiences
+- uid: Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences*
+  name: ExpectedAudiences
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudiences_
+  commentId: Overload:Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences
+  isSpec: "True"
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences
+  nameWithType: AxiamClientOptions.ExpectedAudiences
 - uid: Axiam.Sdk.Options.AxiamClientOptions.ExpectedIssuer
   name: ExpectedIssuer
   href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ExpectedIssuer
@@ -37355,6 +38242,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Options.AxiamClientOptions.TenantId
   nameWithType: AxiamClientOptions.TenantId
+- uid: Axiam.Sdk.Options.AxiamClientOptions.ToString
+  name: ToString()
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ToString
+  commentId: M:Axiam.Sdk.Options.AxiamClientOptions.ToString
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.ToString()
+  nameWithType: AxiamClientOptions.ToString()
+- uid: Axiam.Sdk.Options.AxiamClientOptions.ToString*
+  name: ToString
+  href: api/Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ToString_
+  commentId: Overload:Axiam.Sdk.Options.AxiamClientOptions.ToString
+  isSpec: "True"
+  fullName: Axiam.Sdk.Options.AxiamClientOptions.ToString
+  nameWithType: AxiamClientOptions.ToString
 - uid: Axiam.Sdk.Reactor
   name: Axiam.Sdk.Reactor
   href: api/Axiam.Sdk.Reactor.html
@@ -40153,6 +41053,15 @@ references:
   commentId: F:Axiam.Sdk.Webhooks.AxiamWebhooks.DefaultTolerance
   fullName: Axiam.Sdk.Webhooks.AxiamWebhooks.DefaultTolerance
   nameWithType: AxiamWebhooks.DefaultTolerance
+- uid: Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.ReadOnlySpan{System.Byte},Axiam.Sdk.Webhooks.WebhookVerifyOptions,System.TimeProvider)
+  name: Verify(Sensitive<string>, string, ReadOnlySpan<byte>, WebhookVerifyOptions, TimeProvider?)
+  href: api/Axiam.Sdk.Webhooks.AxiamWebhooks.html#Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_ReadOnlySpan_System_Byte__Axiam_Sdk_Webhooks_WebhookVerifyOptions_System_TimeProvider_
+  commentId: M:Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.ReadOnlySpan{System.Byte},Axiam.Sdk.Webhooks.WebhookVerifyOptions,System.TimeProvider)
+  name.vb: Verify(Sensitive(Of String), String, ReadOnlySpan(Of Byte), WebhookVerifyOptions, TimeProvider)
+  fullName: Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive<string>, string, System.ReadOnlySpan<byte>, Axiam.Sdk.Webhooks.WebhookVerifyOptions, System.TimeProvider?)
+  fullName.vb: Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive(Of String), String, System.ReadOnlySpan(Of Byte), Axiam.Sdk.Webhooks.WebhookVerifyOptions, System.TimeProvider)
+  nameWithType: AxiamWebhooks.Verify(Sensitive<string>, string, ReadOnlySpan<byte>, WebhookVerifyOptions, TimeProvider?)
+  nameWithType.vb: AxiamWebhooks.Verify(Sensitive(Of String), String, ReadOnlySpan(Of Byte), WebhookVerifyOptions, TimeProvider)
 - uid: Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive{System.String},System.String,System.ReadOnlySpan{System.Byte},System.Nullable{System.TimeSpan},System.TimeProvider)
   name: Verify(Sensitive<string>, string, ReadOnlySpan<byte>, TimeSpan?, TimeProvider?)
   href: api/Axiam.Sdk.Webhooks.AxiamWebhooks.html#Axiam_Sdk_Webhooks_AxiamWebhooks_Verify_Axiam_Sdk_Core_Sensitive_System_String__System_String_System_ReadOnlySpan_System_Byte__System_Nullable_System_TimeSpan__System_TimeProvider_
@@ -40233,6 +41142,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Webhooks.WebhookEvent.EventType
   nameWithType: WebhookEvent.EventType
+- uid: Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion
+  name: SignatureVersion
+  href: api/Axiam.Sdk.Webhooks.WebhookEvent.html#Axiam_Sdk_Webhooks_WebhookEvent_SignatureVersion
+  commentId: P:Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion
+  fullName: Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion
+  nameWithType: WebhookEvent.SignatureVersion
+- uid: Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion*
+  name: SignatureVersion
+  href: api/Axiam.Sdk.Webhooks.WebhookEvent.html#Axiam_Sdk_Webhooks_WebhookEvent_SignatureVersion_
+  commentId: Overload:Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webhooks.WebhookEvent.SignatureVersion
+  nameWithType: WebhookEvent.SignatureVersion
 - uid: Axiam.Sdk.Webhooks.WebhookEvent.Timestamp
   name: Timestamp
   href: api/Axiam.Sdk.Webhooks.WebhookEvent.html#Axiam_Sdk_Webhooks_WebhookEvent_Timestamp
@@ -40246,6 +41168,24 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Webhooks.WebhookEvent.Timestamp
   nameWithType: WebhookEvent.Timestamp
+- uid: Axiam.Sdk.Webhooks.WebhookSignatureVersion
+  name: WebhookSignatureVersion
+  href: api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.html
+  commentId: T:Axiam.Sdk.Webhooks.WebhookSignatureVersion
+  fullName: Axiam.Sdk.Webhooks.WebhookSignatureVersion
+  nameWithType: WebhookSignatureVersion
+- uid: Axiam.Sdk.Webhooks.WebhookSignatureVersion.V1
+  name: V1
+  href: api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.html#Axiam_Sdk_Webhooks_WebhookSignatureVersion_V1
+  commentId: F:Axiam.Sdk.Webhooks.WebhookSignatureVersion.V1
+  fullName: Axiam.Sdk.Webhooks.WebhookSignatureVersion.V1
+  nameWithType: WebhookSignatureVersion.V1
+- uid: Axiam.Sdk.Webhooks.WebhookSignatureVersion.V2
+  name: V2
+  href: api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.html#Axiam_Sdk_Webhooks_WebhookSignatureVersion_V2
+  commentId: F:Axiam.Sdk.Webhooks.WebhookSignatureVersion.V2
+  fullName: Axiam.Sdk.Webhooks.WebhookSignatureVersion.V2
+  nameWithType: WebhookSignatureVersion.V2
 - uid: Axiam.Sdk.Webhooks.WebhookVerificationException
   name: WebhookVerificationException
   href: api/Axiam.Sdk.Webhooks.WebhookVerificationException.html
@@ -40271,6 +41211,64 @@ references:
   fullName.vb: Axiam.Sdk.Webhooks.WebhookVerificationException.New
   nameWithType: WebhookVerificationException.WebhookVerificationException
   nameWithType.vb: WebhookVerificationException.New
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions
+  name: WebhookVerifyOptions
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html
+  commentId: T:Axiam.Sdk.Webhooks.WebhookVerifyOptions
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions
+  nameWithType: WebhookVerifyOptions
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId
+  name: DeliveryId
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_DeliveryId
+  commentId: P:Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId
+  nameWithType: WebhookVerifyOptions.DeliveryId
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId*
+  name: DeliveryId
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_DeliveryId_
+  commentId: Overload:Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.DeliveryId
+  nameWithType: WebhookVerifyOptions.DeliveryId
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType
+  name: EventType
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_EventType
+  commentId: P:Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType
+  nameWithType: WebhookVerifyOptions.EventType
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType*
+  name: EventType
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_EventType_
+  commentId: Overload:Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.EventType
+  nameWithType: WebhookVerifyOptions.EventType
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2
+  name: RequireV2
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_RequireV2
+  commentId: P:Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2
+  nameWithType: WebhookVerifyOptions.RequireV2
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2*
+  name: RequireV2
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_RequireV2_
+  commentId: Overload:Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.RequireV2
+  nameWithType: WebhookVerifyOptions.RequireV2
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance
+  name: Tolerance
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_Tolerance
+  commentId: P:Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance
+  nameWithType: WebhookVerifyOptions.Tolerance
+- uid: Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance*
+  name: Tolerance
+  href: api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html#Axiam_Sdk_Webhooks_WebhookVerifyOptions_Tolerance_
+  commentId: Overload:Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webhooks.WebhookVerifyOptions.Tolerance
+  nameWithType: WebhookVerifyOptions.Tolerance
 - uid: Axiam.V1
   name: Axiam.V1
   href: api/Axiam.V1.html

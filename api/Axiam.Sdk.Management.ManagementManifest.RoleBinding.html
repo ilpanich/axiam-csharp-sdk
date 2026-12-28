@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_Management_ManagementManifest_RoleBinding.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.ManagementManifest.RoleBinding%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Management_ManagementManifest_RoleBinding.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.ManagementManifest.RoleBinding%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding" class="text-break">
     <span dir="auto">Class ManagementManifest.RoleBinding</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -166,14 +166,14 @@ compiles unchanged) — the plain shape every SDK had before contract 1.51: no
 resource, and so no inheritance question.
 </p>
 <p>
-The natural key within one subject's <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.GroupSpec.html#Axiam_Sdk_Management_ManagementManifest_GroupSpec_Roles">Roles</a>/
-<a class="xref" href="Axiam.Sdk.Management.ManagementManifest.UserSpec.html#Axiam_Sdk_Management_ManagementManifest_UserSpec_Roles">Roles</a>/
-<a class="xref" href="Axiam.Sdk.Management.ManagementManifest.ServiceAccountSpec.html#Axiam_Sdk_Management_ManagementManifest_ServiceAccountSpec_Roles">Roles</a> is <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Role">Role</a>
-alone — the server keys an assignment on <code>(subject, role)</code> with no resource
-component (<code>has_role</code> is <code>UNIQUE(in, out)</code>), so one role bound twice to
-one subject — plain and scoped included — describes a state the server cannot
-hold. <code>PlanAsync</code>/<code>ApplyAsync</code> reject that before any request, naming the
-subject and the role (§27.6.1's normative rule).
+The natural key is (subject, <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Role">Role</a>, <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Resource">Resource</a>): one role may be
+bound to one subject on several resources, and tenant-wide as well. The bindings listed for
+a role are that subject's WHOLE set of it: <code>ApplyAsync</code> removes a direct assignment of a
+named role that is not listed (run <code>PlanAsync</code> first); roles not named are left alone.
+Listing one (role, resource) twice is rejected before any request. A new assignment of a role
+the subject already holds carries its <code>tenant_scope</code>; one for a new holder sends none, so
+an organization-level account then reaches every tenant. Several resources for one role need
+AXIAM 1.8.0 or later.
 </p>
 </div>
 
@@ -186,7 +186,7 @@ subject and the role (§27.6.1's normative rule).
 
   <h3 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding__ctor_System_String_System_String_System_Boolean_" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding.#ctor(System.String,System.String,System.Boolean)">
     <span dir="auto">RoleBinding(string, string?, bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>One role binding on a group, user or service account (CONTRACT.md §27.6.1
@@ -232,14 +232,14 @@ compiles unchanged) — the plain shape every SDK had before contract 1.51: no
 resource, and so no inheritance question.
 </p>
 <p>
-The natural key within one subject's <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.GroupSpec.html#Axiam_Sdk_Management_ManagementManifest_GroupSpec_Roles">Roles</a>/
-<a class="xref" href="Axiam.Sdk.Management.ManagementManifest.UserSpec.html#Axiam_Sdk_Management_ManagementManifest_UserSpec_Roles">Roles</a>/
-<a class="xref" href="Axiam.Sdk.Management.ManagementManifest.ServiceAccountSpec.html#Axiam_Sdk_Management_ManagementManifest_ServiceAccountSpec_Roles">Roles</a> is <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Role">Role</a>
-alone — the server keys an assignment on <code>(subject, role)</code> with no resource
-component (<code>has_role</code> is <code>UNIQUE(in, out)</code>), so one role bound twice to
-one subject — plain and scoped included — describes a state the server cannot
-hold. <code>PlanAsync</code>/<code>ApplyAsync</code> reject that before any request, naming the
-subject and the role (§27.6.1's normative rule).
+The natural key is (subject, <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Role">Role</a>, <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Resource">Resource</a>): one role may be
+bound to one subject on several resources, and tenant-wide as well. The bindings listed for
+a role are that subject's WHOLE set of it: <code>ApplyAsync</code> removes a direct assignment of a
+named role that is not listed (run <code>PlanAsync</code> first); roles not named are left alone.
+Listing one (role, resource) twice is rejected before any request. A new assignment of a role
+the subject already holds carries its <code>tenant_scope</code>; one for a new holder sends none, so
+an organization-level account then reaches every tenant. Several resources for one role need
+AXIAM 1.8.0 or later.
 </p>
 </div>
 
@@ -254,7 +254,7 @@ subject and the role (§27.6.1's normative rule).
 
   <h3 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding_Inherit" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding.Inherit">
     <span dir="auto">Inherit</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the binding also reaches the descendants of <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleBinding.html#Axiam_Sdk_Management_ManagementManifest_RoleBinding_Resource">Resource</a>.
@@ -291,7 +291,7 @@ client-side too, before any request.</p>
 
   <h3 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding_Resource" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding.Resource">
     <span dir="auto">Resource</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.ResourceSpec.html">ManagementManifest.ResourceSpec</a> key this binding is scoped to, or <code>null</code> for a
@@ -324,7 +324,7 @@ plain (unscoped) binding.</p>
 
   <h3 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding_Role" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding.Role">
     <span dir="auto">Role</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L322"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The <a class="xref" href="Axiam.Sdk.Management.ManagementManifest.RoleSpec.html">ManagementManifest.RoleSpec</a> key being bound.</p>
@@ -360,7 +360,7 @@ plain (unscoped) binding.</p>
 
   <h3 id="Axiam_Sdk_Management_ManagementManifest_RoleBinding_op_Implicit_System_String__Axiam_Sdk_Management_ManagementManifest_RoleBinding" data-uid="Axiam.Sdk.Management.ManagementManifest.RoleBinding.op_Implicit(System.String)~Axiam.Sdk.Management.ManagementManifest.RoleBinding">
     <span dir="auto">implicit operator RoleBinding(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Management/ManagementManifest.cs/#L326"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/ManagementManifest.cs/#L326"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A bare role key becomes the plain (unscoped, inheritable) shape.</p>

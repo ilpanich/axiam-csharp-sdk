@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_Options_AxiamClientOptions.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Options.AxiamClientOptions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Options_AxiamClientOptions.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Options.AxiamClientOptions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Options_AxiamClientOptions" data-uid="Axiam.Sdk.Options.AxiamClientOptions" class="text-break">
     <span dir="auto">Class AxiamClientOptions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -156,9 +156,6 @@ supplied at all.</p>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
     </div>
-    <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
-    </div>
   </dd></dl>
 
 
@@ -170,11 +167,75 @@ supplied at all.</p>
 </h2>
 
 
+  <a id="Axiam_Sdk_Options_AxiamClientOptions_AcceptAnyTenantAudience_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Options_AxiamClientOptions_AcceptAnyTenantAudience" data-uid="Axiam.Sdk.Options.AxiamClientOptions.AcceptAnyTenantAudience">
+    <span dir="auto">AcceptAnyTenantAudience</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L124"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The opt-out from the audience rule; see <a class="xref" href="Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptAnyTenantAudience">AcceptAnyTenantAudience</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool AcceptAnyTenantAudience { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Axiam_Sdk_Options_AxiamClientOptions_AcceptPermissionTokens_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Options_AxiamClientOptions_AcceptPermissionTokens" data-uid="Axiam.Sdk.Options.AxiamClientOptions.AcceptPermissionTokens">
+    <span dir="auto">AcceptPermissionTokens</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L127"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Admits UMA permission tokens; see <a class="xref" href="Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_AcceptPermissionTokens">AcceptPermissionTokens</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool AcceptPermissionTokens { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Axiam_Sdk_Options_AxiamClientOptions_ActingTenant_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ActingTenant*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ActingTenant" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ActingTenant">
     <span dir="auto">ActingTenant</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L63"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The tenant this client acts on, distinct from the tenant it signs in as
@@ -230,7 +291,7 @@ like success against the wrong tenant.
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_BaseUrl" data-uid="Axiam.Sdk.Options.AxiamClientOptions.BaseUrl">
     <span dir="auto">BaseUrl</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reserved for the future DI/options-pattern registration path (D-07,
@@ -264,7 +325,7 @@ own <code>baseUrl</code> parameter as the source of truth, never this field.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ClientCertificatePem" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ClientCertificatePem">
     <span dir="auto">ClientCertificatePem</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>PEM-encoded client-certificate chain presented for mutual-TLS (mTLS) client
@@ -305,7 +366,7 @@ verification (§6.1 rule 2); this is a separate code path from
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ClientKeyPem" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ClientKeyPem">
     <span dir="auto">ClientKeyPem</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L94"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>PEM-encoded private key (PKCS#8 or PKCS#1) matching <a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ClientCertificatePem">ClientCertificatePem</a>,
@@ -342,7 +403,7 @@ with an <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argu
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ConnectTimeout" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ConnectTimeout">
     <span dir="auto">ConnectTimeout</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L123"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L130"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>TCP connect timeout for the SDK-owned <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpclient">HttpClient</a>.</p>
@@ -374,7 +435,7 @@ with an <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argu
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_CustomCaPem" data-uid="Axiam.Sdk.Options.AxiamClientOptions.CustomCaPem">
     <span dir="auto">CustomCaPem</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>PEM-encoded custom CA certificate bytes — the ONLY TLS escape hatch (CONTRACT.md
@@ -408,7 +469,7 @@ store, never a bypass. <code>null</code> (the default) uses the system trust sto
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_DecisionMemoTtl" data-uid="Axiam.Sdk.Options.AxiamClientOptions.DecisionMemoTtl">
     <span dir="auto">DecisionMemoTtl</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L196"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L203"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables the CONTRACT.md §17 client-side decision memo.
@@ -459,16 +520,14 @@ never memoized, and the memo is cleared on any credential change.
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudience" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudience">
     <span dir="auto">ExpectedAudience</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L120"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L118"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The <code>aud</code> value local token verification requires (CONTRACT.md §10.1
-rule 6). CONDITIONAL and unset by default: <code>null</code> means no audience check is
-performed at all; once set, a token whose <code>aud</code> does not contain it —
-including a token with no <code>aud</code> at all — is rejected. An application
-guarding a user-facing resource server should generally expect <code>axiam:user</code>;
-it is not defaulted, because a service-to-service guard legitimately expects a
-different audience.</p>
+rule 6): a token whose <code>aud</code> does not contain it, or that has none, is rejected. A
+client that only calls AXIAM needs no value; calling
+<a class="xref" href="Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_VerifyAsync_System_String_System_String_System_Threading_CancellationToken_">VerifyAsync(string, string, CancellationToken)</a> (or building a route guard) without one of this,
+<a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudiences">ExpectedAudiences</a> and <a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_AcceptAnyTenantAudience">AcceptAnyTenantAudience</a> is refused.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -493,11 +552,43 @@ different audience.</p>
 
 
 
+  <a id="Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudiences_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ExpectedAudiences" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ExpectedAudiences">
+    <span dir="auto">ExpectedAudiences</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L121"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Several accepted audiences; see <a class="xref" href="Axiam.Sdk.Auth.JwksVerifier.html#Axiam_Sdk_Auth_JwksVerifier_ExpectedAudiences">ExpectedAudiences</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;string&gt;? ExpectedAudiences { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Axiam_Sdk_Options_AxiamClientOptions_ExpectedIssuer_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ExpectedIssuer*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ExpectedIssuer" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ExpectedIssuer">
     <span dir="auto">ExpectedIssuer</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L109"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L109"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The <code>iss</code> claim value local token verification requires (CONTRACT.md
@@ -533,7 +624,7 @@ hardcoded AXIAM issuer anywhere in this SDK; supply your deployment's own issuer
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_JwksCacheTtl" data-uid="Axiam.Sdk.Options.AxiamClientOptions.JwksCacheTtl">
     <span dir="auto">JwksCacheTtl</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L100"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>How long a fetched JWKS document is trusted before <code>JwksVerifier</code>
@@ -568,7 +659,7 @@ becomes 300 s and one <code>config_clamped</code> telemetry event is emitted at 
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_MaxRetryAttempts" data-uid="Axiam.Sdk.Options.AxiamClientOptions.MaxRetryAttempts">
     <span dir="auto">MaxRetryAttempts</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L148"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L155"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempt cap for the CONTRACT.md §16 bounded read-only retry policy.
@@ -617,7 +708,7 @@ Use <a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Op
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OidcClientId" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OidcClientId">
     <span dir="auto">OidcClientId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L218"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L225"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The relying party's OAuth2 <code>client_id</code> (CONTRACT.md §12.1), used on every
@@ -653,13 +744,13 @@ per-call argument (§12 T1 reference judgment call 21).</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OidcClientSecret" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OidcClientSecret">
     <span dir="auto">OidcClientSecret</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L227"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L234"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>A confidential client's <code>client_secret</code> (CONTRACT.md §12.1). Omit for a
-public client: <code>LoginClientCredentialsAsync</code>, <code>IntrospectAsync</code>, and
-<code>RevokeAsync</code> then throw <a class="xref" href="Axiam.Sdk.Core.AuthError.html">AuthError</a>, client-side with no wire
-call (§12.1 note 4 — a public client cannot call them). Held behind
+public client: <code>LoginClientCredentialsAsync</code> and <code>IntrospectAsync</code> then throw
+<a class="xref" href="Axiam.Sdk.Core.AuthError.html">AuthError</a>, client-side with no wire call (§12.1 note 4 — a public
+client cannot call them); <code>RevokeAsync</code> sends <code>client_id</code> alone. Held behind
 <a class="xref" href="Axiam.Sdk.Core.Sensitive-1.html">Sensitive&lt;T&gt;</a> internally once the client is constructed.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -689,7 +780,7 @@ call (§12.1 note 4 — a public client cannot call them). Held behind
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OidcClockSkewSeconds" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OidcClockSkewSeconds">
     <span dir="auto">OidcClockSkewSeconds</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L242"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L249"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The permitted ID-token clock skew, in seconds, for the <code>exp</code>/<code>iat</code>/
@@ -724,7 +815,7 @@ to the 60-second default rather than being honored.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OidcDiscoveryTtl" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OidcDiscoveryTtl">
     <span dir="auto">OidcDiscoveryTtl</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L234"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L241"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The OIDC discovery-document cache TTL. Floored at 5 minutes per CONTRACT.md
@@ -758,7 +849,7 @@ default (5 minutes) already satisfies the floor.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OrgId" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OrgId">
     <span dir="auto">OrgId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Organization UUID resolved by the real AXIAM login/refresh endpoints
@@ -792,7 +883,7 @@ with <a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_O
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_OrgSlug" data-uid="Axiam.Sdk.Options.AxiamClientOptions.OrgSlug">
     <span dir="auto">OrgSlug</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Organization slug. Mutually exclusive with <a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_OrgId">OrgId</a> — set at
@@ -825,7 +916,7 @@ most one.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_RequestTimeout" data-uid="Axiam.Sdk.Options.AxiamClientOptions.RequestTimeout">
     <span dir="auto">RequestTimeout</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L126"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L133"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Overall per-request timeout for the SDK-owned <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpclient">HttpClient</a>.</p>
@@ -857,7 +948,7 @@ most one.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_RetryBaseDelay" data-uid="Axiam.Sdk.Options.AxiamClientOptions.RetryBaseDelay">
     <span dir="auto">RetryBaseDelay</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L154"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L161"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Base delay for the §16 backoff. Defaults to 200ms; a larger value is clamped
@@ -890,7 +981,7 @@ down to it, for the reason given on <a class="xref" href="Axiam.Sdk.Options.Axia
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_RetryEnabled" data-uid="Axiam.Sdk.Options.AxiamClientOptions.RetryEnabled">
     <span dir="auto">RetryEnabled</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L172"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L179"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables the CONTRACT.md §16 bounded read-only retry policy.
@@ -929,7 +1020,7 @@ this SDK does not — but it is not a way to make failures quieter: a transient
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_RetryMaxDelay" data-uid="Axiam.Sdk.Options.AxiamClientOptions.RetryMaxDelay">
     <span dir="auto">RetryMaxDelay</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L160"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L167"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ceiling on any single §16 backoff. Defaults to 5s; a larger value is clamped
@@ -962,7 +1053,7 @@ down to it, for the reason given on <a class="xref" href="Axiam.Sdk.Options.Axia
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_TelemetryHook" data-uid="Axiam.Sdk.Options.AxiamClientOptions.TelemetryHook">
     <span dir="auto">TelemetryHook</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L209"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L216"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Installs a CONTRACT.md §19 telemetry sink.</p>
@@ -1002,7 +1093,7 @@ not block.</p>
 
   <h3 id="Axiam_Sdk_Options_AxiamClientOptions_TenantId" data-uid="Axiam.Sdk.Options.AxiamClientOptions.TenantId">
     <span dir="auto">TenantId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Options/AxiamClientOptions.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reserved for the future DI/options-pattern registration path (D-07,
@@ -1024,6 +1115,43 @@ own <code>tenantId</code> parameter as the source of truth, never this field.</p
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Axiam_Sdk_Options_AxiamClientOptions_ToString_" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ToString*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Options_AxiamClientOptions_ToString" data-uid="Axiam.Sdk.Options.AxiamClientOptions.ToString">
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Options/AxiamClientOptions.cs/#L253"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Names the client's target only: the record's generated text would print
+<a class="xref" href="Axiam.Sdk.Options.AxiamClientOptions.html#Axiam_Sdk_Options_AxiamClientOptions_OidcClientSecret">OidcClientSecret</a> into any log the options are written to (CONTRACT.md §7).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
 
 
 

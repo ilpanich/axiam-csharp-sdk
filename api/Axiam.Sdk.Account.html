@@ -111,6 +111,13 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Account.LinkProof.html">LinkProof</a></dt>
+      <dd><p>What confirms a change to the account's provider links (CONTRACT.md §38, contract 1.75):
+the current password, or the step-up token of <code>CompleteProviderLinkStepUpAsync</code>. It holds
+exactly one of the two and shows neither.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Account.MfaEnrollment.html">MfaEnrollment</a></dt>
       <dd><p>A TOTP factor offered but not yet active (CONTRACT.md §25.1).</p>
 </dd>
@@ -137,6 +144,15 @@ it could still link.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Account.ProviderLinkOffer.html">ProviderLinkOffer</a></dt>
+      <dd><p>Who the link offer of a refused sign-in would link, as the provider reported it (CONTRACT.md
+§38.3). Show the person both <a class="xref" href="Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalName">ExternalName</a> (when present) and
+<a class="xref" href="Axiam.Sdk.Account.ProviderLinkOffer.html#Axiam_Sdk_Account_ProviderLinkOffer_ExternalAccount">ExternalAccount</a>: the address is that of the existing account too, so alone it
+does not show whose provider account this is. An offer does not mean that the account has a
+password.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Axiam.Sdk.Account.ProviderLinkResult.html">ProviderLinkResult</a></dt>
       <dd><p>The outcome of completing a link (<code>FederationLinkResultResponse</code>). An
 <a class="xref" href="Axiam.Sdk.Account.ProviderLinkResult.html#Axiam_Sdk_Account_ProviderLinkResult_AlreadyLinked">AlreadyLinked</a> result is a <b>success</b>, not an error (§38.1 rule 12).</p>
@@ -146,6 +162,12 @@ it could still link.</p>
       <dt><a class="xref" href="Axiam.Sdk.Account.ProviderLinkStart.html">ProviderLinkStart</a></dt>
       <dd><p>The start of a browser link (<code>StartFederationLinkResponse</code>). The application — not
 the SDK — sends the browser to <a class="xref" href="Axiam.Sdk.Account.ProviderLinkStart.html#Axiam_Sdk_Account_ProviderLinkStart_AuthorizeUrl">AuthorizeUrl</a> (§38.1 rule 11).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Axiam.Sdk.Account.ProviderLinkStepUp.html">ProviderLinkStepUp</a></dt>
+      <dd><p>The answer to <code>CompleteProviderLinkStepUpAsync</code>: the token that takes the password's
+place, as <a class="xref" href="Axiam.Sdk.Account.LinkProof.html#Axiam_Sdk_Account_LinkProof_StepUpToken_Axiam_Sdk_Core_Sensitive_System_String__">StepUpToken(Sensitive&lt;string&gt;)</a>.</p>
 </dd>
     </dl>
 

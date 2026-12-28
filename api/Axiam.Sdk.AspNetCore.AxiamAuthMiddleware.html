@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_AspNetCore_AxiamAuthMiddleware.md&amp;value=---%0Auid%3A%20Axiam.Sdk.AspNetCore.AxiamAuthMiddleware%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_AspNetCore_AxiamAuthMiddleware.md&amp;value=---%0Auid%3A%20Axiam.Sdk.AspNetCore.AxiamAuthMiddleware%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_AspNetCore_AxiamAuthMiddleware" data-uid="Axiam.Sdk.AspNetCore.AxiamAuthMiddleware" class="text-break">
     <span dir="auto">Class AxiamAuthMiddleware</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L90"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -177,7 +177,7 @@ as defense in depth, mirroring the Java filter's lines 88-91 even though
 <code>JwksVerifier.VerifyAsync</code> already checks <code>exp</code> internally.
 </li><li>
 CONTRACT.md §10.1 rule 9 (contract 1.51): this middleware calls
-<code>JwksVerifier.VerifyWithProofsAsync</code>, not the plain <code>VerifyAsync</code> — the
+<code>JwksVerifier</code> with proof-of-possession evidence — the
 evidence is <code>HttpContext.Connection.ClientCertificate</code>, read fresh on every
 request and NEVER from a header. A token carrying <code>cnf</code> (the §6.1 device
 login mints one by default) is refused unless the presented certificate's
@@ -224,7 +224,7 @@ mounted globally.
 
   <h3 id="Axiam_Sdk_AspNetCore_AxiamAuthMiddleware__ctor_Microsoft_AspNetCore_Http_RequestDelegate_Microsoft_Extensions_Options_IOptions_Axiam_Sdk_AspNetCore_AxiamOptions__" data-uid="Axiam.Sdk.AspNetCore.AxiamAuthMiddleware.#ctor(Microsoft.AspNetCore.Http.RequestDelegate,Microsoft.Extensions.Options.IOptions{Axiam.Sdk.AspNetCore.AxiamOptions})">
     <span dir="auto">AxiamAuthMiddleware(RequestDelegate, IOptions&lt;AxiamOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L116"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L120"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructs the middleware. Registered by the ASP.NET Core pipeline
@@ -262,9 +262,10 @@ with (<a class="xref" href="Axiam.Sdk.AspNetCore.ServiceCollectionExtensions.htm
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
     <dt><a class="xref" href="Axiam.Sdk.Management.ValidationError.html">ValidationError</a></dt>
-    <dd><p><a class="xref" href="Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ResourceMetadataUrl">ResourceMetadataUrl</a> is set without
-<a class="xref" href="Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ExpectedAudience">ExpectedAudience</a> (CONTRACT.md §28.5 rule 2), or
-either is outside §28's syntax.</p>
+    <dd><p>Neither <a class="xref" href="Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ExpectedAudience">ExpectedAudience</a> nor
+<a class="xref" href="Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_AcceptAnyTenantAudience">AcceptAnyTenantAudience</a> is set, or both are (CONTRACT.md §10.1
+rule 6); or <a class="xref" href="Axiam.Sdk.AspNetCore.AxiamOptions.html#Axiam_Sdk_AspNetCore_AxiamOptions_ResourceMetadataUrl">ResourceMetadataUrl</a> is set without exactly one
+audience (§28.5 rule 2), or is outside §28's syntax.</p>
 </dd>
   </dl>
 
@@ -278,7 +279,7 @@ either is outside §28's syntax.</p>
 
   <h3 id="Axiam_Sdk_AspNetCore_AxiamAuthMiddleware_InvokeAsync_Microsoft_AspNetCore_Http_HttpContext_Axiam_Sdk_AxiamClient_Microsoft_Extensions_Options_IOptions_Axiam_Sdk_AspNetCore_AxiamOptions__" data-uid="Axiam.Sdk.AspNetCore.AxiamAuthMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext,Axiam.Sdk.AxiamClient,Microsoft.Extensions.Options.IOptions{Axiam.Sdk.AspNetCore.AxiamOptions})">
     <span dir="auto">InvokeAsync(HttpContext, AxiamClient, IOptions&lt;AxiamOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs/#L139"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Convention-based ASP.NET Core middleware invocation. <code class="paramref">client</code> and

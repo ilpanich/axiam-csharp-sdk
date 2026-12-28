@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_Auth_RefreshGuard.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Auth.RefreshGuard%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Auth_RefreshGuard.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Auth.RefreshGuard%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Auth_RefreshGuard" data-uid="Axiam.Sdk.Auth.RefreshGuard" class="text-break">
     <span dir="auto">Class RefreshGuard</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Auth/RefreshGuard.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Auth/RefreshGuard.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -163,25 +163,11 @@ instance per transport.</p>
 
 
   <h2 id="Axiam_Sdk_Auth_RefreshGuard_remarks">Remarks</h2>
-  <div class="markdown level0 remarks"><p>Correctness invariants (mirrors the Java sibling's <code>RefreshGuard</code> double-check-
-after-lock structure, adapted to <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.semaphoreslim">SemaphoreSlim</a> + <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task&lt;TResult&gt;</a>
-per CONTRACT.md §9's locked C# mechanism):</p>
-<ul><li>
-The refresh delegate is deliberately awaited WHILE still holding the gate. This is
-what makes every concurrent caller queue on <code>_gate.WaitAsync</code>: the first caller
-to acquire the gate assigns <code>_inFlight</code> and awaits it before releasing; any
-caller that later acquires the gate finds <code>_inFlight</code> already completed (and,
-if still fresh, reuses it) instead of starting a redundant refresh (SC#2: 5
-concurrent callers against an expired token ⇒ exactly 1 underlying refresh).
-</li><li>
-On failure, <code>_inFlight</code> is cleared before rethrowing so a failed refresh is
-NEVER cached for the next caller — the next call always starts a fresh refresh
-attempt (§9.3: no retry loop inside the guard itself; the caller must
-re-authenticate from scratch).
-</li><li>
-A subsequent call reuses an already-completed result only when it is still fresh
-(more than <span class="xref">Axiam.Sdk.Auth.RefreshGuard.FreshnessMargin</span> from expiry) — never a stale or faulted one.
-</li></ul>
+  <div class="markdown level0 remarks"><p>Correctness invariants (CONTRACT.md §9):</p>
+<ul><li>Concurrent callers join the refresh in flight and receive that one call's outcome.</li><li>A failed refresh is never handed to a later caller: the next one starts a new call
+(§9.3: no retry loop inside the guard itself).</li><li>A settled refresh is not handed out again as current (rule 6(d)). The one exception is a
+request refused with an earlier token than the one that refresh issued: it is replayed with the settled
+result instead of rotating the refresh token once per late <code>401</code>.</li></ul>
 </div>
 
 
@@ -193,7 +179,7 @@ A subsequent call reuses an already-completed result only when it is still fresh
 
   <h3 id="Axiam_Sdk_Auth_RefreshGuard__ctor_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task_Axiam_Sdk_Auth_TokenPair___" data-uid="Axiam.Sdk.Auth.RefreshGuard.#ctor(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{Axiam.Sdk.Auth.TokenPair}})">
     <span dir="auto">RefreshGuard(Func&lt;CancellationToken, Task&lt;TokenPair&gt;&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Auth/RefreshGuard.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Auth/RefreshGuard.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructs a <a class="xref" href="Axiam.Sdk.Auth.RefreshGuard.html">RefreshGuard</a> around the given refresh delegate.</p>
@@ -232,10 +218,10 @@ callers invoke <a class="xref" href="Axiam.Sdk.Auth.RefreshGuard.html#Axiam_Sdk_
 
   <h3 id="Axiam_Sdk_Auth_RefreshGuard_Dispose" data-uid="Axiam.Sdk.Auth.RefreshGuard.Dispose">
     <span dir="auto">Dispose()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Auth/RefreshGuard.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Auth/RefreshGuard.cs/#L242"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Disposes the underlying <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.semaphoreslim">SemaphoreSlim</a> gate.</p>
+  <div class="markdown level1 summary"><p>Closes the guard: a refresh in flight is aborted and its callers fail with <a class="xref" href="Axiam.Sdk.Core.AuthError.html">AuthError</a>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -259,12 +245,11 @@ callers invoke <a class="xref" href="Axiam.Sdk.Auth.RefreshGuard.html#Axiam_Sdk_
 
   <h3 id="Axiam_Sdk_Auth_RefreshGuard_RefreshIfNeededAsync_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Auth.RefreshGuard.RefreshIfNeededAsync(System.Threading.CancellationToken)">
     <span dir="auto">RefreshIfNeededAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Auth/RefreshGuard.cs/#L69"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Auth/RefreshGuard.cs/#L115"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Called by both the reactive (401 / gRPC <code>UNAUTHENTICATED</code>) and proactive
-(near-expiry, JWKS-driven) refresh paths. Guarantees exactly one underlying
-refresh call regardless of how many callers invoke this concurrently.</p>
+  <div class="markdown level1 summary"><p>Refreshes: joins the refresh in flight, or starts one. A refresh that has already settled is not handed
+out again (CONTRACT.md §9 rule 6(d)), so a call made after it goes to the wire.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

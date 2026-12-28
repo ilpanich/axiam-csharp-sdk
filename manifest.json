@@ -13,6 +13,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.LinkProof.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.LinkProof.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.LinkProof",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.LinkProof.yml\" sourcestartlinenumber=\"1\">What confirms a change to the account's provider links (CONTRACT.md §38, contract 1.75):\nthe current password, or the step-up token of <code>CompleteProviderLinkStepUpAsync</code>. It holds\nexactly one of the two and shows neither.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Account.LinkableProvider.yml",
       "output": {
         ".html": {
@@ -111,6 +125,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.ProviderLinkOffer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.ProviderLinkOffer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.ProviderLinkOffer",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.ProviderLinkOffer.yml\" sourcestartlinenumber=\"1\">Who the link offer of a refused sign-in would link, as the provider reported it (CONTRACT.md\n§38.3). Show the person both <xref href=\"Axiam.Sdk.Account.ProviderLinkOffer.ExternalName\" data-throw-if-not-resolved=\"false\"></xref> (when present) and\n<xref href=\"Axiam.Sdk.Account.ProviderLinkOffer.ExternalAccount\" data-throw-if-not-resolved=\"false\"></xref>: the address is that of the existing account too, so alone it\ndoes not show whose provider account this is. An offer does not mean that the account has a\npassword.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Account.ProviderLinkResult.yml",
       "output": {
         ".html": {
@@ -136,6 +164,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Account.ProviderLinkStart",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.ProviderLinkStart.yml\" sourcestartlinenumber=\"1\">The start of a browser link (<code>StartFederationLinkResponse</code>). The application — not\nthe SDK — sends the browser to <xref href=\"Axiam.Sdk.Account.ProviderLinkStart.AuthorizeUrl\" data-throw-if-not-resolved=\"false\"></xref> (§38.1 rule 11).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Account.ProviderLinkStepUp.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Account.ProviderLinkStepUp.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Account.ProviderLinkStepUp",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Account.ProviderLinkStepUp.yml\" sourcestartlinenumber=\"1\">The answer to <code>CompleteProviderLinkStepUpAsync</code>: the token that takes the password's\nplace, as <xref href=\"Axiam.Sdk.Account.LinkProof.StepUpToken(Axiam.Sdk.Core.Sensitive%7bSystem.String%7d)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -191,7 +233,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Amqp.AxiamAmqpConsumer",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.yml\" sourcestartlinenumber=\"1\">AMQP event consumer: verify-before-handler HMAC gate plus the\n<code>sdks/CONTRACT.md</code> §8 ack/nack matrix, built on <code>RabbitMQ.Client</code>\n7.x's async consumer API with automatic connection/topology recovery\nenabled (D-11).</p>\n<p>\n<xref href=\"Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String%2cSystem.String%2cAxiam.Sdk.Amqp.AmqpEventType%2cSystem.String%2cSystem.Byte%5b%5d%2cSystem.Func%7bSystem.Byte%5b%5d%2cSystem.Threading.CancellationToken%2cSystem.Threading.Tasks.Task%7d%2cMicrosoft.Extensions.Logging.ILogger%2cSystem.Nullable%7bSystem.TimeSpan%7d%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> NEVER hands an unverified delivery to the\ncaller-supplied handler — <xref href=\"Axiam.Sdk.Amqp.Hmac.Verify(System.Byte%5b%5d%2cSystem.Byte%5b%5d)\" data-throw-if-not-resolved=\"false\"></xref> runs first, and the\nhandler call site is structurally unreachable until it returns\n<code>true</code>. The handler is handed the very bytes\nthe HMAC covered (the delivery body, signature member included), never a re-serialization of them. The remaining outcomes follow the exact §8 decision matrix:\n</p>\n<ul><li>Every discard — <code>nack(requeue: false)</code>, the handler never invoked — is logged as ONE\nwarning-level security event carrying exactly <code>timestamp</code>, <code>exchange</code>, <code>routing_key</code>,\n<code>tenant_id</code> (the consumer's OWN configured tenant, never one read from the body) and <code>reason</code>, the first\nthat applies in the order of §8 rule 4: <code>malformed</code> (not one JSON object: the first byte is not <code>{</code>,\nor it does not parse), <code>unsigned</code> (no <code>hmac_signature</code> member), <code>malformed</code> (a duplicate or folded\nmember, a signature that is not a trailing 64-hex member, or a layout that is not the configured\n<xref href=\"Axiam.Sdk.Amqp.AmqpEventType\" data-throw-if-not-resolved=\"false\"></xref>'s — before the HMAC is computed), <code>signature</code>, <code>malformed</code> (the verified\nbytes do not decode), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a\nnonce, a key, the body, or any member read from it.</li><li>Handler returns normally → <code>BasicAckAsync</code>.</li><li>Handler throws <xref href=\"Axiam.Sdk.Amqp.PoisonMessageException\" data-throw-if-not-resolved=\"false\"></xref> (poison\nmessage) → <code>BasicNackAsync(requeue: false)</code>.</li><li>Handler throws any other exception (transient/retryable)\n→ <code>BasicNackAsync(requeue: true)</code>.</li></ul>\n<p>\nNo body escapes the consumer (§8 step 2, contract 1.69): whatever the bytes — empty, not UTF-8, a byte-order mark,\ndeeply nested, truncated, of another type — nothing is thrown out of the delivery loop and the next delivery is\nhandled.\n</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.yml\" sourcestartlinenumber=\"1\">AMQP event consumer: verify-before-handler HMAC gate plus the\n<code>sdks/CONTRACT.md</code> §8 ack/nack matrix, built on <code>RabbitMQ.Client</code>\n7.x's async consumer API with automatic connection/topology recovery\nenabled (D-11).</p>\n<p>\n<xref href=\"Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String%2cSystem.String%2cAxiam.Sdk.Amqp.AmqpEventType%2cSystem.String%2cSystem.Byte%5b%5d%2cSystem.Func%7bSystem.Byte%5b%5d%2cSystem.Threading.CancellationToken%2cSystem.Threading.Tasks.Task%7d%2cMicrosoft.Extensions.Logging.ILogger%2cSystem.Nullable%7bSystem.TimeSpan%7d%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> NEVER hands an unverified delivery to the\ncaller-supplied handler — <xref href=\"Axiam.Sdk.Amqp.Hmac.Verify(System.Byte%5b%5d%2cSystem.Byte%5b%5d)\" data-throw-if-not-resolved=\"false\"></xref> runs first, and the\nhandler call site is structurally unreachable until it returns\n<code>true</code>. The handler is handed the very bytes\nthe HMAC covered (the delivery body, signature member included), never a re-serialization of them. The remaining outcomes follow the exact §8 decision matrix:\n</p>\n<ul><li>Every discard — <code>nack(requeue: false)</code>, the handler never invoked — is logged as ONE\nwarning-level security event carrying exactly <code>timestamp</code>, <code>exchange</code>, <code>routing_key</code>,\n<code>tenant_id</code> (the consumer's OWN configured tenant, never one read from the body) and <code>reason</code>, the first\nthat applies in the order of §8 rule 4: <code>malformed</code> (not one JSON object: the first byte is not <code>{</code>,\nor it does not parse), <code>unsigned</code> (no <code>hmac_signature</code> member), <code>malformed</code> (a duplicate or folded\nmember, a signature that is not a trailing 64-hex member, or a layout that is not the configured\n<xref href=\"Axiam.Sdk.Amqp.AmqpEventType\" data-throw-if-not-resolved=\"false\"></xref>'s — before the HMAC is computed), <code>signature</code>, <code>malformed</code> (the verified\nbytes do not decode), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a\nnonce, a key, the body, or any member read from it.</li><li>Handler returns normally → <code>BasicAckAsync</code>.</li><li>Handler throws <xref href=\"Axiam.Sdk.Amqp.PoisonMessageException\" data-throw-if-not-resolved=\"false\"></xref> (poison\nmessage) → <code>BasicNackAsync(requeue: false)</code>.</li><li>Handler throws any other exception (transient/retryable)\n→ <code>BasicNackAsync(requeue: true)</code>, and the nonce is released so that the redelivery is not read as a\nreplay.</li></ul>\n<p>\nNo body escapes the consumer (§8 step 2, contract 1.69): whatever the bytes — empty, not UTF-8, a byte-order mark,\ndeeply nested, truncated, of another type — nothing is thrown out of the delivery loop and the next delivery is\nhandled.\n</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -388,6 +430,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.AspNetCore.AxiamPolicyProvider",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.AspNetCore.AxiamPolicyProvider.yml\" sourcestartlinenumber=\"1\">Builds an <xref href=\"Microsoft.AspNetCore.Authorization.AuthorizationPolicy\" data-throw-if-not-resolved=\"false\"></xref> containing a single\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamRequirement\" data-throw-if-not-resolved=\"false\"></xref> for either the structured policy name produced by\n<xref href=\"Axiam.Sdk.AspNetCore.AxiamAccessAttribute\" data-throw-if-not-resolved=\"false\"></xref> or the legacy policy name shaped\n<code>&quot;resource:action&quot;</code> (e.g. <code>&quot;documents:read&quot;</code>) — the novel .NET-idiom file\nthis phase introduces (D-08; no direct Spring/method-security equivalent, built from\nRESEARCH.md Pattern 5). Falls back to <xref href=\"Microsoft.AspNetCore.Authorization.DefaultAuthorizationPolicyProvider\" data-throw-if-not-resolved=\"false\"></xref>\nfor every other policy name, so consumer-defined policies (registered via the normal\n<code>AddAuthorization(options =&gt; options.AddPolicy(...))</code> path) keep working\ncompletely unmodified.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.AspNetCore.AxiamPrincipalExtensions.yml\" sourcestartlinenumber=\"1\">What <xref href=\"Axiam.Sdk.AspNetCore.AxiamAuthMiddleware\" data-throw-if-not-resolved=\"false\"></xref>'s identity says beyond the framework's own claims.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -919,7 +975,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.yml\" sourcestartlinenumber=\"1\">The seven CONTRACT.md §12.3 rule 3 / §12.4 stable, machine-readable ID-token\nvalidation failure reason codes, carried on the resulting <xref href=\"Axiam.Sdk.Core.AuthError.Reason\" data-throw-if-not-resolved=\"false\"></xref>.\nExact wire spelling — used verbatim, never translated or localized.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Auth.Oidc.IdTokenFailureReasons.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §12.3 rule 3 / §12.4 stable, machine-readable ID-token\nvalidation failure reason codes, carried on the resulting <xref href=\"Axiam.Sdk.Core.AuthError.Reason\" data-throw-if-not-resolved=\"false\"></xref>.\nExact wire spelling — used verbatim, never translated or localized.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1185,7 +1241,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Auth.Oidc.RevokeParams",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Auth.Oidc.RevokeParams.yml\" sourcestartlinenumber=\"1\">Arguments to <xref href=\"Axiam.Sdk.AxiamClient.RevokeAsync(Axiam.Sdk.Auth.Oidc.RevokeParams%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> (RFC 7009). Requires\nconfidential-client credentials (§12.1 note 4).</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Auth.Oidc.RevokeParams.yml\" sourcestartlinenumber=\"1\">Arguments to <xref href=\"Axiam.Sdk.AxiamClient.RevokeAsync(Axiam.Sdk.Auth.Oidc.RevokeParams%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> (RFC 7009). A public\nclient needs no secret (§12.1 rule 4).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1550,6 +1606,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Core.AxiamReasonCode",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Core.AxiamReasonCode.yml\" sourcestartlinenumber=\"1\">The three <code>reason_code</code> values CONTRACT.md §11 rule 9 defines.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Core.ClientClosedError.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Core.ClientClosedError.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Core.ClientClosedError",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Core.ClientClosedError.yml\" sourcestartlinenumber=\"1\">A call was made on a client after <xref href=\"Axiam.Sdk.AxiamClient.Dispose\" data-throw-if-not-resolved=\"false\"></xref> (CONTRACT.md §18.1 rule 4). It is an\n<xref href=\"System.ObjectDisposedException\" data-throw-if-not-resolved=\"false\"></xref>, so handlers written for that type keep working.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2235,7 +2305,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.ManagementApi",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 206 operations across 29 namespaces.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 207 operations across 29 namespaces.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7177,7 +7247,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Webhooks.AxiamWebhooks",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.AxiamWebhooks.yml\" sourcestartlinenumber=\"1\">Verifies the <code>X-Axiam-Signature</code> HMAC-SHA256 header AXIAM attaches to every webhook\ndelivery (CONTRACT.md §13, T-145). Mirrors the server's signer\n(<code>crates/axiam-api-rest/src/webhook.rs</code>'s <code>compute_signature_v2</code>): the MAC covers\nthe ASCII string <code>&lt;t&gt;.&lt;raw_body&gt;</code>, keyed with the webhook secret's raw\nUTF-8 bytes.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.AxiamWebhooks.yml\" sourcestartlinenumber=\"1\">Verifies the <code>X-Axiam-Signature</code> header AXIAM attaches to every webhook delivery\n(CONTRACT.md §13, T-145): <code>t=&lt;unix_seconds&gt;,v1=&lt;hex&gt;,v2=&lt;hex&gt;</code>, keyed with\nthe webhook secret's raw UTF-8 bytes, where <code>v1</code> is <code>HMAC-SHA256</code> over\n<code>&lt;t&gt;.&lt;raw_body&gt;</code> and <code>v2</code> is <code>HMAC-SHA-512</code> over\n<code>axiam-webhook-v2\\n&lt;t&gt;\\n&lt;X-Axiam-Delivery&gt;\\n&lt;X-Axiam-Event&gt;\\n&lt;raw_body&gt;</code>.\n<code>v2</code> covers the delivery id and the event type; <code>v1</code> covers neither. After a secret\nchange a version may occur twice. A server older than AXIAM 1.8.0 sends <code>v1</code> only.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7191,7 +7261,21 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Webhooks.WebhookEvent",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookEvent.yml\" sourcestartlinenumber=\"1\">A webhook delivery whose <code>X-Axiam-Signature</code> has already been verified by\n<xref href=\"Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive%7bSystem.String%7d%2cSystem.String%2cSystem.ReadOnlySpan%7bSystem.Byte%7d%2cSystem.Nullable%7bSystem.TimeSpan%7d%2cSystem.TimeProvider)\" data-throw-if-not-resolved=\"false\"></xref> (CONTRACT.md §13). <xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.EventType\" data-throw-if-not-resolved=\"false\"></xref> and\n<xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.DeliveryId\" data-throw-if-not-resolved=\"false\"></xref> are a best-effort parse of the verified body's <code>event</code>/<code>id</code>\nJSON fields — a non-JSON or differently-shaped body still verifies successfully (the MAC only\ncovers the raw bytes, not their JSON shape), it simply leaves those two properties\n<code>null</code>. Callers that need the delivery id for at-least-once dedup (§13.3 rule 7)\nshould prefer the still-available raw <xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.Body\" data-throw-if-not-resolved=\"false\"></xref>/<code>X-Axiam-Delivery</code> header over\nrelying solely on this parse.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookEvent.yml\" sourcestartlinenumber=\"1\">A webhook delivery whose <code>X-Axiam-Signature</code> has already been verified by\n<xref href=\"Axiam.Sdk.Webhooks.AxiamWebhooks\" data-throw-if-not-resolved=\"false\"></xref> (CONTRACT.md §13). Only signed data is returned (§13.3\nrule 10): after <xref href=\"Axiam.Sdk.Webhooks.WebhookSignatureVersion.V2\" data-throw-if-not-resolved=\"false\"></xref>, <xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.EventType\" data-throw-if-not-resolved=\"false\"></xref> and\n<xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.DeliveryId\" data-throw-if-not-resolved=\"false\"></xref> are the signed header values; after\n<xref href=\"Axiam.Sdk.Webhooks.WebhookSignatureVersion.V1\" data-throw-if-not-resolved=\"false\"></xref>, <xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.EventType\" data-throw-if-not-resolved=\"false\"></xref> is the body's <code>event</code>\nmember (or <code>null</code>) and <xref href=\"Axiam.Sdk.Webhooks.WebhookEvent.DeliveryId\" data-throw-if-not-resolved=\"false\"></xref> is <code>null</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Webhooks.WebhookSignatureVersion",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookSignatureVersion.yml\" sourcestartlinenumber=\"1\">Which signature of <code>X-Axiam-Signature</code> was verified (CONTRACT.md §13.3 rule 10).</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7205,7 +7289,21 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Webhooks.WebhookVerificationException",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookVerificationException.yml\" sourcestartlinenumber=\"1\">Thrown by <xref href=\"Axiam.Sdk.Webhooks.AxiamWebhooks.Verify(Axiam.Sdk.Core.Sensitive%7bSystem.String%7d%2cSystem.String%2cSystem.ReadOnlySpan%7bSystem.Byte%7d%2cSystem.Nullable%7bSystem.TimeSpan%7d%2cSystem.TimeProvider)\" data-throw-if-not-resolved=\"false\"></xref> when a webhook delivery fails signature\nverification (CONTRACT.md §13.3 rule 6: &quot;fail closed and quiet&quot;).</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookVerificationException.yml\" sourcestartlinenumber=\"1\">Thrown by <code>AxiamWebhooks.Verify</code> when a webhook delivery fails signature\nverification (CONTRACT.md §13.3 rule 6: &quot;fail closed and quiet&quot;).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Webhooks.WebhookVerifyOptions",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Webhooks.WebhookVerifyOptions.yml\" sourcestartlinenumber=\"1\">The inputs of the <code>v2</code> webhook signature and the policy around it (CONTRACT.md\n§13.3 rule 9, contract 1.75).</p>\n"
     },
     {
       "type": "ManagedReference",

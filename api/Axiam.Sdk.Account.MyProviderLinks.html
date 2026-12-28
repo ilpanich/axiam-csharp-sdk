@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.7.1/apiSpec/new?filename=Axiam_Sdk_Account_MyProviderLinks.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Account.MyProviderLinks%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Account_MyProviderLinks.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Account.MyProviderLinks%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Account_MyProviderLinks" data-uid="Axiam.Sdk.Account.MyProviderLinks" class="text-break">
     <span dir="auto">Class MyProviderLinks</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L92"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -164,11 +164,45 @@ it could still link.</p>
 </h2>
 
 
+  <a id="Axiam_Sdk_Account_MyProviderLinks_FirstPassword_" data-uid="Axiam.Sdk.Account.MyProviderLinks.FirstPassword*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Account_MyProviderLinks_FirstPassword" data-uid="Axiam.Sdk.Account.MyProviderLinks.FirstPassword">
+    <span dir="auto">FirstPassword</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L113"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>With <code>unavailable</code>: how the account can get a password (<code>reset_mail</code>,
+<code>verify_email_first</code>, <code>administrator</code> or a route added later).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;first_password&quot;)]
+public string? FirstPassword { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Axiam_Sdk_Account_MyProviderLinks_Links_" data-uid="Axiam.Sdk.Account.MyProviderLinks.Links*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Account_MyProviderLinks_Links" data-uid="Axiam.Sdk.Account.MyProviderLinks.Links">
     <span dir="auto">Links</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L88"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The account's links.</p>
@@ -197,11 +231,47 @@ public required IReadOnlyList&lt;LinkedProvider&gt; Links { get; init; }</code><
 
 
 
+  <a id="Axiam_Sdk_Account_MyProviderLinks_Managed_" data-uid="Axiam.Sdk.Account.MyProviderLinks.Managed*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Account_MyProviderLinks_Managed" data-uid="Axiam.Sdk.Account.MyProviderLinks.Managed">
+    <span dir="auto">Managed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L122"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p><code>true</code> when a provider manages the accounts it signs in: the account changes none of its links
+itself, and those calls are refused with reason code <code>managed_by_provider</code>. Only an
+administrator can change them (an invitation still works, so nothing is refused locally).
+<code>false</code> from a server that does not send it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;managed&quot;)]
+public bool Managed { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Axiam_Sdk_Account_MyProviderLinks_Providers_" data-uid="Axiam.Sdk.Account.MyProviderLinks.Providers*" data-overload></a>
 
   <h3 id="Axiam_Sdk_Account_MyProviderLinks_Providers" data-uid="Axiam.Sdk.Account.MyProviderLinks.Providers">
     <span dir="auto">Providers</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.7.1/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L92"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The providers the account may link.</p>
@@ -220,6 +290,40 @@ public required IReadOnlyList&lt;LinkableProvider&gt; Providers { get; init; }</
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Axiam.Sdk.Account.LinkableProvider.html">LinkableProvider</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Axiam_Sdk_Account_MyProviderLinks_StepUp_" data-uid="Axiam.Sdk.Account.MyProviderLinks.StepUp*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Account_MyProviderLinks_StepUp" data-uid="Axiam.Sdk.Account.MyProviderLinks.StepUp">
+    <span dir="auto">StepUp</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Account/ProviderLinkTypes.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>How the account confirms a change (contract 1.75): <code>password</code>, <code>provider</code>,
+<code>unavailable</code> or a method added later; <code>null</code> from an older server.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonPropertyName(&quot;step_up&quot;)]
+public string? StepUp { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
 
