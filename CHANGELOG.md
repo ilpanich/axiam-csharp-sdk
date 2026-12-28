@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
 ### Fixed: closing releases the refresh guard's cancellation source
 
 - `RefreshGuard.Dispose` now disposes the source it cancels and may be called again. A caller that
@@ -16,6 +18,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Opaque.OpaqueEnrollment.ToManagementModel()` gives the type `CreateUserRequest.Opaque` takes; the
   two had to be converted by hand.
+
+- `AxiamOptions`/`AxiamClientOptions`: `ExpectedAudiences`, `AcceptAnyTenantAudience`, `AcceptPermissionTokens`
+  (and the same three on `JwksVerifier`); `JwksVerifier.ReadPermissions`;
+  `ClaimsPrincipal.GetAxiamPermissions()`.
+- `AxiamOidcLoginOptions.TenantId`.
+- Manifests bind one role to one subject on several resources; `PlanChange.Remove`, `ApplyStatus.Removed`.
+- `ReplayGuard.Forget` is public.
+- `IdTokenFailureReasons.IdTokenMissing`.
+
+- Convert an OPAQUE enrolment for user requests; assertions in conformance cases
+
+- Vendor the final contract 1.75; client_ip and registration-token revocation
+
+- MyProviderLinks.Managed; document what a person can do next (contract 1.75)
+
+- step-up, proof choice and link offers (contract 1.75)
+
+- Verify the v2 signature (H-131, CA-08)
+
+- Record the further hybrid groups as declined (PQ-1)
+
+- One role on several resources for one subject (RS-1)
 
 ### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3 rule 1)
 
@@ -217,6 +241,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   callback.
 - **Source:** `ApplyStatus` gains `Removed` (an exhaustive `switch` needs the case).
 
+### Changed
+
+- A client timeout that a sign-in under load does not reach
+
+- re-vendor CONTRACT.md (1.75, §5.2.3 rule 1 clarified)
+
+- Test, docs: contract 1.75 final review points
+
+- The late-401 mock answers the logout with 204
+
+- Put two summaries on their own members
+
+- Name the server version as AXIAM 1.8.0 or later
+
+- What an interrupted role rebind leaves behind
+
+- A late 401 of the same session is replayed without a second refresh
+
+- Register the logout before the held refresh is released
+
+- What the guards do not cover on SignalR
+
+- A sid or sub alone, or null, is refused
+
+- Upgrade notes for the late-refresh and nbf rules
+
+- Fix the telemetry hook's build and a doc reference
+
+- Upgrade notes for the audience, permission-token and manifest changes
+
+- State the audience and sign in the client that asks
+
+- Pass the version with /v: on release tags
+
 ### Security
 
 - Guards require an audience decision, a non-empty `sub`, and refuse permission tokens unless opted in; an
@@ -255,16 +313,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AMQP event consumer releases a delivery's nonce when a failed handler requeues it, so the redelivery is
   processed instead of being discarded as a replay.
 
-### Added
-
-- `AxiamOptions`/`AxiamClientOptions`: `ExpectedAudiences`, `AcceptAnyTenantAudience`, `AcceptPermissionTokens`
-  (and the same three on `JwksVerifier`); `JwksVerifier.ReadPermissions`;
-  `ClaimsPrincipal.GetAxiamPermissions()`.
-- `AxiamOidcLoginOptions.TenantId`.
-- Manifests bind one role to one subject on several resources; `PlanChange.Remove`, `ApplyStatus.Removed`.
-- `ReplayGuard.Forget` is public.
-- `IdTokenFailureReasons.IdTokenMissing`.
-
 ### Fixed
 
 - `RevokeAsync` works for a public client: without `OidcClientSecret` it sends `client_id` alone. It failed before
@@ -300,6 +348,102 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A token refresh also clears the decision memo (§17.1 rule 9).
 - A device-credentialed client now keys memoized decisions by its `ActingTenant`, and can refresh its token once
   you have signed in with it. The device token itself is still never refreshed.
+
+- A call made while the guard closes gets AuthError
+
+- Dispose the refresh guard's cancellation source on close
+
+- Review findings (carried empty tenant scope, late-challenge tests)
+
+- A sign-in sends nothing of the previous session; refuse an empty tenant scope
+
+- Read the signature header by the contract's rules; 40 vectors (contract 1.75)
+
+- Only a 204 is success; a refused refresh is an error (contract 1.75)
+
+- Count only AXIAM's own 404 as removed; review fixes
+
+- Treat a 404 on unassign as removed (S2-R6)
+
+- Send a single-use proof once (R6, R7)
+
+- Drop a grant answered after a session change (R8)
+
+- Logout on a device handle discards the token and succeeds
+
+- A public client can revoke a token
+
+- A call without an access token fails locally
+
+- A sign-in replaces the earlier session whole (L6, L7, L10)
+
+- Refuse a code exchange without an ID token
+
+- Refuse a manifest the server's resources make ambiguous (M2)
+
+- A retry or a poll is not sent after the session changed (row 18)
+
+- A logout after the access token expired still ends the session (row 17)
+
+- A call on a closed client raises the SDK's own error (O7)
+
+- A cancelled rebind restores the previous binding (O6)
+
+- A late answer changes nothing in a newer session (session matrix)
+
+- A decision memo and a device handle keep to their own session (O3, O4, O5)
+
+- A passkey-setup sign-in replaces the session whole
+
+- Refresh after the access cookie has expired
+
+- Take the user only from the identity AXIAM verified
+
+- Require the configured issuer with an application-registered client
+
+- Registration order, and keep the application's authorization services
+
+- Name the duplicate natural name
+
+- Validate a sign-in call before it changes the session
+
+- A closed refresh guard answers with AuthError
+
+- Refuse tolerances that overflow a date
+
+- Keep secrets out of ToString
+
+- A settled refresh is not handed out again (9 rule 6d)
+
+- Logout and close clear the client's credentials
+
+- A late 401 is not replayed under a newer session
+
+- Serve the metadata when the list option names the one audience
+
+- A late refresh does not bring a session back (9 rule 8)
+
+- Refuse a future nbf on logout tokens and SETs
+
+- Bound time claims and tolerances, require token subjects
+
+- A cancelled caller does not abort the shared refresh (9 rule 8)
+
+- The packaged login handlers carry the tenant (12.8 rule 5)
+
+- One natural name, one manifest spec (RS-1)
+
+- Refuse empty AMQP keys and webhook secrets (D1-D3)
+
+- Bound a SET's iat on both sides (H-116)
+
+- A JWK naming another algorithm verifies nothing (CA-07)
+
+- Guards state their audience and refuse permission tokens (H-059)
+
+- Do not drop a requeued event as a replay (H-058)
+
+- Refuse an OPAQUE password with an embedded NUL (H-054)
 
 ### Declined
 
