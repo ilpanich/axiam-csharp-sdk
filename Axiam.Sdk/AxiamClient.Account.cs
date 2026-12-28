@@ -111,8 +111,8 @@ public sealed partial class AxiamClient
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {
@@ -124,8 +124,6 @@ public sealed partial class AxiamClient
         {
             throw ErrorMapper.FromHttpResponse(http, "MfaSetupConfirmAsync failed");
         }
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(http, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);

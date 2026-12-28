@@ -494,7 +494,7 @@ public class OidcLoginProvidersTests
     public async Task SsoCompleteOauth2Async_PostsStateAndCodeAndMapsTheSuccessBody()
     {
         using var handler = new RoutingHandler();
-        handler.Map(OAuth2CallbackPath, _ => OidcTestKit.JsonOk(SessionBody));
+        handler.Map(OAuth2CallbackPath, _ => OidcTestKit.JsonOk(SessionBody).WithSession());
         AxiamClient client = ClientWithOrgId(handler);
 
         SsoCompleteResult result = await client.SsoCompleteOauth2Async(new SsoCompleteOauth2Params
@@ -517,7 +517,7 @@ public class OidcLoginProvidersTests
     public async Task SsoCompleteHandoffAsync_PostsJustTheCode()
     {
         using var handler = new RoutingHandler();
-        handler.Map(HandoffPath, _ => OidcTestKit.JsonOk(SessionBody));
+        handler.Map(HandoffPath, _ => OidcTestKit.JsonOk(SessionBody).WithSession());
         AxiamClient client = ClientWithOrgId(handler);
 
         SsoCompleteResult result = await client.SsoCompleteHandoffAsync(new SsoCompleteHandoffParams { Code = "handoff-code" });

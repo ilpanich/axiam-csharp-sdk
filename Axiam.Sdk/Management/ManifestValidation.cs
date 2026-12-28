@@ -39,6 +39,16 @@ internal static class ManifestValidation
         Duplicates(manifest.Groups.Select(g => g.Key), "group", problems);
         Duplicates(manifest.Users.Select(u => u.Key), "user", problems);
 
+        // Two specs with one natural name are one server object: each would remove what the other lists,
+        // and access would alternate between runs.
+        SameName(
+            manifest.Resources.Select(r => (r.Key, (r.Name, r.Parent))), "resources", problems,
+            n => n.Parent is null ? $"'{n.Name}'" : $"'{n.Name}' under '{n.Parent}'");
+        SameName(manifest.Roles.Select(r => (r.Key, r.Name)), "roles", problems, n => $"'{n}'");
+        SameName(manifest.Groups.Select(g => (g.Key, g.Name)), "groups", problems, n => $"'{n}'");
+        SameName(manifest.Users.Select(u => (u.Key, u.Username)), "users", problems, n => $"'{n}'");
+        SameName(manifest.ServiceAccounts.Select(a => (a.Key, a.Name)), "service accounts", problems, n => $"'{n}'");
+
         foreach (ManagementManifest.ResourceSpec resource in manifest.Resources)
         {
             if (resource.Parent is { } parent && !resourceKeys.Contains(parent))
@@ -123,8 +133,8 @@ internal static class ManifestValidation
     /// <summary>
     /// CONTRACT.md &#167;27.6.1 item 2 (contract 1.51): checks one subject's
     /// <see cref="ManagementManifest.RoleBinding"/> list — dangling role/resource
-    /// references, a role bound twice to this subject (plain-and-scoped included, the
-    /// server's <c>(subject, role)</c> uniqueness expressed client-side), and a global
+    /// references, a role bound twice on one resource (the
+    /// server's <c>(subject, role, resource)</c> uniqueness expressed client-side), and a global
     /// role bound with <c>inherit: false</c> (the server refuses it with <c>400</c>; an
     /// SDK MAY pre-empt it, and this one does, since it needs no server state).
     /// </summary>
@@ -238,13 +248,22 @@ internal static class ManifestValidation
             }
         }
 
-        foreach (var group in (bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
-                 .GroupBy(b => b.Role, StringComparer.Ordinal)
+        foreach (var twice in (bindings ?? Array.Empty<ManagementManifest.RoleBinding>())
+                 .GroupBy(b => (b.Role, b.Resource))
                  .Where(g => g.Count() > 1))
         {
-            problems.Add($"{subjectDescription} binds role '{group.Key}' more than once " +
-                         "(plain and/or resource-scoped); the server keys an assignment on " +
-                         "(subject, role) alone, so this describes a state it cannot hold");
+            string where = twice.Key.Resource is { } resource ? $"on resource '{resource}'" : "tenant-wide";
+            problems.Add($"{subjectDescription} binds role '{twice.Key.Role}' {where} more than once; " +
+                         "an assignment is keyed on (subject, role, resource)");
+        }
+    }
+
+    private static void SameName<TName>(IEnumerable<(string Key, TName Name)> specs, string what, List<string> problems, Func<TName, string> quote)
+    {
+        foreach (var same in specs.GroupBy(s => s.Name).Where(g => g.Count() > 1))
+        {
+            problems.Add($"{what} {string.Join(" and ", same.Select(s => $"'{s.Key}'"))} share the name {quote(same.Key)}; " +
+                         "declare it once");
         }
     }
 

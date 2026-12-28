@@ -375,9 +375,8 @@ public class D5ConformanceTests
         AxiamClient client = AxiamClient.CreateForTesting(BaseUrl, "acme", null, handler);
         client.Dispose();
 
-        // ObjectDisposedException rather than NetworkError: this is the .NET-idiomatic
-        // answer, and it is what a caller's existing handlers already expect.
-        Assert.Throws<ObjectDisposedException>(() => client.LoginAsync("u@example.com", "pw").GetAwaiter().GetResult());
+        // The SDK's own error (§18.1 rule 4), still an ObjectDisposedException for existing handlers.
+        Assert.Throws<Axiam.Sdk.Core.ClientClosedError>(() => client.LoginAsync("u@example.com", "pw").GetAwaiter().GetResult());
         Assert.Equal(0, handler.Calls);
     }
 

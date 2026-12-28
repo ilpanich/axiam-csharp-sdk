@@ -32,6 +32,30 @@ public class AuthzError : Exception
     public string? ResourceId { get; }
 
     /// <summary>
+    /// The <c>error</c> member of a refused REST call's body (contract 1.75), or <c>null</c> when
+    /// the body had none. AXIAM's own <c>404</c> carries <c>not_found</c>.
+    /// </summary>
+    public string? ErrorCode { get; internal init; }
+
+    /// <summary>
+    /// The <c>reason_code</c> member of a refused REST call's body (CONTRACT.md &#167;36.4 and
+    /// &#167;38), or <c>null</c> when the body had none. Branch on this, never on a message.
+    /// </summary>
+    public virtual string? ReasonCode { get; internal init; }
+
+    /// <summary>
+    /// The server's own <c>message</c> (contract 1.75), for a person to read, or <c>null</c>.
+    /// </summary>
+    public string? ServerMessage { get; internal init; }
+
+    /// <summary>
+    /// The link offer of a <c>409</c> from a sign-in through a provider (contract 1.75,
+    /// &#167;38.3), for <c>GetProviderLinkOfferAsync</c>; <c>null</c> everywhere else and from an
+    /// older server.
+    /// </summary>
+    public Sensitive<string>? LinkOffer { get; internal init; }
+
+    /// <summary>
     /// Constructs a message-only <see cref="AuthzError"/> — <see cref="Action"/> and
     /// <see cref="ResourceId"/> are left null. Used when no structured 403 body was
     /// available to parse (e.g. gRPC <c>PERMISSION_DENIED</c>, which carries no body).

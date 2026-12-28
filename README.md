@@ -24,6 +24,10 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
+This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
+`204`, the webhook header rules, `ClientIp` on a token exchange,
+`Oauth2Clients.RevokeRegistrationTokenAsync` and managed provider links).
+
 This SDK conforms to **contract 1.69**, to **contract 1.70 §6.2** (post-quantum key exchange; see [Post-quantum key exchange](#post-quantum-key-exchange-contractmd-62-contract-170)), to **contract 1.71 §34.15** (see below), to **contract 1.73 §6.3** (TLS 1.3 minimum; see [TLS 1.3 minimum](#tls-13-minimum-contractmd-63-contract-173)), and to **contract 1.74** (§5.2 rule 4 step-up, §27.16, §38 provider linking, §34.18; see [Linking a sign-in provider](#linking-a-sign-in-provider-contractmd-38-contract-174)): CONTRACT.md §1–§13 and §12.7, §14, §15, §17, §19, §20,
 §21, §22, §23, §24, §25, §26, §27, §28 (including §6.1 mTLS client certificates and the §6.1 rules 6–10
 mTLS device login, the §1.1 gRPC-only `get_user_info` operation, contract 1.3, and the §1.1.1 gRPC
@@ -106,7 +110,7 @@ declarative form; there is no separate code-generation attribute to decline.
 | §1.1.1 | gRPC-only `TokenGrpcClient.ValidateTokenAsync`/`IntrospectTokenAsync` — full response modelling including `CnfClaim`, `TokenStatusHelper` classifying `Inactive`/`Bearer`/`SenderConstrained`/`Unverifiable`, `VerifyPossession(PresentedProofs)` applying §10.1 rule 9/§10.3; no caller session, zero wire calls | `Grpc/TokenGrpcClient.cs`, exercised by `tests/Axiam.Sdk.Tests/TokenGrpcClientTests.cs` |
 | §2 | `AuthError`/`AuthzError`/`NetworkError` taxonomy + HTTP/gRPC status mapping | `Core/ErrorMapper.cs`, `Core/AuthError.cs`, `Core/AuthzError.cs`, `Core/NetworkError.cs` |
 | §3 | Non-browser CSRF: capture `X-CSRF-Token` response header, echo on state-changing requests | `Rest/AxiamHttpMessageHandler.cs` |
-| §4 | Persistent cookie jar (`HttpClientHandler { UseCookies = true, CookieContainer = new() }`) | `Rest/AxiamHttpClientFactory.cs` |
+| §4 | Persistent cookie jar (a `CookieContainer` per client; `AxiamClient` sends and stores the cookies itself, so that a late answer of an earlier session stores nothing) | `Rest/AxiamHttpMessageHandler.cs`, `Rest/AxiamHttpClientFactory.cs` |
 | §5 | Tenant is a required, non-optional constructor parameter | `AxiamClient`'s single public constructor (SC#1) |
 | §6 | Strict TLS always on; only escape hatch is a `customCa` chain-trust callback — no bypass surface | `Rest/AxiamHttpClientFactory.CreatePrimaryHandler` (verified by the `TlsBypassGrepGateTests` xUnit test + a CI grep gate, SC#4) |
 | §6.1 | Optional client-certificate / mutual-TLS (mTLS) identity (`ClientCertificatePem` + `ClientKeyPem`), applied to **both** REST and gRPC transports; strict server verification stays on (separate code path from §6) | `Options/AxiamClientOptions.ClientCertificatePem`/`ClientKeyPem` → `Rest/AxiamHttpClientFactory.CreatePrimaryHandler`/`ConfigureFactoryHandler` + `Grpc/AxiamGrpcChannel.Create` |
@@ -114,11 +118,11 @@ declarative form; there is no separate code-generation attribute to decline.
 | §8 | AMQP HMAC-SHA256 verify-before-handler, constant-time compare, NEW-4 replay protection (`key_version`/`nonce`/`issued_at`), and the `AxiamAuthzRequester` that verifies the signed `AuthzResponse` (contract 1.68) | `Amqp/Hmac.cs`, `Amqp/AxiamAmqpConsumer.cs`, `Amqp/ReplayGuard.cs`; the signed-response requester (contract 1.68): `Amqp/AxiamAuthzRequester.cs` |
 | §9 | `SemaphoreSlim(1,1)` single-flight refresh, one guard across REST + gRPC | `Auth/RefreshGuard.cs` (shared by `AxiamClient` and `Grpc/AuthInterceptor.cs`) |
 | §10 | `app.UseMiddleware<AxiamAuthMiddleware>()` + `ClaimsPrincipal` injection + policy-based `[Authorize]` | `Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs`, `AxiamPolicyHandler.cs`/`AxiamPolicyProvider.cs` |
-| §10.1 | Complete minimum local-verification set: EdDSA-pinned signature (before key lookup), **required** `exp`, honoured `nbf`, asserted `tenant_id`, conditional `iss`/`aud`, named 60s clock skew, **rule 9** sender-constrained-token check at the default entry point — all fail-closed | `Auth/JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync`/`ApplyClaimPolicy`, `Auth/SenderConstraintRule.cs`, exercised by `tests/Axiam.Sdk.Tests/Contract101LocalVerificationTests.cs` and `tests/Axiam.Sdk.Tests/Rule9EntryPointTests.cs` |
+| §10.1 | Complete minimum local-verification set: EdDSA-pinned signature (before key lookup), **required** `exp`, honoured `nbf`, asserted `tenant_id`, conditional `iss`, **required** `aud` decision, `sub` and permission-token rules, named 60s clock skew, **rule 9** sender-constrained-token check at the default entry point — all fail-closed | `Auth/JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync`/`ApplyClaimPolicy`, `Auth/SenderConstraintRule.cs`, exercised by `tests/Axiam.Sdk.Tests/Contract101LocalVerificationTests.cs` and `tests/Axiam.Sdk.Tests/Rule9EntryPointTests.cs` |
 | §10.4 | Optional session-revocation feed poller — off by default, never on the request path once warm, never fails closed, only ever rejects, and never matches a token with no `sid` | `Auth/RevocationFeed.cs` + the `revocationFeed` argument to `Auth/JwksVerifier`, exercised by `tests/Axiam.Sdk.Tests/RevocationFeedTests.cs` |
 | §11 | Declarative `[AxiamAccess(action, resource)]` authorization attribute with scope + route-param resolution; `require_auth`/`require_role` as framework-native `[Authorize]`/`[Authorize(Roles = ...)]` | `Axiam.Sdk.AspNetCore/AxiamAccessAttribute.cs`, `AxiamRequirement.cs`, `AxiamPolicyHandler.cs`/`AxiamPolicyProvider.cs` |
 | §12 | OIDC/SSO relying-party helpers: `OidcDiscoverAsync`/`OidcBegin`/`OidcExchangeAsync`/`OidcRefreshAsync`/`LoginClientCredentialsAsync`/`IntrospectAsync`/`RevokeAsync`/`SsoStartAsync`/`SsoCompleteAsync`/`SsoProvidersAsync`/`SsoStartOauth2Async`/`SsoCompleteOauth2Async`/`SsoCompleteHandoffAsync`; `MapAxiamOidcLogin` ASP.NET Core glue | `AxiamClient.Oidc.cs`, `Auth/Oidc/*.cs`, `Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs` |
-| §13 | Webhook signature verifier: HMAC-SHA256 over `<t>.<raw_body>`, `CryptographicOperations.FixedTimeEquals` constant-time compare on decoded bytes, two-sided 300s default freshness tolerance, `TimeProvider` injection seam, fail-closed on malformed/tampered input | `Webhooks/AxiamWebhooks.cs`, `Webhooks/WebhookEvent.cs`, `Webhooks/WebhookVerificationException.cs` |
+| §13 | Webhook signature verifier: `v1` (HMAC-SHA256) and `v2` (HMAC-SHA-512, covers the delivery id and event type, `RequireV2`), `CryptographicOperations.FixedTimeEquals` constant-time compare on decoded bytes, two-sided 300s default freshness tolerance, `TimeProvider` injection seam, fail-closed on malformed/tampered input | `Webhooks/AxiamWebhooks.cs`, `Webhooks/WebhookEvent.cs`, `Webhooks/WebhookVerificationException.cs` |
 | §22 | Reactor runtime — AMQP extension actors: `ReactorServeAsync` consumes the **server-declared** queue, verifies each event under §8 v2 before the handler sees it, and signs the reply with the same tenant subkey. The reactor canonicalization differs from §8's in exactly one place (`hmac_signature` serialized as **`null`**, not omitted), proven byte-for-byte against the server-generated §22.13 vectors. §22.7's hot-path exclusion is asserted against the constant list. | `Reactor/ReactorProtocol.cs`, `Reactor/ReactorServer.cs`, `Reactor/ReactorEvents.cs`, `Reactor/ReactorDecision.cs`, `Reactor/ReactorEvent.cs`, `Reactor/ReactorServeOptions.cs` |
 
 ## Local token verification (CONTRACT.md §10.1)
@@ -132,16 +136,18 @@ absent, unparseable, or of the wrong JSON type is a rejection, never a skipped c
 | # | Claim | What the verifier does |
 |---|---|---|
 | 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. |
-| 2 | `exp` | **Required.** No `exp`, or an `exp` that is not a JSON number, is rejected. An absent `exp` is a permanent credential, not an absent constraint. |
+| 2 | `exp` | **Required.** No `exp`, or one that is not a time, is rejected. An absent `exp` is a permanent credential, not an absent constraint. A time (`exp`, `nbf`, `iat`, on every token the SDK judges) is a JSON number from 0 to the year 9999; a fraction is rounded so that the token never lives longer, and `null` or a string is refused. |
 | 3 | `nbf` | Honoured when present; an `nbf` in the future is rejected. An absent `nbf` is valid. |
 | 4 | `tenant_id` | **Required and asserted** against the configured tenant. An absent claim — or an empty configured tenant — is rejected. The JWKS is organization-wide, so a valid signature alone never bounds a token to a tenant. |
 | 5 | `iss` | Checked **only** when `ExpectedIssuer` is configured. Unset by default. |
-| 6 | `aud` | Checked **only** when `ExpectedAudience` is configured. Unset by default; accepts both the single-string and array forms. |
+| 6 | `aud` | **A guard must be told.** Set `ExpectedAudience` (or `ExpectedAudiences`, any of which will do), or `AcceptAnyTenantAudience` to admit any audience of the tenant. With neither, `AxiamAuthMiddleware` throws `ValidationError` while the pipeline is built and `VerifyAsync`/`VerifyWithProofsAsync` throw it before reading the token. A blank value, or a list with a blank member, counts as not set. The claim may be a string or an array. |
 | 7 | clock skew | `JwksVerifier.ClockSkewLeeway` — a named 60-second constant applied to rules 2 and 3. Deliberately **not** operator-configurable. |
 | 8 | subject of the decision | The guard decides on the caller's own credential and no other — a failure is a rejection, never a fall back to the SDK client's own session. |
 | 9 | `cnf` sender-constrained token (**fixed in contract 1.51**) | `VerifyWithProofsAsync(token, tenantId, proofs, ...)` — the middleware's actual entry point — accepts a bound token given the connection's evidence, per the rule's table (`Auth/SenderConstraintRule.Verify`). `VerifyAsync(token, tenantId, ...)`, the plain overload a caller reaches for directly with no evidence parameter, applies rule 9 with **no evidence at all**, so it **refuses** any token carrying `cnf` (N1: a guard that cannot obtain transport evidence refuses every bound token). |
 | 10 | `typ` (**contract 1.68**) | When the JOSE header carries `typ` it must be `at+jwt` (RFC 9068 §2.1), compared ASCII case-insensitively, with or without the `application/` prefix. `JWT`, `logout+jwt`, `secevent+jwt`, any `axiam-…+jwt` purpose type, a non-string `typ` and `typ: null` are refused — before any key lookup, so they cause no JWKS fetch either. A header with **no** `typ` is not refused by this rule. |
 | 11 | `purpose` (**contract 1.68**) | A token whose claim set contains a `purpose` member — the MFA-challenge and WebAuthn-state tokens AXIAM signs with the access-token key — is refused, whatever its value (`null` included) and whatever `typ` says. Read from the verified payload itself. |
+| 13 | `sub` | **Required**, a non-empty string. |
+| 14 | `permissions` (a UMA permission token) | **Refused** unless `AcceptPermissionTokens` is set. An admitted one carries no roles, lists what it allows (`User.GetAxiamPermissions()`), and `[AxiamAccess]`/policy guards require the exact resource and action to be listed before asking the server. A bare `[Authorize]` admits it whatever it lists, so look yourself. |
 | 12 | `kid` (**contract 1.68**) | **Required.** The key is selected by the header's `kid`; a token with no `kid` is refused and the verifier never falls back to "the only key in the set". An unknown `kid` causes **at most one** JWKS re-fetch per 60-second window (`JwksVerifier.UnknownKidRefetchCooldown`); further unknown `kid`s inside it are rejected from the cache with no network call (§12.4 rule 2). |
 
 **`JwksCacheTtl` is clamped** (contract 1.69, §12.4 rule 2): a value above 300 s becomes 300 s (and one
@@ -188,21 +194,37 @@ graph (.NET ships no Ed25519 primitive, so JOSE processing is hand-rolled over
 BouncyCastle). Every rule above is enforced explicitly rather than inherited from a
 library default.
 
-`iss` and `aud` are conditional and default to unset; no issuer or audience is hardcoded
-anywhere. Configure them when your deployment has an expectation to assert — an app
-guarding a user-facing resource server should generally expect `axiam:user`:
+`iss` is conditional and unset by default. The audience is not: a guard states the one it accepts.
+A service that serves people expects `axiam:user`, one that serves machines `axiam:m2m`:
 
 ```csharp
 services.AddAxiamAspNetCore(options =>
 {
     options.BaseUrl = new Uri("https://axiam.example.com");
-    options.DefaultTenantId = "acme";
-
-    // CONDITIONAL (§10.1 rules 5 and 6). Omit either one to skip that check entirely.
-    options.ExpectedIssuer = "https://axiam.example.com";
-    options.ExpectedAudience = "axiam:user";
+    options.DefaultTenantId = "<tenant-uuid>";   // the UUID: tokens carry it, not the slug
+    options.ExpectedAudience = "axiam:user";     // required (contract 1.75)
+    options.ExpectedIssuer = "https://axiam.example.com"; // optional
 });
+services.AddControllers();
 ```
+
+**Registration order does not matter** between `AddControllers()`, `AddAuthorization()` and
+`AddAxiamAspNetCore`. What your application registered before it is kept:
+
+- A policy registered under a name (`AddPolicy("documents:read", …)`, or by your own
+  `IAuthorizationPolicyProvider`) wins; the SDK synthesizes a `resource:action` policy only where there is none.
+  `[AxiamAccess]` is replaced only by a policy added to `AuthorizationOptions` under its exact name.
+- Your `IAuthorizationMiddlewareResultHandler` runs for every success and for denials of your own policies;
+  denials of AXIAM policies get the SDK's JSON answers.
+- Your own `AxiamPolicyHandler`, or another `AuthorizationHandler<AxiamRequirement>`, replaces the default one.
+
+A provider or result handler registered with `AddSingleton` *after* `AddAxiamAspNetCore` replaces the SDK's.
+
+**Policy guards ask the server as your application**, about the request's user (`subject_id`), so the
+`AxiamClient` the handler uses must be signed in as a service account whose role grants
+`authz:check_as`. The client `AddAxiam` builds never signs in by itself; see
+[`examples/Shared/ServiceAccountSession.cs`](examples/Shared/ServiceAccountSession.cs) for a certificate
+sign-in that is renewed and fails closed.
 
 ## Declarative authorization helpers (CONTRACT.md §11)
 
@@ -285,6 +307,18 @@ lifetime (15 minutes by default). Role names compare **exactly** — `roles: ["A
 `roles` claim from one whose `roles` is `[]`: both yield a principal with no role claims. If you must tell them
 apart, read the claim from `JwksVerifier.VerifyAsync`'s verified payload.
 
+**Who the policy guards ask about.** Only the user `AxiamAuthMiddleware` verified in the same request: a
+`user_id` claim of another scheme (a cookie sign-in, an external provider) is never sent to the server, and an
+AXIAM policy on such a request is refused. A bare `[Authorize]` is ASP.NET Core's own check and admits **any**
+authenticated principal, your cookie principal included; where only an AXIAM token may pass, require a policy
+or test `User.Identity.AuthenticationType == "Axiam"`. Keep `UseAuthentication()` before
+`AxiamAuthMiddleware`, or its default scheme replaces the verified identity.
+
+**SignalR.** Put `[Authorize]` on the hub. An AXIAM policy on a hub **method** is always denied: a method
+invocation carries no HTTP request to read the resource id from. The connection keeps the principal it was
+opened with for as long as it lives, also after its token has expired or been revoked, so close long-lived
+connections yourself where that matters.
+
 ## OIDC / SSO relying-party helpers (CONTRACT.md §12)
 
 `Axiam.Sdk` ships the thirteen canonical §12 operations directly on the existing
@@ -318,10 +352,12 @@ using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Options;
 
 var baseUrl = new Uri("https://your-axiam-instance");
-using var client = new AxiamClient(baseUrl, "your-tenant-slug", new AxiamClientOptions
+// The tenant UUID: the /oauth2 endpoints take it, and a client that never signs in cannot learn it
+// from a slug.
+using var client = new AxiamClient(baseUrl, "<tenant-uuid>", new AxiamClientOptions
 {
     BaseUrl = baseUrl,
-    TenantId = "your-tenant-slug",
+    TenantId = "<tenant-uuid>",
     // client_id/client_secret are CLIENT CONFIGURATION (CONTRACT.md §12.1) — never a
     // per-call argument. Omit OidcClientSecret for a public client.
     OidcClientId = "your-relying-party-client-id",
@@ -369,7 +405,8 @@ using Axiam.Sdk.AspNetCore;
 builder.Services.AddAxiamAspNetCore(options =>
 {
     options.BaseUrl = new Uri("https://your-axiam-instance");
-    options.DefaultTenantId = "your-tenant-slug";
+    options.DefaultTenantId = "<tenant-uuid>";
+    options.ExpectedAudience = "axiam:user";
     options.OidcClientId = "your-relying-party-client-id";
 });
 
@@ -379,6 +416,8 @@ app.MapAxiamOidcLogin("/login/axiam", "/login/axiam/callback", options =>
 {
     options.RedirectUri = "https://your-app/login/axiam/callback";
     options.SuccessRedirect = "/dashboard";
+    // options.TenantId = Guid.Parse("..."); // needed only when the client's tenant is a slug (§12.8
+    //                                       // rule 5): without any tenant the login route fails.
     // The caller owns what a session means (§12 leaves this to the application) —
     // this is where you sign your OWN cookie / write your OWN session row.
     options.OnSuccessAsync = (context, tokens, entry, cancellationToken) =>
@@ -501,9 +540,9 @@ Notes:
 - **`oidc_refresh` is distinct from `RefreshAsync`.** The §1 cookie/opaque-token session
   refresh and the §12 OAuth2 `refresh_token` grant are never merged, aliased, or made to
   fall back to one another.
-- **`IntrospectAsync`/`RevokeAsync`/`LoginClientCredentialsAsync` require a confidential
-  client** (`OidcClientSecret` configured) — a public client gets `AuthError`, client-side,
-  with no wire call.
+- **`IntrospectAsync`/`LoginClientCredentialsAsync` require a confidential client**
+  (`OidcClientSecret` configured) — a public client gets `AuthError`, client-side, with no
+  wire call. `RevokeAsync` works for both: a public client sends its `client_id` alone.
 - **`RevokeAsync` is idempotent** (RFC 7009): any `2xx`, including for a token the server
   has never seen, is success.
 - **A `401` from `/oauth2/introspect`/`/oauth2/revoke` never triggers the §9 refresh
@@ -516,7 +555,8 @@ Notes:
   skew), and `nonce` (an empty expected nonce is refused before the code is spent). Any failure raises `AuthError` with a stable `Reason` — one of
   `invalid_alg`, `unknown_kid`, `invalid_signature`, `invalid_issuer`,
   `invalid_audience`, `token_expired`, `nonce_mismatch` — and discards the entire token
-  set (no partial success).
+  set (no partial success). `OidcExchangeAsync` also refuses an answer that carries no ID token at all
+  (`id_token_missing`), because nothing in it would then have been checked.
 
 See [`examples/AspNetCoreSample`](examples/AspNetCoreSample) for a runnable
 `MapAxiamOidcLogin` wiring and [`examples/Quickstart`](examples/Quickstart) for the
@@ -589,8 +629,8 @@ Browser link operations (§38 row 1) sit on `AxiamClient` beside the §25 accoun
   call `CompleteProviderLinkAsync` on the same `AxiamClient`.
 - **The SDK does not run the browser leg** (rule 11): it returns `AuthorizeUrl` and `State`, opens
   nothing, follows no redirect, makes no PKCE or nonce, and passes `redirectUri` verbatim.
-- **No retry** on 400/401/403/409/429, and a request carrying `current_password` is not re-sent behind a
-  §9 refresh (rule 12). `AlreadyLinked: true` is a success. `Link.ExternalAccount` is always returned (rule 13).
+- **No retry** on 400/401/403/409/429 (rule 12). `ListMyProviderLinksAsync` is refreshed and sent once more on a
+  `401`, like any read; the three others are sent once. `AlreadyLinked: true` is a success. `Link.ExternalAccount` is always returned (rule 13).
 - `current_password`, `invitation_token` and `code` are `Sensitive<string>`.
 - Errors: 400 `ValidationError` (a `NetworkError`), 401 `AuthError`, 403 `AuthzError`, 404 `NotFoundError`,
   409 `ConflictError` (an `AuthzError`), 429 `NetworkError`.
@@ -602,6 +642,61 @@ Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an option
 (omitted from the body when `null`); `Users.UpdateAsync` carries `UpdateUserRequest.CurrentPassword`;
 `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
 `{"current_password": ...}` only when given.
+
+### Step-up, the choice of proof and link offers (contract 1.75)
+
+The operations above are unchanged; these are added.
+
+- **One proof, chosen by you.** `StartProviderLinkWithProofAsync` and `UnlinkProviderWithProofAsync` take a
+  `LinkProof`: `LinkProof.Password(...)` or `LinkProof.StepUpToken(...)`. The SDK never picks one, keeps one or
+  starts a step-up after a `403`.
+- **Step-up.** `ListMyProviderLinksAsync` says how the account confirms a change (`StepUp`, per link
+  `CanStepUp`, and `FirstPassword` when it cannot). An account without a password calls
+  `StartProviderLinkStepUpAsync`, sends the browser to `AuthorizeUrl`, and passes `state` and `code` from the
+  return to `CompleteProviderLinkStepUpAsync` on the same `AxiamClient`.
+- **Errors.** A `403` is an `AuthzError` with `ErrorCode` `step_up_required` or `step_up_unavailable`,
+  `ReasonCode` and `ServerMessage`. Whether an account without a password can set one by 'forgot password'
+  depends on its providers. Show the server's message, or use `FirstPassword`; do not add advice of your own.
+  What a person can do next depends on the reason code: `sign_in_too_old`, sign out at the provider
+  and try again; `sign_in_time_missing` or `provider_cannot_prove_sign_in`, another linked provider
+  or a password (set with an administrator's help); `managed_by_provider`, only an administrator. A
+  step-up return may carry `error` instead of `code` (`another_identity`, `sign_in_time_missing`,
+  `sign_in_too_old`, `provider_error` or the provider's own): an open set. A refused completion uses
+  up its `state`, and a step-up start for an account that has a password is answered `400`.
+- **Managed accounts.** `MyProviderLinks.Managed` is `true` when a provider manages the account: it
+  changes none of its links itself, and the server says so with `403` `managed_by_provider`. Show the
+  server's message and offer no other way. The SDK refuses nothing locally: an administrator's
+  invitation still works.
+- **Link offers.** A federation sign-in (`SsoCompleteAsync`, `SsoCompleteOauth2Async`,
+  `SsoCompleteHandoffAsync`) whose address already has an account is still refused with `409`;
+  `AuthzError.LinkOffer` may now carry an offer. `GetProviderLinkOfferAsync` describes it,
+  `DeclineProviderLinkOfferAsync` deletes it and `AcceptProviderLinkOfferAsync` links it after an ordinary
+  sign-in on the same `AxiamClient`, second factor included. An offer does not mean that the account has a
+  password. The SDK never signs in, accepts or declines on its own. If your application has its own callback
+  page instead (the SAML and Apple returns), read `axiam_link_offer` beside `error=account_exists`, comparing
+  `state` first.
+
+```csharp
+Sensitive<string> offer;
+try
+{
+    await client.SsoCompleteAsync(new SsoCompleteParams { State = state, Code = code });
+    return;
+}
+catch (AuthzError refused) when (refused.LinkOffer is { } carried) // no offer: an ordinary refusal
+{
+    offer = carried;
+}
+
+ProviderLinkOffer who = await client.GetProviderLinkOfferAsync(offer);
+// Show who.ProviderName and BOTH who.ExternalName and who.ExternalAccount before asking for a password.
+await client.LoginAsync(who.Email, password); // and VerifyMfaAsync if asked
+ProviderLinkResult linked = await client.AcceptProviderLinkOfferAsync(offer);
+```
+
+A `409` with `ReasonCode` `signed_in_to_another_account` leaves the offer valid: sign in with the other account
+on the same `AxiamClient`. Do not call `LogoutAsync` first; it clears every cookie, the offer's browser binding
+included. `link_offer_invalid` means the offer is gone: start the provider sign-in again.
 
 ## Supported .NET versions
 
@@ -706,6 +801,21 @@ what it actually is. Neither is exercised by the test suite. Ubuntu 24.04 (OpenS
 `ubuntu-latest` runner) is below the floor: there every transport is classical and the query reports
 `false`. A system-wide OpenSSL configuration that removes or reorders the group (a crypto policy, a
 `Groups =` line in `openssl.cnf`) is honoured, and reflected by the query.
+
+**The further hybrid groups (contract 1.75, §6.2 rules 7 and 8): declined.** The SDK does not
+add `SecP256r1MLKEM768` or `SecP384r1MLKEM1024`, and offers no "prefer the strongest group" setting
+(`prefer_strongest_kex`), **because .NET gives the SDK no per-connection key-exchange group list**:
+`SslClientAuthenticationOptions` on .NET 10 and 11 has no such property (`CipherSuitesPolicy` selects
+cipher suites only). By default the platform offers neither group either: a `ClientHello` captured
+from .NET 10.0.16 and 11.0.1 over OpenSSL 3.5.5 listed `X25519MLKEM768`, X25519, P-256, X448, P-384,
+P-521, ffdhe2048 and ffdhe3072. A peer limited to the NIST curves therefore gets a classical group.
+
+A deployment that needs one can set it for the **whole process or host** (not per client) in the
+OpenSSL configuration, with a `Groups =` line in the `system_default` section, in `openssl.cnf` or a
+file named by `OPENSSL_CONF`. With
+`Groups = SecP384r1MLKEM1024:X25519MLKEM768:X25519` the same two runtimes offered exactly that list.
+The query below then reports `false`, since `X25519MLKEM768` is no longer first. Setting it is the
+operator's choice, not the SDK's, and none of this is a claim of FIPS compliance or a FIPS mode.
 
 **The capability query.** `client.PostQuantumKexAvailable` (and, without a client,
 `PostQuantumKex.PostQuantumKexAvailable`) returns a `PostQuantumKexAvailability(Rest, Grpc, Amqp)`
@@ -865,7 +975,8 @@ using AxiamClient client = new(baseUrl, "acme", new AxiamClientOptions
   fixed at the moment the gRPC client was built: a gRPC client built from a device handle
   starts refreshing normally again the moment a later `LoginAsync()` on that same handle
   succeeds and releases the device credential (see "Held until replaced" below).
-- **Held until replaced.** `LogoutAsync()` clears the device credential unconditionally.
+- **Held until replaced.** `LogoutAsync()` discards the device credential, sends nothing and succeeds: the
+  token names no session at the server.
   Any later session-establishing call made ON the returned handle itself — `LoginAsync`,
   `VerifyMfaAsync`, `LoginOpaqueAsync`, `MfaSetupConfirmAsync`, a WebAuthn ceremony
   completion, or an SSO completion — replaces it **only once that call has actually
@@ -1021,6 +1132,10 @@ amplifier pointed at your own authorization server. And a minting failure still 
 plainly, never a 503 and never an allow. The requested scope is the AXIAM **action**, so
 the ticket asks for exactly the authority just refused.
 
+The policy handler must be able to ask `/authz/check` (see "Local token verification" above), and to
+take the permission token its challenge leads to, set `AcceptPermissionTokens = true`; it is refused
+otherwise.
+
 ### Consuming it
 
 `UmaChallenge.Parse(header)` parses and *stops there*. It does not exchange the ticket,
@@ -1072,7 +1187,7 @@ ProtectedResourceMetadata metadata = AxiamMcp.ProtectedResourceMetadata(new Prot
 builder.Services.AddAxiamAspNetCore(options =>
 {
     options.BaseUrl = axiamBaseUrl;
-    options.DefaultTenantId = "acme";
+    options.DefaultTenantId = "<tenant-uuid>";
     options.ExpectedAudience = metadata.Document.Resource;  // §28.5 rule 2: mandatory once set
     options.ResourceMetadataUrl = metadata.MetadataUrl;     // setting this is what turns §28 on
 });
@@ -1225,6 +1340,11 @@ Most of what this method does is refuse to be helpful:
   SDK's own.
 - **No auto-narrowing after `invalid_scope`.** The server refuses rather than silently
   narrowing precisely so the caller finds out here.
+- **`ClientIp` is your statement, not evidence** (§15.2 rule 11). Set it with an object initializer
+  (`new TokenExchangeParams(...) { ClientIp = address }`) to the end user's address as your backend
+  saw it (one IPv4 or IPv6 address, no port, no list); leave it `null` to send nothing. The server
+  records it as `client_ip_unverified` and decides nothing from it. The SDK sends it as given, never
+  fills it from a request header and does not log it. A server older than AXIAM 1.8.0 ignores it.
 - **No refresh token, ever** — `ExchangedToken` has no such property. Re-run the exchange.
 - **No adoption**, and no flag to enable it — a MUST NOT, where `LoginClientCredentialsAsync`
   adoption is a MAY.
@@ -1301,9 +1421,24 @@ unrecognised code is surfaced verbatim and never changes `Allowed`.
 
 ## Webhook signature verification (CONTRACT.md §13)
 
-AXIAM signs every webhook delivery with a Stripe-style signed timestamp in the
-`X-Axiam-Signature` header (`t=<unix_seconds>,v1=<hex_hmac_sha256>`). Verify it with
-`Axiam.Sdk.Webhooks.AxiamWebhooks.Verify` before doing anything with the payload:
+An empty secret is refused (`WebhookVerificationException`), and so is an infinite `tolerance`; the AMQP
+and reactor entry points refuse an empty signing key and an infinite skew (`ArgumentException`).
+
+AXIAM signs every webhook delivery:
+
+```
+X-Axiam-Signature: t=<unix_seconds>,v1=<hex>,v2=<hex>
+v1 = HMAC-SHA256(secret, "<t>.<raw_body>")
+v2 = HMAC-SHA-512(secret, "axiam-webhook-v2\n<t>\n<X-Axiam-Delivery>\n<X-Axiam-Event>\n<raw_body>")
+```
+
+`v2` covers the delivery id and the event type; `v1` covers neither. After a secret change the server signs
+with the new and the previous secret until the grace window ends, so a version may occur twice. Verify with
+`Axiam.Sdk.Webhooks.AxiamWebhooks.Verify` before doing anything with the payload.
+
+Pass the `X-Axiam-Delivery` and `X-Axiam-Event` headers. When your server is AXIAM 1.8.0 or later, switch on
+`RequireV2`: without it, somebody who captured a delivery can strip the new signature and replay the body for
+up to five minutes under another delivery id.
 
 ```csharp
 using Axiam.Sdk.Core;
@@ -1319,25 +1454,62 @@ app.MapPost("/webhooks/axiam", async (HttpRequest request) =>
     await request.Body.CopyToAsync(reader);
     byte[] rawBody = reader.ToArray();
 
-    string signatureHeader = request.Headers["X-Axiam-Signature"].ToString();
     Sensitive<string> webhookSecret = Sensitive<string>.Wrap(configuredWebhookSecret);
 
     WebhookEvent evt;
     try
     {
-        evt = AxiamWebhooks.Verify(webhookSecret, signatureHeader, rawBody);
+        evt = AxiamWebhooks.Verify(
+            webhookSecret,
+            request.Headers["X-Axiam-Signature"].ToString(),
+            rawBody,
+            new WebhookVerifyOptions
+            {
+                DeliveryId = request.Headers["X-Axiam-Delivery"], // null when absent
+                EventType = request.Headers["X-Axiam-Event"],
+                RequireV2 = true, // AXIAM 1.8.0 or later
+            });
     }
     catch (WebhookVerificationException)
     {
         return Results.Unauthorized(); // invalid/stale/malformed signature — never inspect rawBody further
     }
 
-    // evt.DeliveryId is the at-least-once dedup key (X-Axiam-Delivery) — keep a
-    // short-lived seen-set, since a retry replays a valid signature within the
-    // freshness window.
-    return Results.Ok();
+    // Deduplicate on (this webhook, DeliveryId); DeliveryId is null unless v2 was verified.
+    string? key = evt.DeliveryId is { } id ? $"orders-webhook:{id}" : null;
+    if (key is null)
+    {
+        await HandleAsync(evt);
+        return Results.Ok();
+    }
+
+    if (!await seen.TryClaimAsync(key, TimeSpan.FromSeconds(30))) // atomic set-if-absent, short lease
+    {
+        // Done: 2xx, without doing the work again. Still in progress: 503, so the server tries again.
+        return await seen.IsDoneAsync(key) ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    try
+    {
+        await HandleAsync(evt);
+        await seen.ExtendAsync(key, TimeSpan.FromHours(24));
+        return Results.Ok();
+    }
+    catch
+    {
+        await seen.ReleaseAsync(key); // the retry must be able to claim it
+        throw;
+    }
 });
 ```
+
+**Deduplication.** The SDK ships no store; `seen` is yours. A key that is **done** is answered `2xx`
+without doing the work again. One that is **in progress** is answered `503`, so the server tries
+again. A **new** one is claimed atomically with a short lease, then the work is done, then the key is
+marked done and kept at least as long as the webhook retries and never under 24 hours; release it when
+the work fails. A `2xx` for a delivery still in progress loses the event if that work fails. The
+server retries at most `retry_policy.max_retries` times (5 by default, possibly 0), so the lease must
+be shorter than the retry time that remains.
 
 Notes:
 
@@ -1346,20 +1518,25 @@ Notes:
   the MAC. In ASP.NET Core, either call `HttpRequest.EnableBuffering()` before any
   middleware/model binder reads the body, or read `Request.Body` directly (as above)
   ahead of MVC model binding.
-- **Constant-time, decoded-bytes comparison.** Uses
-  `System.Security.Cryptography.HMACSHA256` plus `CryptographicOperations.FixedTimeEquals`
-  over the *decoded* MAC bytes — never a hex-string `==` comparison, and a failed hex
-  decode fails closed rather than throwing.
+- **Constant-time, decoded-bytes comparison.** Uses `HMACSHA256`/`HMACSHA512` plus
+  `CryptographicOperations.FixedTimeEquals` over the *decoded* MAC bytes — never a hex-string `==`
+  comparison, and a failed hex decode fails closed rather than throwing.
 - **Two-sided freshness.** The default 300-second `tolerance` rejects a stale `t=` *and*
   a future-dated one (clock-skew abuse); pass a `TimeSpan` to override it, and a
   `TimeProvider` to make "now" deterministic in tests.
-- **Fail closed and quiet.** Every failure — malformed header, no `v1`, tampered body,
+- **Fail closed and quiet.** Every failure — malformed header, neither `v1` nor `v2`, tampered body,
   wrong secret, timestamp outside tolerance — throws the single
   `WebhookVerificationException`, whose message never contains the expected signature;
   the secret is never logged.
-- **Dedup is the receiver's job.** `X-Axiam-Delivery` (surfaced as `WebhookEvent.DeliveryId`
-  when present in the body) is the at-least-once dedup key — retries replay a valid
-  signature inside the freshness window.
+- **Deduplication.** The SDK ships no store; `seen` above is yours (for example Redis `SET NX PX`). The key is
+  the webhook plus `DeliveryId`, only from a result verified with `v2`. Claim it atomically with a short lease,
+  do the work, then extend the key to at least 24 hours and at least as long as the webhook retries; release it
+  on failure. Checking first and marking afterwards lets two concurrent copies both do the work. Never key on
+  the signature, `t` or the body. With a `v1` result there is no safe key. Give each webhook its own secret.
+- **Event type after `v1`.** `EventType` is then the string member `event` of the signed body, and AXIAM's user
+  events have no such member, so expect none. Do not read the `X-Axiam-Event` header in its place: `v1` does not
+  sign it, and somebody who captured a delivery could change it (for example `user.created` to `user.deleted`).
+  Upgrade the server to AXIAM 1.8.0 first; then `v2` signs the type.
 
 ## AMQP and the minimal profile (CONTRACT.md §8)
 
@@ -1820,6 +1997,13 @@ OpaqueEnrollment enrolment = await client.OpaqueEnrollmentAsync(newPassword);
 body["opaque"] = enrolment.ToWire();
 ```
 
+The typed management API takes its own type for the same two values; convert with
+`ToManagementModel()`:
+
+```csharp
+var opaque = (await client.OpaqueEnrollmentAsync(newPassword)).ToManagementModel(); // CreateUserRequest.Opaque
+```
+
 Note the parameters that are gone. There is no `identity`: the SRP version required the
 account's **username**, an email there produced a verifier no login could ever satisfy — and
 renaming a user invalidated their verifier outright. A record binds to a credential identifier
@@ -2255,7 +2439,7 @@ Worked end to end in [`examples/ParLogin`](examples/ParLogin).
 
 ## Management API (CONTRACT.md §27)
 
-The administrative surface: 206 operations across 29 namespaces — users, groups, roles,
+The administrative surface: 207 operations across 29 namespaces — users, groups, roles,
 permissions, resources, scopes, service accounts, certificates, CA certificates, PGP keys, webhooks,
 OAuth2 clients, federation, notification rules, e-mail config, directory, SAML, SSF streams, SCIM
 targets, network segments and reply profiles, settings, SCIM tokens, reactors, WebAuthn policy, audit,
@@ -2340,7 +2524,8 @@ Nine things worth knowing:
   (§27.11). `Tenant.Kind` is `null` on a row written before organization scope existed — read it as
   `Standard`. `MtlsTrustAnchorResponse.TrustedAnchors` is `null` when nothing was reloaded, which is
   *not* zero: "the listener trusts no CAs" and "there was no listener to ask" are different states,
-  and only one is a problem. `Certificate.BoundServiceAccountId` is resolved by
+  and only one is a problem. `RestartRequired` can be `true` beside a number (another listener could
+  not be reloaded), so do not derive one from the other; `Message` explains. `Certificate.BoundServiceAccountId` is resolved by
   `Certificates.ListAsync` and `null` on `GetAsync`; the SDK does not issue a second request to fill
   it in.
 
@@ -2428,8 +2613,10 @@ if (!plan.IsConverged)
   grants that name them, roles before the assignments; the builder checks back-references as they
   are made, so a grant naming a role that no `Role(...)` call has declared is refused at `Build()` —
   before any request, and reporting every problem at once rather than the first.
-- **Omission is never deletion.** A manifest states what should exist. A role it does not mention is
-  a role it has no opinion about (§27.6 rule 4).
+- **Omission deletes nothing but assignments.** No resource, role or subject is ever deleted, and a
+  role the manifest does not name for a subject is left alone. But the bindings listed for one role are
+  that subject's **whole** set of it: `apply` **removes** a direct assignment of a named role that is not
+  listed. Read the `plan` first.
 - **`ApplyAsync` stops at the first failure and does not roll back** (§27.6 rule 7). Everything
   before the failure stands; everything after it is reported as `NotAttempted`. An automatic
   rollback would be a second unreviewed batch of writes issued at exactly the moment the tenant is
@@ -2461,14 +2648,23 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   account's role entry — implicitly convertible from a bare role key, so every existing
   `Roles = new[] { "editor" }`-shaped call keeps compiling. `Inherit` reaches the wire
   **only as `false`**; an inheriting binding's request body is byte-for-byte what it was
-  before contract 1.51. One role bound twice to one subject — plain and resource-scoped
-  both count — is refused before any request, since the server keys an assignment on
-  `(subject, role)` alone. Changing a binding's resource or `Inherit` is unassign then
-  assign (there is no update endpoint); the server binding's `tenant_scope` is carried
-  across, and a failed re-assign restores the previous binding, reported on
-  `StepOutcome.RestoreSucceeded` — and, when the restore itself also fails,
-  `StepOutcome.RestoreError` carries the restore's own error as data, not only folded
-  into `StepOutcome.Message`'s prose.
+  before contract 1.51. One role may be bound to one subject on **several resources**, and
+  tenant-wide besides; an assignment is keyed on (subject, role, resource), and listing one pair twice
+  is refused before any request, as are two specs of one kind with the same name. When the server holds
+  more than one resource with the declared name under the declared parent, `PlanAsync` and `ApplyAsync` fail
+  before any write and name it. New assignments are
+  added before unlisted ones are removed. A new one carries the `tenant_scope` the subject's other
+  assignments of the role share, and `PlanAsync` fails when they differ. A subject that does not hold
+  the role yet gets no `tenant_scope`, which in an organization's scope reaches every tenant of it. Only a
+  change of `Inherit` is still unassign then assign (there is no update endpoint): `tenant_scope` is
+  carried across, and a failed re-assign restores the previous binding, reported on
+  `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
+  calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
+  grant, losing it widens access meanwhile. Several resources for one role need AXIAM 1.8.0
+  or later; an older one answers `409`. AXIAM's own `404` on an unassign (`error` is
+  `not_found`) means the assignment is already gone: `ApplyAsync` counts it as removed and goes on.
+  Any other `404`, a gateway's for example, fails the step. A direct `Roles.UnassignFrom*Async` call
+  still throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the
   server does not enforce it unique, so a name matching more than one existing account
   fails `PlanAsync`/`ApplyAsync` client-side before any write. A `Create` outcome's
@@ -2609,6 +2805,9 @@ wherever you build the body another way: an `events_requested` outside the ceili
 out resets the stream to every allowed event (the three meanings of §32.2), and an update conditional
 on the version read is `409` once the stream has been written since. Prefer the change-taking form.
 
+- **The directory's `external_id` attribute** (`UserAttributeMap.ExternalId`) is what binds an AXIAM
+  account to its directory entry, so it must be one users cannot write on their own entry. Keep the
+  defaults, `entryUUID` / `objectGUID`.
 - **No secret on a response.** `DirectoryConfig`, `SsfStream`, `ScimTargetResponse` and
   `SamlIdpCredential` declare no secret or key member, and a stray `bind_secret`, `credential`,
   `authorization_header` or `private_key_pem` in a response is dropped by the decoder.
@@ -2679,6 +2878,9 @@ await receiver.PollAsync(streamId, new SsfPollOptions
   `ConfigClampedEvent` (§34.2 P6). A **failed** fetch counts toward the once-a-minute limit: a SET
   inside the minute after one makes no fetch and is a `NetworkError`, so a JWKS outage is not one
   fetch per SET. A successful fetch does not count.
+- **`iat` is bounded on both sides**: no older than the replay window and no more than 300 s ahead,
+  so keep the clock synchronized. The default `MemoryReplayStore` forgets everything on restart and is
+  not shared between instances: use a persistent, shared `IReplayStore` in production.
 - **A verified SET is recorded.** The replay window defaults to, and cannot be set below, seven
   days (`IReplayStore` is pluggable; `MemoryReplayStore` is the default — bounded in time by the
   window, unbounded in count). A store has three answers (§34.2 P4): first sighting (`true`),
@@ -2827,13 +3029,55 @@ gets you 3; setting 1 gets you 1. The same applies to `RetryBaseDelay` and `Retr
 
 `Dispose()` releases the client's local resources. It is idempotent — `Interlocked` means even a
 concurrent double-dispose does the work once — and any call afterwards throws
-`ObjectDisposedException` rather than silently reconnecting. That is the .NET-idiomatic answer,
-and it is what a caller's existing handlers already expect.
+`ClientClosedError` rather than silently reconnecting. It is an `ObjectDisposedException`, the
+.NET-idiomatic type, so a caller's existing handlers keep working.
 
 **`Dispose()` does not log out.** It never reaches the network. The server-side session
 deliberately outlives the client object — that is what lets a process restart and resume — so a
 `Dispose()` that logged out would silently end every user's session on each deploy. Call
 `LogoutAsync()` first if ending the session is what you want.
+
+**What logout and close leave behind: nothing** (§9 rule 9, §18.1 rule 3). `LogoutAsync()` clears the client's
+cookies at every path, its stored tokens, a device token and the CSRF token **whatever the server answers**: an
+error status, a timeout or no answer included (the error still surfaces, and the server-side session may then
+still exist until it expires). The server needs a valid access token to end a session: when yours has expired,
+`LogoutAsync()` uses the refresh cookie once, for that logout only, and nothing of it is stored. A refresh refused
+with `401` is an error like any other (it does not prove that the session is over), and only a `204` of the
+logout is success. A refresh that was already running and failed still lets the logout be sent once with the
+token held. **After a failed `LogoutAsync()` do not tell the person that they are signed out**: say that the
+sign-out could not be confirmed. `Dispose()` clears them too, so a gRPC client that outlives it has no token.
+Afterwards an authenticated call fails with `AuthError` without a wire call. A client that holds a credential of
+its own (a §6.1 client certificate) is not affected over REST. Over gRPC the server wants an access token from
+everybody, so a call without one fails with `AuthError` and is not sent, also with a client certificate, and also
+when your own code supplies the token to `AuthInterceptor`.
+
+**One client, one session at a time** (§9 rules 8 and 9). Every answer belongs to the session its request was sent
+under. After a sign-in, a logout or `Dispose`:
+
+- a late answer of the earlier session stores no cookie or CSRF token, and its late `401` is not refreshed or sent
+  again;
+- a sign-in that was overtaken by a later sign-in, a logout or `Dispose` fails with `AuthError` and is not adopted;
+- `ListAllAsync`, manifest `PlanAsync`/`ApplyAsync`, a waiting §16 retry, `DeviceLoginAsync` and `CibaAwaitAsync`
+  stop with `AuthError` before their next request;
+- the decision memo is empty.
+
+A device grant or CIBA answer that arrives after such a change is dropped, and `DeviceLoginAsync` or
+`CibaAwaitAsync` fails with `AuthError`.
+
+**`LogoutAsync()` ends only the session this client signed in to.** The token sets that `DeviceLoginAsync`,
+`CibaAwaitAsync`, `LoginWithProviderIdTokenAsync` and `LoginClientCredentialsAsync` return are yours: the client never adopts
+them, and a logout does not touch them. If you hold a refresh token of a device grant or CIBA, end that grant with
+`RevokeAsync`, passing the newest refresh token, from a client with the `OidcClientId` the grant was issued to.
+
+**A password or a single-use proof is sent once** (§5.2 rule 4). A request that carries `current_password`, a TOTP
+code, a passkey answer, a provider's `state` and `code`, or a reset, verification or setup token is not sent again
+after a `401`, and its `401` starts no refresh: you get the server's error. When the access cookie has already
+expired, the client refreshes first and then sends the request.
+
+A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies, and the tenant
+`OpaqueEnrollmentForSelfAsync` uses, go in the same step. An answer that signs nobody in changes nothing: a `200`
+without an access cookie the client can send back to `BaseUrl` (a `Secure` cookie on plain `http`, for example)
+fails with `AuthError`, and the earlier session stays.
 
 ### Telemetry hooks (§19)
 
@@ -2900,3 +3144,19 @@ The TTL is clamped to 5 seconds rather than rejected. Allows and denies are memo
 memoized: caching a transport error as a deny would turn a blip into a TTL-long outage. The memo
 is cleared on `LoginAsync`, `VerifyMfaAsync`, `RefreshAsync` and `LogoutAsync`, since entries are
 keyed by subject rather than by session. It is thread-safe.
+
+## Server behaviour to know (AXIAM 1.8.0 or later)
+
+- **Strict revocation over gRPC** refuses what REST refuses, with `UNAUTHENTICATED`: a user's token
+  whose session is over or cannot be read (it fails closed), and a user's token that names no
+  session, such as one of the device grant.
+- **`prompt` and `max_age=0`.** For a client registered to honour them, an authorization request
+  can end in `login_required`. Do not retry it automatically, and never send `axiam_login_hop` or
+  `axiam_consent_hop`.
+- **OPAQUE and the password sign-in.** If you fall back from a failed OPAQUE exchange to a password
+  sign-in, one mistyped password counts as **two** failed attempts.
+- **Apple sign-in settings.** Setting or clearing `apple_team_id` / `apple_key_id` on a federation
+  configuration needs `client_secret` in the same request, else `400`.
+- **Lock reports.** While a report is open, a `users.update` that sets `status` to `Active` or
+  `PendingVerification` answers `409`, as `users.unlock` does. After an unlock do not assume that
+  the account is `Active`: read `account_status` of the answer.

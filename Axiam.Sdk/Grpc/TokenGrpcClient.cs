@@ -132,6 +132,7 @@ public sealed class TokenGrpcClient : IDisposable
     private readonly GrpcChannel? _ownedChannel;
     private readonly TokenService.TokenServiceClient _stub;
     private readonly Func<string?> _tokenAccessor;
+    private readonly Func<CancellationToken, Task> _renewToken = static _ => Task.CompletedTask;
 
     /// <summary>
     /// Constructs the token gRPC transport from <paramref name="client"/>'s exposed
@@ -149,6 +150,7 @@ public sealed class TokenGrpcClient : IDisposable
         ArgumentNullException.ThrowIfNull(client);
 
         _tokenAccessor = () => client.CurrentAccessToken;
+        _renewToken = client.RenewExpiredAccessTokenAsync;
 
         // A Func<bool>, not a bool snapshot — see AxiamGrpcAuthzClient's identical
         // construction for why (N4.4 can release the device credential later).
@@ -191,7 +193,7 @@ public sealed class TokenGrpcClient : IDisposable
     /// </exception>
     public async Task<TokenValidation> ValidateTokenAsync(Sensitive<string> accessToken, CancellationToken cancellationToken = default)
     {
-        RequireCallerSession();
+        await RequireCallerSessionAsync(cancellationToken).ConfigureAwait(false);
 
         var wire = new ValidateTokenRequest { AccessToken = accessToken.Reveal() };
         try
@@ -229,7 +231,7 @@ public sealed class TokenGrpcClient : IDisposable
     /// </exception>
     public async Task<TokenIntrospection> IntrospectTokenAsync(Sensitive<string> accessToken, CancellationToken cancellationToken = default)
     {
-        RequireCallerSession();
+        await RequireCallerSessionAsync(cancellationToken).ConfigureAwait(false);
 
         var wire = new IntrospectTokenRequest { AccessToken = accessToken.Reveal() };
         try
@@ -265,8 +267,9 @@ public sealed class TokenGrpcClient : IDisposable
 
     /// <summary>&#167;1.1.1 rule 2 (mirrors &#167;1.1 rule 3, applied here): both operations
     /// need a caller token; with none, the SDK raises client-side, WITHOUT a wire call.</summary>
-    private void RequireCallerSession()
+    private async Task RequireCallerSessionAsync(CancellationToken cancellationToken)
     {
+        await _renewToken(cancellationToken).ConfigureAwait(false);
         if (_tokenAccessor() is null)
         {
             throw new AuthError("no active session — call LoginAsync() before ValidateTokenAsync()/IntrospectTokenAsync()");

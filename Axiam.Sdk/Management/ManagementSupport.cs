@@ -217,6 +217,7 @@ internal static class ManagementSupport
     internal static async Task<IReadOnlyList<T>> CollectPagesAsync<T>(
         PageRequest? start, Func<PageRequest, Task<Page<T>>> fetch)
     {
+        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // every page from the same session
         PageRequest request = start ?? PageRequest.First();
         var all = new List<T>();
         while (true)

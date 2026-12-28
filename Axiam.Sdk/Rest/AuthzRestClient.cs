@@ -178,6 +178,7 @@ public sealed class AuthzRestClient
         // §17: consult the memo first. Disabled by default, in which case this is
         // one dictionary lookup that always misses.
         string key = DecisionMemo.Key(subjectId, resourceId, action, scope, _actingTenant);
+        long askedIn = _memo.Generation;
         if (_memo.Get(key) is { } memoized)
         {
             return memoized;
@@ -197,7 +198,7 @@ public sealed class AuthzRestClient
         // Only a decision the server actually returned is memoized: reaching here
         // means success, so §17.1 rule 7's ban on caching a failure is structural
         // rather than a check that could be forgotten.
-        _memo.Put(key, decision);
+        _memo.Put(key, decision, askedIn);
         return decision;
     }
 

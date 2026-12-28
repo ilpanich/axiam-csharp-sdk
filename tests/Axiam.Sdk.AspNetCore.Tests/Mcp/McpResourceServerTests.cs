@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -298,6 +299,28 @@ public sealed class McpResourceServerTests
         exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
     });
 
+    /// <summary>&#167;28.5 rule 3: one audience is one audience, whichever of the two options names it.</summary>
+    [Fact]
+    public void TheDocumentIsServedWhenTheOneAudienceIsNamedByTheListOption()
+    {
+        ProtectedResourceMetadata metadata = AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
+        {
+            Resource = Resource,
+            AuthorizationServers = ArrHttpsAxiamExampleCom,
+            ScopesSupported = ArrMcpReadMcpTools,
+        });
+        var guard = new AxiamOptions
+        {
+            BaseUrl = BaseUrl,
+            DefaultTenantId = TenantId,
+            ExpectedAudiences = [Resource],
+            ResourceMetadataUrl = MetadataUrl,
+        };
+        using var app = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder().Build();
+
+        Assert.Null(Record.Exception(() => app.ServeProtectedResourceMetadata(metadata, guard)));
+    }
+
     /// <summary>
     /// Builds an in-memory ASP.NET Core host wiring <c>AddAxiamAspNetCore</c>,
     /// <c>UseMiddleware&lt;AxiamAuthMiddleware&gt;()</c>, <c>ServeProtectedResourceMetadata</c>
@@ -315,7 +338,7 @@ public sealed class McpResourceServerTests
             BaseUrl,
             TenantId,
             new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantId, ExpectedAudience = mcpEnabled ? Resource : null },
-            serverHandler);
+            serverHandler).SignedIn();
 
         ProtectedResourceMetadata? metadata = mcpEnabled
             ? AxiamMcp.ProtectedResourceMetadata(new ProtectedResourceMetadataOptions
@@ -342,6 +365,10 @@ public sealed class McpResourceServerTests
                         {
                             options.ExpectedAudience = Resource;
                             options.ResourceMetadataUrl = MetadataUrl;
+                        }
+                        else
+                        {
+                            options.AcceptAnyTenantAudience = true;
                         }
                         configureExtra?.Invoke(options);
                     });

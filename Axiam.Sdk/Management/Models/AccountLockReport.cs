@@ -79,6 +79,12 @@ public sealed record AccountLockReport
     public required bool PreviousAddressRestored { get; init; }
 
     /// <summary>
+    /// the server's previous_status field
+    /// </summary>
+    [JsonPropertyName("previous_status")]
+    public UserStatus? PreviousStatus { get; init; }
+
+    /// <summary>
     /// When the report was filed (the link was used).
     /// </summary>
     [JsonPropertyName("reported_at")]

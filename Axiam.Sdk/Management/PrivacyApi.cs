@@ -131,8 +131,8 @@ public sealed class PrivacyApi
     /// <summary>
     /// **Public endpoint** (token-authenticated; listed in <c>PUBLIC_PATHS</c>). Validates the
     /// single-use cancel token; if the deletion is still pending and within the grace window,
-    /// aborts it and re-enables the account (D-09). A second call with the same token is
-    /// rejected (single-use).
+    /// aborts it and returns the account to its former status (D-09). A second call with the
+    /// same token is rejected (single-use).
     /// </summary>
     /// <remarks>
     /// <para>

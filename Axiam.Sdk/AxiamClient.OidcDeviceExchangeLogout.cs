@@ -305,6 +305,8 @@ public sealed partial class AxiamClient
     /// <param name="params">The login arguments, including the user-code callback.</param>
     /// <param name="cancellationToken">Cancels the login; observed between polls.</param>
     /// <returns>The issued token set.</returns>
+    /// <exception cref="AuthError">Also when a login, a logout or a close happened meanwhile: a grant answered
+    /// after it is dropped (&#167;9 rule 10).</exception>
     /// <exception cref="NotSupportedException">
     /// When <see cref="DeviceLoginParams.AdoptAsCredential"/> is set — this port does not implement
     /// adoption, matching <see cref="LoginClientCredentialsAsync"/> (&#167;14.3 rule 4 defers to the
@@ -321,6 +323,8 @@ public sealed partial class AxiamClient
                 "(CONTRACT.md §14.3 rule 4 defers to §12.1's MAY; see CHANGELOG.md).");
         }
 
+        // §9 rule 8: the loop stops at its next request after a login, a logout or a close.
+        using SessionPin? pin = SessionPin.Open(_refreshGuard);
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
         DeviceAuthorization authorization = await DeviceAuthorizeAsync(
             new DeviceAuthorizeParams(@params.Scope, @params.TenantId, configuration),
@@ -331,7 +335,7 @@ public sealed partial class AxiamClient
         DateTimeOffset deadline = DevicePollTime.GetUtcNow() + TimeSpan.FromSeconds(authorization.ExpiresIn);
 
         // §14.3 rule 2 — before any polling.
-        await @params.OnUserCode(authorization).ConfigureAwait(false);
+        await SessionPin.OutsideAsync(() => @params.OnUserCode(authorization)).ConfigureAwait(false);
 
         int intervalSeconds = authorization.Interval;
 
@@ -363,10 +367,12 @@ public sealed partial class AxiamClient
 
             try
             {
-                return await DevicePollCoreAsync(
+                OidcTokenSet tokens = await DevicePollCoreAsync(
                     new DevicePollParams(authorization.DeviceCode, @params.TenantId, configuration),
                     deadline,
                     cancellationToken).ConfigureAwait(false);
+                SessionPin.Check(_refreshGuard);
+                return tokens;
             }
             catch (OAuthProtocolError e) when (e.Error is "authorization_pending")
             {
@@ -490,6 +496,10 @@ public sealed partial class AxiamClient
         if (!string.IsNullOrEmpty(@params.Resource))
         {
             form["resource"] = @params.Resource;
+        }
+        if (@params.ClientIp is not null)
+        {
+            form["axiam_client_ip"] = @params.ClientIp;
         }
 
         using HttpResponseMessage response = await PostOAuth2FormAsync(
@@ -642,6 +652,12 @@ public sealed partial class AxiamClient
 
         string? sid = StringClaim(claims, "sid");
         string? sub = StringClaim(claims, "sub");
+        // §12.7.3 rule 5 (contract 1.75): one that is present names something, even beside a good other.
+        if (new[] { "sid", "sub" }.Any(name => claims.TryGetProperty(name, out _) && string.IsNullOrEmpty(StringClaim(claims, name))))
+        {
+            throw new AuthError("logout token carries a sid or sub that is not a non-empty string");
+        }
+
         if (sid is null && sub is null)
         {
             throw new AuthError("logout token names neither sid nor sub, so it identifies no session");
@@ -649,8 +665,16 @@ public sealed partial class AxiamClient
 
         long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         long skew = _oidcClockSkewSeconds;
-        long? exp = NumericClaim(claims, "exp");
-        long? iat = NumericClaim(claims, "iat");
+        long? exp = TimeClaim(claims, "exp");
+        long? iat = TimeClaim(claims, "iat");
+        if (JwtClaims.IsMalformedTime(claims, "nbf"))
+        {
+            throw new AuthError("logout token carries an nbf that is not a time");
+        }
+        if (JwtClaims.TryReadTime(claims, "nbf", out long nbf) && nbf > nowSec + skew)
+        {
+            throw new AuthError("logout token is not valid yet");
+        }
         if (exp is null || exp.Value + skew < nowSec)
         {
             throw new AuthError("logout token has expired");
@@ -678,10 +702,8 @@ public sealed partial class AxiamClient
             ? value.GetString()
             : null;
 
-    private static long? NumericClaim(JsonElement claims, string name) =>
-        claims.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number
-            ? value.GetInt64()
-            : null;
+    private static long? TimeClaim(JsonElement claims, string name) =>
+        JwtClaims.TryReadTime(claims, name, out long value) ? value : null;
 
     /// <summary>
     /// <c>aud</c> may be a single string or an array (RFC 7519 &#167;4.1.3); both must be honoured,

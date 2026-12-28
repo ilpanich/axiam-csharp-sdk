@@ -56,6 +56,19 @@ public sealed class OpaqueBindingTests : IDisposable
     // -----------------------------------------------------------------
 
     [Fact]
+    public void AMissingServerMessageDoesNotLeakTheState()
+    {
+        using (RegistrationExchange registration = OpaqueProtocol.StartRegistration("pw".ToCharArray()))
+        using (LoginExchange login = OpaqueProtocol.StartLogin("pw".ToCharArray()))
+        {
+            Assert.Throws<ArgumentNullException>(() => registration.Finish("pw".ToCharArray(), null!, Argon2id()));
+            Assert.Throws<ArgumentNullException>(() => login.Finish("pw".ToCharArray(), null!, Argon2id()));
+        }
+
+        Assert.Equal(0, _lib.StatesAlive);
+    }
+
+    [Fact]
     public void AvailableIsTrueWhenTheLibraryLoadsAndSaysYes() => Assert.True(OpaqueProtocol.Available());
 
     [Fact]
@@ -373,6 +386,44 @@ public sealed class OpaqueBindingTests : IDisposable
         // The library consumes the state whether it succeeds or fails, so the
         // binding must not free it again -- and must not leak the ksf either.
         Assert.Equal(0, _lib.StatesAlive);
+        Assert.Equal(0, _lib.KsfAlive);
+    }
+
+    // -----------------------------------------------------------------
+    // Embedded NUL -- the C ABI would truncate the password there
+    // -----------------------------------------------------------------
+
+    private static readonly char[] WithNul = "before-part\0after-part".ToCharArray();
+
+    private static void AssertRefusedWithoutEcho(Action act)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(act);
+        Assert.Equal("password", error.ParamName);
+        Assert.Contains("NUL", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("before-part", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("after-part", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void APasswordWithAnEmbeddedNulIsRefusedBeforeTheLibraryIsCalled()
+    {
+        AssertRefusedWithoutEcho(() => OpaqueProtocol.StartRegistration(WithNul));
+        AssertRefusedWithoutEcho(() => OpaqueProtocol.StartLogin(WithNul));
+
+        Assert.Equal(0, _lib.StatesAlive);
+        Assert.Equal(0, _lib.AllocationsAlive);
+    }
+
+    [Fact]
+    public void FinishRefusesAnEmbeddedNulWithoutSpendingTheExchangeOrLeakingTheKsf()
+    {
+        using RegistrationExchange registration = OpaqueProtocol.StartRegistration(Correct);
+        using LoginExchange login = OpaqueProtocol.StartLogin(Correct);
+
+        AssertRefusedWithoutEcho(() => registration.Finish(WithNul, RegistrationResponse, Argon2id()));
+        AssertRefusedWithoutEcho(() => login.Finish(WithNul, Ke2, Argon2id()));
+
+        Assert.Equal(2, _lib.StatesAlive);
         Assert.Equal(0, _lib.KsfAlive);
     }
 

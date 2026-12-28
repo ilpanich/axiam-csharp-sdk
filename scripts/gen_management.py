@@ -94,9 +94,14 @@ EXPLICIT_NULL_FIELDS = {
 # and the value their absence reads as. `required` in C# makes System.Text.Json
 # THROW on a missing member; a plain non-required property with this default reads
 # it as the contract says. §27.15 note 6: `allow_sha1_signatures` absent (a server
-# before 1.0.0) is `false`.
+# before 1.0.0) is `false`. Contract 1.75 (§27.17 (p)) adds three a server up to
+# 1.7.1 does not send: `manages_accounts`, and `allowed_client_ids` and
+# `single_use` of the token-exchange block.
 ABSENT_READS_AS: dict[tuple[str, str], str] = {
     ("FederationConfigResponse", "allow_sha1_signatures"): "false",
+    ("FederationConfigResponse", "manages_accounts"): "false",
+    ("TokenExchangeTrustResponse", "single_use"): "false",
+    ("TokenExchangeTrustResponse", "allowed_client_ids"): "[]",
 }
 
 # `date-time` members typed `string` rather than `DateTimeOffset`. §31.3 rule 4 asks
@@ -286,6 +291,9 @@ CALL_SITE_NOTES: dict[str, str] = {
 # `ManagementChecks` method taking the request body (hand-written, never I/O).
 PRECHECKS: dict[str, str] = {
     "saml.parse_sp_metadata": "ParseSpMetadataExactlyOne",
+    "roles.assign_to_user": "TenantScopeNotEmpty",
+    "roles.assign_to_group": "TenantScopeNotEmpty",
+    "roles.assign_to_service_account": "TenantScopeNotEmpty",
 }
 
 # The body the generated surface test sends to an operation with a PRECHECK --
@@ -1035,15 +1043,14 @@ def emit_enum(name: str, schema: Any) -> str:
     return header("\n".join(body), MODELS_NAMESPACE)
 
 
-# Properties the server refuses when present-but-empty, so the record
-# normalises them to null — which the serializer's WhenWritingNull then drops.
-#
-# Deliberately a name list rather than a rule over every optional collection:
-# for most of them an empty list is meaningful (a replacement body clearing a
-# list), and normalising it away would make "remove every entry"
-# inexpressible. Only CONTRACT.md §5.2.3's `tenant_scope` has a server that
-# reads `[]` as a contradiction and answers 400.
-OMIT_WHEN_EMPTY = {"TenantScope"}
+#: What the contract says a schema means and the spec's description does not.
+SCHEMA_NOTES = {
+    "UserAttributeMap": (
+        "<c>external_id</c> is what binds an AXIAM account to its directory entry, so map it only "
+        "to an attribute that users cannot write on their own entry (the default is "
+        "<c>entryUUID</c> / <c>objectGUID</c>)."
+    ),
+}
 
 
 def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
@@ -1053,6 +1060,8 @@ def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
     all_optional = bool(fields) and not required
 
     text = escape(description or f"The {type_name} schema from the server's OpenAPI document.")
+    if name in SCHEMA_NOTES:
+        text += "\n\n" + SCHEMA_NOTES[name]
     if all_optional and name in sparse_update_schemas():
         text += ("\n\nEvery property is optional, so this is a SPARSE body: what you leave "
                  "unset is left unchanged, and is omitted from the wire request entirely "
@@ -1100,23 +1109,11 @@ def emit_record(name: str, secrets: set[str], replacement: bool) -> str:
                     "(unset) is an absent member, <c>JsonNullable.Null</c> is an explicit JSON "
                     "<c>null</c>, anything else a value.")
         if (name, f["wire"]) in ABSENT_READS_AS:
-            doc += (f" -- A response that lacks the member (a server before 1.0.0) reads as "
+            doc += (f" -- A response that lacks the member (an older server) reads as "
                     f"<c>{ABSENT_READS_AS[(name, f['wire'])]}</c>.")
         body.extend(xmldoc(doc, "    "))
         body.append(f'    [JsonPropertyName("{f["wire"]}")]')
-        if f["name"] in OMIT_WHEN_EMPTY and not f["required"]:
-            # CONTRACT.md §5.2.3 rule 1 — a normalising `init` is the C#
-            # counterpart of a compact constructor: it runs however the record
-            # is built, including an object initialiser and a `with` expression.
-            field = "_" + f["name"][0].lower() + f["name"][1:]
-            body.append(f'    public {f["type"]}? {f["name"]}')
-            body.append("    {")
-            body.append(f"        get => {field};")
-            body.append(f"        init => {field} = value is {{ Count: 0 }} ? null : value;")
-            body.append("    }")
-            body.append("")
-            body.append(f'    private readonly {f["type"]}? {field};')
-        elif f["required"]:
+        if f["required"]:
             body.append(f'    public required {f["type"]} {f["name"]} {{ get; init; }}')
         elif f.get("default_literal") is not None:
             # S-10 rule 3 and ABSENT_READS_AS: absent on the wire reads as this
@@ -1895,7 +1892,7 @@ def emit_test() -> str:
             lines.append(f'        Mount("{op["method"]}", $"{route}", '
                          f'{op["response"]["status"]}, body);')
             if shape == "unit":
-                lines.append(f"        await {call};")
+                lines.append(f"        Assert.Null(await Record.ExceptionAsync(() => {call}));")
             else:
                 lines.append(f"        var result = await {call};")
                 model = (ret[len("Page<"):-1] if shape == "page"

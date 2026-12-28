@@ -274,14 +274,24 @@ public sealed class CaCertificatesApi
     /// client-certificate verification is turned on in <c>optional</c> mode, unless the
     /// operator has configured <c>AXIAM__SERVER__TLS__CLIENT_AUTH</c> / <c>CLIENT_CA_PATH</c>
     /// themselves, which is never overridden. The signing key is not copied and stays with its
-    /// custodian. The change applies to the **running listener**. rustls consults its client
-    /// certificate verifier per handshake rather than only at construction, so a verifier that
-    /// delegates to a swappable anchor set can be updated in place; see
+    /// custodian. Where the operator configured <c>CLIENT_CA_PATH</c>, the flag is stored and
+    /// the listener reads that bundle again: a CA is trusted there if the bundle holds it,
+    /// flagged or not. A CA that is revoked or has expired can be flagged, and is trusted by no
+    /// listener. <c>message</c> says so, and names each listener, HTTPS and gRPC, that a change
+    /// did not reach. With <c>CLIENT_AUTH=required</c>, un-flagging the last CA leaves the
+    /// listener refusing every client; otherwise it asks for no certificate. While no CA is
+    /// flagged, the server does not start again if <c>CLIENT_AUTH</c> of the HTTPS listener is
+    /// set to anything but <c>off</c> and <c>CLIENT_CA_PATH</c> is not set; the gRPC listener
+    /// does not prevent it. The change applies to the **running listeners**. rustls consults
+    /// its client certificate verifier per handshake rather than only at construction, so a
+    /// verifier that delegates to a swappable anchor set can be updated in place; see
     /// <c>axiam_server::tls::ReloadableClientCertVerifier</c>. Connections already established
     /// keep the verifier they handshook with, which is correct — a certificate accepted a
-    /// moment ago does not become invalid mid-connection. <c>restart_required</c> is therefore
-    /// <c>false</c> on a TLS deployment, and <c>true</c> only when there is no listener to
-    /// reload into.
+    /// moment ago does not become invalid mid-connection. Every other replica follows: it is
+    /// told over AMQP to read the flagged CAs again, and does so by itself every minute
+    /// (<c>AXIAM__SERVER__TLS__TRUST_ANCHOR_RELOAD_INTERVAL_SECS</c>). <c>restart_required</c>
+    /// is therefore <c>false</c> on a TLS deployment, and <c>true</c> only when there is no
+    /// listener to reload into or the reload of one failed.
     /// </summary>
     /// <remarks>
     /// <para>

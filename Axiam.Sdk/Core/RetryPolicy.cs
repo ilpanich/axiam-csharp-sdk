@@ -208,6 +208,9 @@ internal static class RetryPolicy
     {
         int attempts = options.RetryEnabled ? EffectiveMaxAttempts(options) : 1;
 
+        // §9 rule 8: a retry is a replay, so it goes out only under the session that sent the first attempt.
+        using Auth.SessionPin? pin = Auth.SessionPin.Open();
+
         for (int attempt = 1; ; attempt++)
         {
             try

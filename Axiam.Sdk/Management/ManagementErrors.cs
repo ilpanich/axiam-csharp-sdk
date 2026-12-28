@@ -86,7 +86,7 @@ public sealed class ConflictError : AuthzError
     /// <see cref="ConflictError"/> either way and is not exposed.
     /// </para>
     /// </remarks>
-    public string? ReasonCode { get; }
+    public override string? ReasonCode => base.ReasonCode;
 }
 
 /// <summary>

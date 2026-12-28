@@ -1,3 +1,4 @@
+using Axiam.Sdk.AspNetCore.Mcp;
 using System.Text.Json;
 using Axiam.Sdk.Management;
 using Axiam.Sdk.Mcp;
@@ -89,10 +90,11 @@ public static class McpEndpointExtensions
                     $"ServeProtectedResourceMetadata: ResourceMetadataUrl is \"{guard.ResourceMetadataUrl}\" but this document is published at \"{metadata.MetadataUrl}\" — the challenge would point at a document that is not this resource server's (CONTRACT.md §28.5 rule 3)",
                     new[] { new FieldError("ResourceMetadataUrl", "must equal this document's MetadataUrl") });
             }
-            if (guard.ExpectedAudience != metadata.Document.Resource)
+            string? audience = AxiamGuardChallenges.SingleAudience(guard);
+            if (audience != metadata.Document.Resource)
             {
                 throw new ValidationError(
-                    $"ServeProtectedResourceMetadata: ExpectedAudience is \"{guard.ExpectedAudience}\" but this document announces \"{metadata.Document.Resource}\" — the document would announce one identifier while the guard checked `aud` against another, so every token the flow produced would be refused (CONTRACT.md §28.5 rule 3)",
+                    $"ServeProtectedResourceMetadata: ExpectedAudience is \"{audience}\" but this document announces \"{metadata.Document.Resource}\" — the document would announce one identifier while the guard checked `aud` against another, so every token the flow produced would be refused (CONTRACT.md §28.5 rule 3)",
                     new[] { new FieldError("ExpectedAudience", "must equal this document's Document.Resource") });
             }
         }

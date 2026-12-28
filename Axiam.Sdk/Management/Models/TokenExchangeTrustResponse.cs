@@ -24,6 +24,13 @@ public sealed record TokenExchangeTrustResponse
     public required IReadOnlyList<string> AcceptedAudiences { get; init; }
 
     /// <summary>
+    /// Empty: any client registered for the exchange grant. -- A response that lacks the member
+    /// (an older server) reads as <c>[]</c>.
+    /// </summary>
+    [JsonPropertyName("allowed_client_ids")]
+    public IReadOnlyList<string> AllowedClientIds { get; init; } = [];
+
+    /// <summary>
     /// the server's enabled field
     /// </summary>
     [JsonPropertyName("enabled")]
@@ -46,6 +53,13 @@ public sealed record TokenExchangeTrustResponse
     /// </summary>
     [JsonPropertyName("scope_map")]
     public required JsonElement ScopeMap { get; init; }
+
+    /// <summary>
+    /// the server's single_use field -- A response that lacks the member (an older server)
+    /// reads as <c>false</c>.
+    /// </summary>
+    [JsonPropertyName("single_use")]
+    public bool SingleUse { get; init; } = false;
 
     /// <summary>
     /// the server's subject_mapping field

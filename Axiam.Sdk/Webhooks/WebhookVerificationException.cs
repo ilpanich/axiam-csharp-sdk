@@ -1,7 +1,7 @@
 namespace Axiam.Sdk.Webhooks;
 
 /// <summary>
-/// Thrown by <see cref="AxiamWebhooks.Verify"/> when a webhook delivery fails signature
+/// Thrown by <c>AxiamWebhooks.Verify</c> when a webhook delivery fails signature
 /// verification (CONTRACT.md &#167;13.3 rule 6: "fail closed and quiet").
 /// </summary>
 /// <remarks>

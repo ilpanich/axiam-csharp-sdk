@@ -178,13 +178,18 @@ public class OidcIntrospectRevokeTests
     }
 
     [Fact]
-    public async Task RevokeAsync_NoClientSecret_ThrowsAuthError_WithoutWireCall()
+    public async Task RevokeAsync_NoClientSecret_SendsTheClientIdAlone()
     {
         var handler = new RoutingHandler();
         OidcTestKit.MapDiscovery(handler);
+        handler.Map("/oauth2/revoke", _ => OidcTestKit.Empty(HttpStatusCode.OK));
         AxiamClient client = OidcTestKit.Client(handler, OidcTestKit.Options(clientSecret: null));
 
-        await Assert.ThrowsAsync<AuthError>(() => client.RevokeAsync(new RevokeParams { Token = Sensitive<string>.Wrap("t") }));
-        Assert.Equal(0, handler.CountFor("/oauth2/revoke"));
+        await client.RevokeAsync(new RevokeParams { Token = Sensitive<string>.Wrap("t") });
+
+        Dictionary<string, string> form = OidcTestKit.ReadForm(
+            Assert.Single(handler.Requests, r => r.RequestUri!.AbsolutePath == "/oauth2/revoke"));
+        Assert.Equal(new[] { "client_id", "token" }, form.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(OidcTestKit.ClientId, form["client_id"]);
     }
 }

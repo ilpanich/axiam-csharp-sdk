@@ -237,7 +237,6 @@ public sealed partial class AxiamClient
         _actingTenant = source._actingTenant;
         _ownsResources = true; // a genuinely independent transport, not a view over source's
         _transportOverride = source._transportOverride;
-        _staticBearerToken = deviceAccessToken;
 
         // The SAME fake transport `CreateForTesting` gave `source`, when there is one —
         // never a real socket-dialing handler in a unit test. In production
@@ -259,20 +258,28 @@ public sealed partial class AxiamClient
         // refresh-exempt whenever staticBearerToken is set (see that class). It still
         // needs a real delegate to satisfy RefreshGuard's constructor, and one that fails
         // loudly is the right shape for something that must never run.
-        _refreshGuard = new RefreshGuard(_ => throw new AuthError(
-            "unreachable: a device-credentialed handle never attempts a token refresh (CONTRACT.md §6.1 rule 6)"));
+        // Once a login has replaced the device credential, the session refreshes like any other.
+        _refreshGuard = new RefreshGuard(cancellationToken => _authHandler!.StaticBearerToken is null
+            ? DoHttpRefreshAsync(cancellationToken)
+            : throw new AuthError("a device credential is never refreshed (CONTRACT.md §6.1 rule 6)"));
 
+        DisableTransportCookies(primaryHandler);
         _authHandler = new AxiamHttpMessageHandler(
             _cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard, staticBearerToken: deviceAccessToken)
         {
+            ManagesCookies = true,
+            SessionAdopted = AdoptSession,
             InnerHandler = primaryHandler,
+            RefuseWithoutCredential = true,
+            HasClientCertificate = true,
         };
 
         // disposeHandler: false whenever the inner handler is the SHARED test override —
         // disposing this handle must never tear down a transport `source` (or a sibling
         // handle) is still using. In production `primaryHandler` is this handle's own,
         // so disposing it here is correct and matches the public constructor.
-        _httpClient = new HttpClient(_authHandler, disposeHandler: _transportOverride is null)
+        _disposesTransport = _transportOverride is null;
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,
@@ -300,7 +307,7 @@ public sealed partial class AxiamClient
         };
 
         _decisionMemo = new DecisionMemo(_options.DecisionMemoTtl);
-        _authz = new AuthzRestClient(_httpClient, _options, _telemetry, _decisionMemo);
+        _authz = new AuthzRestClient(_httpClient, _options, _telemetry, _decisionMemo, actingTenant: _actingTenant);
 
         InitializeOidcState();
     }

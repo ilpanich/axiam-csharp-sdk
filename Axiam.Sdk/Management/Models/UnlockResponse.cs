@@ -17,16 +17,19 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record UnlockResponse
 {
     /// <summary>
-    /// The account's status after the unlock (<c>Active</c> unless it was in a state other than
-    /// <c>Locked</c>, which the unlock leaves alone).
+    /// The account's status after the unlock: <c>Active</c>, unless the account was
+    /// <c>Inactive</c> or <c>Locked</c> before the report, or has been given a status other
+    /// than <c>Locked</c> since, which the unlock leaves alone. <c>Inactive</c> while an
+    /// erasure of the account is pending.
     /// </summary>
     [JsonPropertyName("account_status")]
     public required UserStatus AccountStatus { get; init; }
 
     /// <summary>
     /// Whether a password-reset mail was enqueued to the address <c>outcome</c> chose.
-    /// <c>false</c> for an account whose password is not AXIAM's (directory or federated) and
-    /// when the daily reset limit refused it.
+    /// <c>false</c> for an account whose password is not AXIAM's (directory or federated), for
+    /// one the unlock leaves disabled (<c>account_status</c> is <c>Inactive</c>), and when the
+    /// daily reset limit refused it.
     /// </summary>
     [JsonPropertyName("password_reset_sent")]
     public required bool PasswordResetSent { get; init; }

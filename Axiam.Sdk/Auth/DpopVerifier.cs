@@ -159,7 +159,12 @@ public static class DpopVerifier
         string AccessToken,
         string? ExpectedJkt = null,
         TimeSpan? Leeway = null,
-        DateTimeOffset? Now = null);
+        DateTimeOffset? Now = null)
+    {
+        /// <summary>Prints the request without the access token.</summary>
+        public override string ToString() =>
+            $"DpopRequest {{ HttpMethod = {HttpMethod}, HttpUri = {HttpUri}, AccessToken = [SENSITIVE] }}";
+    }
 
     /// <summary>
     /// Verify a DPoP proof against this request — all ten &#167;21.7.2 checks.
@@ -184,6 +189,7 @@ public static class DpopVerifier
     public static string VerifyProof(string proof, DpopRequest request, IJtiStore jtiStore)
     {
         ArgumentNullException.ThrowIfNull(jtiStore);
+        Tolerance.RefuseUnbounded(request.Leeway, nameof(request.Leeway));
 
         if (string.IsNullOrEmpty(proof))
         {
@@ -281,11 +287,14 @@ public static class DpopVerifier
         // Check 7 — iat freshness, in both directions. A proof from the future is as
         // suspect as a stale one: it is how a one-sided skew allowance becomes a long-lived
         // proof.
-        if (!claims.TryGetProperty("iat", out JsonElement iatEl) ||
-            iatEl.ValueKind != JsonValueKind.Number ||
-            !iatEl.TryGetInt64(out long iatUnix))
+        if (JwtClaims.IsMalformedTime(claims, "exp") || JwtClaims.IsMalformedTime(claims, "nbf"))
         {
-            throw new AuthError("DPoP proof iat must be a number");
+            throw new AuthError("DPoP proof exp and nbf must be numbers of seconds since the epoch");
+        }
+
+        if (!JwtClaims.TryReadTime(claims, "iat", out long iatUnix))
+        {
+            throw new AuthError("DPoP proof iat must be a number of seconds since the epoch");
         }
 
         DateTimeOffset iat = DateTimeOffset.FromUnixTimeSeconds(iatUnix);

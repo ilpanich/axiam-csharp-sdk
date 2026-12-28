@@ -174,7 +174,12 @@ internal sealed class DecisionMemo
     /// negative-caching a failure: memoizing a transport error as a deny would turn a
     /// blip into a TTL-long outage, and memoizing it as an allow is unthinkable.
     /// </remarks>
-    internal void Put(string key, AccessDecision decision)
+    // Advances with every Clear: an answer to a question asked before one is not stored after it.
+    private long _generation;
+
+    internal long Generation => Interlocked.Read(ref _generation);
+
+    internal void Put(string key, AccessDecision decision, long? askedIn = null)
     {
         if (!Enabled)
         {
@@ -183,6 +188,11 @@ internal sealed class DecisionMemo
 
         lock (_gate)
         {
+            if (askedIn is { } generation && generation != _generation)
+            {
+                return;
+            }
+
             if (_entries.TryGetValue(key, out Entry existing))
             {
                 _order.Remove(existing.Node);
@@ -218,6 +228,7 @@ internal sealed class DecisionMemo
     {
         lock (_gate)
         {
+            _generation++;
             _entries.Clear();
             _order.Clear();
         }

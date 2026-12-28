@@ -1,3 +1,4 @@
+using Axiam.Sdk.Auth;
 using Axiam.Sdk.Management;
 using Axiam.Sdk.Mcp;
 using Microsoft.AspNetCore.Http;
@@ -69,10 +70,10 @@ internal sealed class AxiamGuardChallenges
             return null;
         }
 
-        if (string.IsNullOrEmpty(options.ExpectedAudience))
+        if (options.AcceptAnyTenantAudience || SingleAudience(options) is null)
         {
             throw new ValidationError(
-                $"{operation}: ResourceMetadataUrl requires ExpectedAudience to be set on the same AxiamOptions (CONTRACT.md §28.5 rule 2) — announcing a resource identifier obliges this server to check that an inbound token's `aud` is that identifier, and a resource server that announces itself without checking is opened by a token minted for somebody else",
+                $"{operation}: ResourceMetadataUrl requires ExpectedAudience to name exactly one audience, the document's resource, without AcceptAnyTenantAudience (CONTRACT.md §28.5 rule 2) — announcing a resource identifier obliges this server to check that an inbound token's `aud` is that identifier, and a resource server that announces itself without checking is opened by a token minted for somebody else",
                 new[]
                 {
                     new FieldError("ResourceMetadataUrl", "requires ExpectedAudience to also be set"),
@@ -104,6 +105,11 @@ internal sealed class AxiamGuardChallenges
             InvalidToken = invalidToken,
         };
     }
+
+    /// <summary>The one audience <paramref name="options"/> names, or <c>null</c> when it names none or several.</summary>
+    internal static string? SingleAudience(AxiamOptions options) =>
+        AudienceRule.Configured(options.ExpectedAudience, options.ExpectedAudiences)?.Distinct(StringComparer.Ordinal).ToArray()
+            is [var only] ? only : null;
 
     /// <summary>
     /// Is <paramref name="method"/>/<paramref name="path"/> the unauthenticated

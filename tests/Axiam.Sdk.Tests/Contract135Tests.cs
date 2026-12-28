@@ -327,23 +327,35 @@ public sealed class Contract135Tests : IDisposable
     // -----------------------------------------------------------------
 
     /// <summary>
-    /// Rule 1. <c>[]</c> is refused with <c>400</c>, and an empty list is what building the
-    /// field from a filtered collection produces for "no tenants named", so both spellings of
-    /// absent must travel the same way: by not appearing.
+    /// Rule 1. <c>[]</c> is refused with <c>400</c>. Leaving the field out instead would assign the
+    /// role for every tenant, so an empty list is refused before any request.
     /// </summary>
     [Fact]
-    public void AnEmptyTenantScopeNeverReachesTheWire()
+    public async Task AnEmptyTenantScopeIsRefusedNotDropped()
     {
-        Guid userId = Guid.Parse("77777777-7777-4777-8777-777777777777");
+        using var handler = new RoutingHandler();
+        var baseUrl = new Uri("https://axiam.example.test");
+        const string tenant = "11111111-1111-1111-1111-111111111111";
+        using AxiamClient client = AxiamClient.CreateForTesting(
+            baseUrl, tenant, new AxiamClientOptions { BaseUrl = baseUrl, TenantId = tenant }, handler);
+        Guid id = Guid.Parse("77777777-7777-4777-8777-777777777777");
+        Guid[] none = [];
 
-        string omitted = JsonSerializer.Serialize(
-            new AssignRoleToUserRequest { UserId = userId }, ManagementJson.Wire);
-        string empty = JsonSerializer.Serialize(
-            new AssignRoleToUserRequest { UserId = userId, TenantScope = Array.Empty<Guid>() },
-            ManagementJson.Wire);
+        Func<Task>[] calls =
+        [
+            () => client.Management.Roles.AssignToUserAsync(id, new AssignRoleToUserRequest { UserId = id, TenantScope = none }),
+            () => client.Management.Roles.AssignToGroupAsync(id, new AssignRoleToGroupRequest { GroupId = id, TenantScope = none }),
+            () => client.Management.Roles.AssignToServiceAccountAsync(id, new AssignRoleToServiceAccountRequest { ServiceAccountId = id, TenantScope = none }),
+        ];
 
-        Assert.DoesNotContain("tenant_scope", omitted, StringComparison.Ordinal);
-        Assert.DoesNotContain("tenant_scope", empty, StringComparison.Ordinal);
+        foreach (Func<Task> call in calls)
+        {
+            Axiam.Sdk.Management.ValidationError refused =
+                await Assert.ThrowsAsync<Axiam.Sdk.Management.ValidationError>(call);
+            Assert.Contains("tenant_scope", refused.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(handler.Requests);
     }
 
     /// <summary>

@@ -61,8 +61,8 @@ public sealed partial class AxiamClient : IDisposable
     /// this client would otherwise wrap in <see cref="AxiamHttpMessageHandler"/> in
     /// production, or the test double <c>CreateForTesting</c> was given. Kept as its own
     /// field (rather than only living inside <c>_anonymousHttpClient</c>) so
-    /// <c>AdoptAnonymousCookies</c> can pattern-match it back to a real
-    /// <see cref="HttpClientHandler"/> and read the cookies it captured.
+    /// <c>AdoptAnonymousSession</c> can pattern-match it back to a real
+    /// <see cref="HttpClientHandler"/> and empty its cookie jar.
     /// </summary>
     private readonly HttpMessageHandler _anonymousPrimaryHandler;
 
@@ -80,21 +80,6 @@ public sealed partial class AxiamClient : IDisposable
     /// </summary>
     private readonly HttpClient _anonymousHttpClient;
 
-    /// <summary>
-    /// CONTRACT.md &#167;5.2.2 — the tenant the signed-in principal's record <i>lives</i> in,
-    /// as reported by the login response.
-    /// </summary>
-    /// <remarks>
-    /// Distinct from the tenant being acted on, which is <see cref="_tenant"/>'s: the two
-    /// diverge for an organization-level principal that has selected another one. Read by
-    /// <see cref="OpaqueEnrollmentForSelfAsync"/>, which must seal a &#167;23 record against the
-    /// account's own tenant rather than whichever one this client is currently pointed at.
-    /// Held as a string because a client is shared and this must be visible across threads:
-    /// <c>volatile</c> cannot be applied to <c>Guid?</c>, which is a struct wider than a
-    /// reference, and a torn read of one would be worse than the round trip through text.
-    /// <c>null</c> until a login completes.
-    /// </remarks>
-    private volatile string? _principalTenantId;
     private readonly AuthzRestClient _authz;
     private readonly TelemetryDispatcher _telemetry;
     private readonly DecisionMemo _decisionMemo;
@@ -113,6 +98,50 @@ public sealed partial class AxiamClient : IDisposable
     /// same place the original handle uses, not a snapshot frozen at the moment the new
     /// handle was created.
     /// </remarks>
+    private sealed record SessionIds(Guid? TenantId, Guid? OrgId);
+
+    private static SessionIds? ReadSessionIds(string? accessToken)
+    {
+        if (accessToken is null || JwtClaims.DecodeUnverified(accessToken) is not { ValueKind: JsonValueKind.Object } claims)
+        {
+            return null;
+        }
+
+        Guid? Read(string name) =>
+            claims.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+            && Guid.TryParse(value.GetString(), out Guid parsed)
+                ? parsed
+                : null;
+
+        return new SessionIds(Read("tenant_id"), Read("org_id"));
+    }
+
+    /// <summary>The current token's tenant and organization, or those remembered once its cookie has expired.</summary>
+    private SessionIds? CurrentSessionIds() =>
+        Volatile.Read(ref _disposed) != 0 ? null : ReadSessionIds(CurrentAccessToken) ?? _session.Ids;
+
+    /// <summary>Whether a session whose access cookie has expired can still be refreshed.</summary>
+    // The message handler does the cookies; the jar object stays the transport's own.
+    private static void DisableTransportCookies(HttpMessageHandler transport)
+    {
+        if (transport is HttpClientHandler real)
+        {
+            real.UseCookies = false;
+        }
+    }
+
+    private bool CanRenew => _session.Ids?.TenantId is not null && _authHandler.HoldsRefreshCookie;
+
+    /// <summary>For the gRPC clients, which need the token before the call: refreshes if only the access cookie
+    /// has expired.</summary>
+    internal async Task RenewExpiredAccessTokenAsync(CancellationToken cancellationToken)
+    {
+        if (CurrentAccessToken is null && Volatile.Read(ref _disposed) == 0 && CanRenew)
+        {
+            await _refreshGuard.RefreshIfNeededAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private sealed class SharedSession
     {
         /// <summary>
@@ -141,6 +170,23 @@ public sealed partial class AxiamClient : IDisposable
         /// held", which is the same absence of a restriction to check.
         /// </summary>
         internal volatile IReadOnlyList<Guid>? ReachableTenantIds;
+
+        // The tenant and organization of the session, which the refresh call names. The access token carries
+        // them, but its cookie expires with it and a refresh is needed exactly then. Not reset with the gate:
+        // only an adopted session replaces them, and ClearCredentials drops them.
+        internal volatile SessionIds? Ids;
+
+        /// <summary>
+        /// CONTRACT.md &#167;5.2.2 — the tenant the signed-in principal's record <i>lives</i> in, as reported by the
+        /// login response; <c>null</c> when none did. It ends with the session, like <see cref="Ids"/>.
+        /// </summary>
+        /// <remarks>
+        /// Distinct from the tenant being acted on, which is <see cref="_tenant"/>'s: the two diverge for an
+        /// organization-level principal that has selected another one. Read by
+        /// <see cref="OpaqueEnrollmentForSelfAsync"/>, which must seal a &#167;23 record against the account's own
+        /// tenant. A string because <c>volatile</c> cannot be applied to <c>Guid?</c>.
+        /// </remarks>
+        internal volatile string? PrincipalTenantId;
 
         internal bool? OrganizationLevel
         {
@@ -175,17 +221,6 @@ public sealed partial class AxiamClient : IDisposable
     private readonly Guid? _actingTenant;
 
     /// <summary>
-    /// CONTRACT.md &#167;6.1 rule 6 — the &#167;6.1 device credential this handle was built
-    /// with (see <see cref="AuthenticateDeviceAsync"/>'s <see cref="BuildDeviceHandle"/>),
-    /// or <c>null</c> for every ordinary handle. Read by <see cref="CurrentAccessToken"/>
-    /// so the &#167;27 management surface's own session check
-    /// (<c>ManagementTransport.RequireSession</c>) sees a device handle as holding a
-    /// credential too — it has one, just not a cookie-jar one. Mutable: N4.4's "held
-    /// until replaced" — see <see cref="ReleaseDeviceCredential"/>.
-    /// </summary>
-    private volatile string? _staticBearerToken;
-
-    /// <summary>
     /// <c>true</c> for the handle the public constructor built — the one that owns the
     /// transport, the cookie jar, the refresh guard and the JWKS verifier, and tears them
     /// down on <see cref="Dispose"/>. <c>false</c> for a handle <see cref="ActingTenant"/>
@@ -196,6 +231,7 @@ public sealed partial class AxiamClient : IDisposable
     /// this flag.
     /// </summary>
     private readonly bool _ownsResources;
+    private readonly bool _disposesTransport; // the handler chain below the gate is this handle's to dispose
 
     /// <summary>§18 shutdown flag, read on every operation.</summary>
     private int _disposed;
@@ -254,12 +290,17 @@ public sealed partial class AxiamClient : IDisposable
 
         _refreshGuard = new RefreshGuard(DoHttpRefreshAsync);
 
+        DisableTransportCookies(primaryHandler);
         _authHandler = new AxiamHttpMessageHandler(_cookieContainer, _baseUrl, _tenant.TenantId, _refreshGuard)
         {
+            ManagesCookies = true,
+            SessionAdopted = AdoptSession,
             InnerHandler = primaryHandler,
+            RefuseWithoutCredential = true,
+            HasClientCertificate = _options.ClientCertificatePem is not null && _options.ClientKeyPem is not null,
         };
 
-        _httpClient = new HttpClient(_authHandler)
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,
@@ -287,7 +328,12 @@ public sealed partial class AxiamClient : IDisposable
             _baseUrl,
             _options.JwksCacheTtl,
             _options.ExpectedIssuer,
-            _options.ExpectedAudience);
+            _options.ExpectedAudience)
+        {
+            ExpectedAudiences = _options.ExpectedAudiences,
+            AcceptAnyTenantAudience = _options.AcceptAnyTenantAudience,
+            AcceptPermissionTokens = _options.AcceptPermissionTokens,
+        };
         // §17.1 rule 1: off unless the caller asked for it. §19: inert unless a
         // hook was installed.
         _telemetry = new TelemetryDispatcher(_options.TelemetryHook);
@@ -299,6 +345,7 @@ public sealed partial class AxiamClient : IDisposable
         _session = new SharedSession();
         _actingTenant = _options.ActingTenant;
         _ownsResources = true;
+        _disposesTransport = true;
         if (_actingTenant is { } configuredActingTenant)
         {
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
@@ -464,7 +511,6 @@ public sealed partial class AxiamClient : IDisposable
         _telemetry = source._telemetry;
         _session = source._session; // shared: one login result, one gate, for every handle
         _transportOverride = source._transportOverride;
-        _staticBearerToken = source._staticBearerToken; // §6.1: an ActingTenant() view of a device handle is still a device handle
         _actingTenant = actingTenant;
         _ownsResources = false;
 
@@ -479,7 +525,7 @@ public sealed partial class AxiamClient : IDisposable
         // goes through THIS HttpClient instance and picks up its DefaultRequestHeaders
         // automatically, with no per-call-site change anywhere else in this class or
         // its partials.
-        _httpClient = new HttpClient(_authHandler, disposeHandler: false)
+        _httpClient = new HttpClient(Gated(), disposeHandler: false)
         {
             BaseAddress = _baseUrl,
             Timeout = _options.RequestTimeout,
@@ -547,8 +593,15 @@ public sealed partial class AxiamClient : IDisposable
 
     internal string TenantId => _tenant.TenantId;
 
-    /// <summary>Non-blocking read of the current access token from the shared cookie jar; <c>null</c> if never logged in.</summary>
-    internal string? CurrentAccessToken => _staticBearerToken ?? ReadCookie(AccessCookieName);
+    /// <summary>
+    /// Non-blocking read of the current access token (the &#167;6.1 device credential, else the access cookie);
+    /// <c>null</c> if never logged in, after a logout, and once this handle is disposed.
+    /// </summary>
+    internal string? CurrentAccessToken =>
+        Volatile.Read(ref _disposed) != 0 ? null : _authHandler.StaticBearerToken ?? ReadCookie(AccessCookieName);
+
+    /// <summary>Whether this handle has anything to authenticate a call with (see the handler's own remarks).</summary>
+    internal bool HoldsCredential => Volatile.Read(ref _disposed) == 0 && _authHandler.HoldsCredential;
 
     /// <summary>
     /// CONTRACT.md &#167;6.1 rule 6 / N4.5 (C-12, contract 1.52 draft) — <c>true</c> for a
@@ -560,12 +613,13 @@ public sealed partial class AxiamClient : IDisposable
     /// does for REST via its own <c>staticBearerToken is not null</c> check — "never
     /// refreshed, on either transport" means both transports check for it, not just REST.
     /// </summary>
-    internal bool HasStaticBearerToken => _staticBearerToken is not null;
+    internal bool HasStaticBearerToken => _authHandler.StaticBearerToken is not null;
 
     /// <summary>
     /// Disposes this handle's own <see cref="HttpClient"/> wrapper and OIDC discovery
     /// state, and — for the handle the public constructor built — the shared transport's
-    /// handler chain, the <see cref="RefreshGuard"/> and the &#167;17 memo. Does not perform
+    /// handler chain, the <see cref="RefreshGuard"/>, the &#167;17 memo and every credential the client holds
+    /// (cookies, the stored token pair, a device bearer token, the CSRF token; &#167;18.1 rule 3). Does not perform
     /// a server-side logout — call <see cref="LogoutAsync"/> first if an active session
     /// should be terminated server-side.
     /// </summary>
@@ -590,10 +644,22 @@ public sealed partial class AxiamClient : IDisposable
             return;
         }
 
+        // First, so that a caller waiting on a refresh sees a close and not a cancelled request.
+        if (_ownsResources)
+        {
+            _refreshGuard.Dispose();
+        }
+
         // Own per-handle state, always: this handle's HttpClient wrapper (built with
         // disposeHandler: true for the owning handle, false for a derived one — see the
         // constructors) and its own OIDC discovery semaphores/cache.
-        _httpClient.Dispose();
+        // The HttpClient itself stays: a later call reaches the gate and gets the SDK's own error.
+        _httpClient.CancelPendingRequests();
+        if (_disposesTransport)
+        {
+            _authHandler.Dispose();
+        }
+
         DisposeOidcState();
         DisposeSessionless();
 
@@ -601,7 +667,44 @@ public sealed partial class AxiamClient : IDisposable
         {
             _decisionMemo.Clear();
             _anonymousHttpClient.Dispose();
-            _refreshGuard.Dispose();
+            // Last: nothing can write to the jars any more.
+            ClearCredentials();
+        }
+    }
+
+    /// <summary>
+    /// CONTRACT.md &#167;9 rule 9 and &#167;18.1 rule 3: drops every credential the client holds, whatever the server
+    /// answered or did not: every cookie at every path in both jars, the device bearer token and the CSRF
+    /// token. The guard's stored pair goes with the session change that precedes this.
+    /// </summary>
+    private void ClearCredentials()
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            DropCredentials();
+        }
+    }
+
+    private void DropCredentials()
+    {
+        _decisionMemo.Clear();
+        _session.Ids = null;
+        _session.PrincipalTenantId = null;
+        ExpireAll(_cookieContainer);
+        if (_anonymousPrimaryHandler is HttpClientHandler anonymous)
+        {
+            ExpireAll(anonymous.CookieContainer);
+        }
+
+        _authHandler.ReleaseStaticBearerToken();
+        _authHandler.ResetCsrfToken();
+    }
+
+    private static void ExpireAll(CookieContainer jar)
+    {
+        foreach (Cookie cookie in jar.GetAllCookies())
+        {
+            cookie.Expired = true;
         }
     }
 
@@ -611,12 +714,23 @@ public sealed partial class AxiamClient : IDisposable
     /// <remarks>
     /// Use-after-dispose is an error, not a silent reconnect: a client that quietly
     /// rebuilt its transport would make <see cref="Dispose"/> meaningless and hide the
-    /// lifecycle bug that caused the call. <see cref="ObjectDisposedException"/> is the
-    /// .NET-idiomatic answer here, and unlike the other SDKs' NetworkError it is what a
-    /// .NET caller's existing handlers already expect.
+    /// lifecycle bug that caused the call. <see cref="ClientClosedError"/> is an
+    /// <see cref="ObjectDisposedException"/>, which is what a .NET caller's existing handlers expect.
     /// </remarks>
-    private void EnsureNotDisposed() =>
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+    private void EnsureNotDisposed()
+    {
+        if (IsClosed)
+        {
+            // A retry or a poll of a call made before the close ends as after a logout, with AuthError (§9 rule 8).
+            SessionPin.Check(_refreshGuard, _refreshGuard.Generation);
+            throw new ClientClosedError();
+        }
+    }
+
+    // This handle is closed, or the client it is a view of.
+    private bool IsClosed => Volatile.Read(ref _disposed) != 0 || _refreshGuard.IsClosed;
+
+    private ClosedGate Gated() => new(_authHandler, EnsureNotDisposed);
 
     /// <summary>
     /// Drops memoized decisions (CONTRACT.md §17.1 rule 9) and resets the &#167;5.2
@@ -665,20 +779,26 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     /// <summary>
+    /// <see cref="OnCredentialChange"/> for a call that establishes or ends a session (every one but
+    /// refresh): held for the whole call, so no refresh of the earlier session lands after it (§9 rule 8).
+    /// </summary>
+    private Task<IDisposable> BeginSessionChangeAsync(CancellationToken cancellationToken)
+    {
+        // A call that is not going to be made changes nothing: callers waiting on a refresh keep it.
+        cancellationToken.ThrowIfCancellationRequested();
+        OnCredentialChange();
+        return _refreshGuard.SupersedeAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// CONTRACT.md &#167;6.1 rule 11 / N4.4 (C-12, contract 1.52 draft) — "held until
     /// replaced": releases this handle's device credential (if any), so it falls back to
-    /// the cookie jar exactly like a handle that was never device-credentialed. Called
-    /// once the call has actually SUCCEEDED and adopted a new session — after the status
-    /// check, not up front alongside <see cref="OnCredentialChange"/> — in every
-    /// session-establishing method: <see cref="LoginAsync"/>, <see cref="VerifyMfaAsync"/>,
-    /// <see cref="LoginOpaqueAsync"/>, <c>MfaSetupConfirmAsync</c>, the WebAuthn
-    /// ceremony-completion methods, and the three SSO/federation completions (the latter
-    /// two of those funnel through the shared <c>CompleteFederationSessionAsync</c>, so
-    /// there is exactly one call site for both). <see cref="RefreshAsync"/> never calls it
-    /// ("refresh does not clear it"). <see cref="LogoutAsync"/> is the one exception to
-    /// "only on success": it releases unconditionally, at the top, because logout clears
-    /// the credential whatever the server answers. A no-op for a handle that was never
-    /// device-credentialed (<see cref="_staticBearerToken"/> already <c>null</c>).
+    /// the cookie jar exactly like a handle that was never device-credentialed. The rest of what
+    /// belonged to the earlier session goes with it: its tenant and organization, its principal tenant, the
+    /// memoized decisions. Called by <see cref="AxiamHttpMessageHandler.CommitSignIn"/>, for every kind of
+    /// sign-in, once it has SUCCEEDED and its cookies have replaced the earlier ones.
+    /// <see cref="RefreshAsync"/> never calls it ("refresh does not clear it"), and
+    /// <see cref="LogoutAsync"/> releases by itself, whatever the server answers.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -704,10 +824,12 @@ public sealed partial class AxiamClient : IDisposable
     /// up presenting on the wire.
     /// </para>
     /// </remarks>
-    private void ReleaseDeviceCredential()
+    private void AdoptSession()
     {
-        _staticBearerToken = null;
         _authHandler.ReleaseStaticBearerToken();
+        _session.Ids = ReadSessionIds(ReadCookie(AccessCookieName));
+        _session.PrincipalTenantId = null; // stated again only by an answer that describes the user
+        _decisionMemo.Clear();
     }
 
     // ------------------------------------------------------------------
@@ -723,9 +845,9 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {
@@ -741,8 +863,7 @@ public sealed partial class AxiamClient : IDisposable
             // N4.4: only a call that actually establishes a session replaces the device
             // credential — a 202 (MFA challenge) or a 403 (MFA setup required) below is
             // not that, and neither is a refused (any other status) call, which throws
-            // out of this method without ever reaching here.
-            ReleaseDeviceCredential();
+            // out of this method without ever reaching here. The message handler has done it.
             (bool organizationLevel, PrincipalScope? scope) =
                 await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
             return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -817,8 +938,8 @@ public sealed partial class AxiamClient : IDisposable
     public async Task<LoginResult> VerifyMfaAsync(Sensitive<string> challengeToken, string totpCode, CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
         ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?>
         {
@@ -832,8 +953,6 @@ public sealed partial class AxiamClient : IDisposable
             throw ErrorMapper.FromHttpResponse(response, "MFA verification failed");
         }
 
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -848,7 +967,7 @@ public sealed partial class AxiamClient : IDisposable
     {
         EnsureNotDisposed();
         OnCredentialChange();
-        if (ReadCookie(AccessCookieName) is null)
+        if (ReadCookie(AccessCookieName) is null && !CanRenew)
         {
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
@@ -857,37 +976,213 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     /// <summary>
-    /// <c>POST /api/v1/auth/logout</c> (CONTRACT.md &#167;1) and clears in-memory
-    /// session state. The session id comes from the current access token's <c>jti</c>
-    /// claim (unverified decode — an operational hint only, never an authorization
-    /// decision).
+    /// <c>POST /api/v1/auth/logout</c> (CONTRACT.md &#167;1) and clears the client's credentials. The session id
+    /// comes from the current access token's <c>jti</c> claim (unverified decode — an operational hint only,
+    /// never an authorization decision).
     /// </summary>
+    /// <remarks>
+    /// Ending the session needs a valid access token. When the client has none (the cookie expired), or the
+    /// logout is answered <c>401</c>, and a refresh cookie is held, one private refresh obtains a token for this
+    /// logout only; nothing of it is stored. Only a <c>204</c> of the logout is success: a refused refresh
+    /// (<c>401</c>) is an error like any other, because it does not prove that the session is over. After an
+    /// exception, do not tell the person that they are signed out. When a refresh was already running and
+    /// failed, the logout is still sent once with the access token held. The credentials are cleared whatever happens (&#167;9 rule 9): an error status, a timeout, no answer, a
+    /// cancellation, or no session to name. The error still surfaces.
+    /// <para>
+    /// On a handle of <see cref="AuthenticateDeviceAsync"/> the call discards the device token, sends nothing and
+    /// succeeds: that token names no session (&#167;6.1 rule 11). Tokens this client returned without adopting them
+    /// (device grant, CIBA, native sign-in, client credentials) are not touched; end such a grant with
+    /// <see cref="RevokeAsync"/>.
+    /// </para>
+    /// </remarks>
     public async Task LogoutAsync(CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
-        ReleaseDeviceCredential();
-        string? access = ReadCookie(AccessCookieName);
-        if (access is null)
+        // Not the caller's token: a logout that gave up waiting for a refresh would let it bring the session back.
+        using var change = (RefreshGuard.Change)await BeginSessionChangeAsync(CancellationToken.None).ConfigureAwait(false);
+        // §9 rules 8 and 9: take what the logout needs, clear, then send. Nothing the server answers, or fails
+        // to answer, can then leave a credential behind, or touch a session signed in meanwhile.
+        DetachedSession session = DetachSession();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (session.DeviceToken)
+        {
+            return;
+        }
+
+        if (session.Access is null && !session.CanRefresh)
         {
             throw new AuthError("no active session to log out");
         }
 
-        JsonElement? claims = JwtClaims.DecodeUnverified(access);
+        // The logout needs a valid access token. Without one, or when it is refused, the detached refresh token
+        // buys one for this logout only. A refresh that was running has spent that token: no other is sent, and
+        // the logout goes out with what is held, or the refresh's failure is reported.
+        bool refreshed = change.Running is not null;
+        if (session.Access is null)
+        {
+            if (change.Running is { } running)
+            {
+                await running.ConfigureAwait(false);
+                throw new AuthError("no access token to log out with after the refresh");
+            }
+
+            refreshed = true;
+            await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false);
+        }
+
+        HttpResponseMessage response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (response.StatusCode == HttpStatusCode.Unauthorized && !refreshed && session.CanRefresh)
+            {
+                await RefreshDetachedAsync(session, cancellationToken).ConfigureAwait(false);
+                response.Dispose();
+                response = await SendLogoutAsync(session, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (response.StatusCode != HttpStatusCode.NoContent)
+            {
+                throw ErrorMapper.FromHttpResponse(response, "logout failed");
+            }
+        }
+        finally
+        {
+            response.Dispose();
+        }
+    }
+
+    // What a logout needs of the session the client is dropping. Its jar is private: nothing in it is ever the
+    // client's again.
+    private sealed class DetachedSession
+    {
+        public required CookieContainer Jar { get; init; }
+
+        public required bool CanRefresh { get; init; }
+
+        public required bool DeviceToken { get; init; }
+
+        public required SessionIds? Ids { get; init; }
+
+        public string? Access { get; set; }
+
+        public string? Csrf { get; set; }
+    }
+
+    private DetachedSession DetachSession()
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            string? access = ReadCookie(AccessCookieName);
+            var jar = new CookieContainer();
+            CookieJarBridge.Copy(_cookieContainer, jar, _baseUrl);
+            var session = new DetachedSession
+            {
+                Jar = jar,
+                CanRefresh = _authHandler.HoldsRefreshCookie,
+                DeviceToken = _authHandler.StaticBearerToken is not null,
+                Ids = ReadSessionIds(access) ?? _session.Ids,
+                Access = access,
+                Csrf = _authHandler.CsrfToken,
+            };
+            DropCredentials();
+            return session;
+        }
+    }
+
+    // A request built from the detached session alone, which the handler neither adds to nor commits from.
+    private async Task<HttpResponseMessage> SendDetachedAsync(
+        DetachedSession session, string path, object body, CancellationToken cancellationToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Options.Set(AxiamHttpMessageHandler.DetachedKey, true);
+        if (session.Access is { } access)
+        {
+            request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {access}");
+        }
+
+        if (session.Jar.GetCookieHeader(new Uri(_baseUrl, path)) is { Length: > 0 } cookies)
+        {
+            request.Headers.TryAddWithoutValidation("Cookie", cookies);
+        }
+
+        if (session.Csrf is { } csrf)
+        {
+            request.Headers.TryAddWithoutValidation("X-CSRF-Token", csrf);
+        }
+
+        return await SendMappedAsync(
+            path, () => _httpClient.SendAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<HttpResponseMessage> SendLogoutAsync(DetachedSession session, CancellationToken cancellationToken)
+    {
+        JsonElement? claims = JwtClaims.DecodeUnverified(session.Access!);
         string? jti = claims is { } c && c.TryGetProperty("jti", out JsonElement jtiEl) ? jtiEl.GetString() : null;
         if (jti is null)
         {
             throw new AuthError("access token has no session id (jti) to log out");
         }
 
-        var body = new Dictionary<string, object?> { ["session_id"] = jti };
-        using HttpResponseMessage response = await PostJsonAsync(LogoutPath, body, cancellationToken).ConfigureAwait(false);
+        return await SendDetachedAsync(
+            session, LogoutPath, new Dictionary<string, object?> { ["session_id"] = jti }, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // Obtains a token for this logout only. Throws when the server refuses the refresh: that does not prove
+    // that the session is over.
+    private async Task RefreshDetachedAsync(DetachedSession session, CancellationToken cancellationToken)
+    {
+        session.Access = null;
+        using HttpResponseMessage response = await SendDetachedAsync(
+            session, RefreshPath, RefreshBody(session.Ids), cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
         {
-            throw ErrorMapper.FromHttpResponse(response, "logout failed");
+            throw ErrorMapper.FromHttpResponse(response, "logout failed: the token refresh it needs was not answered");
         }
 
-        _authHandler.ResetCsrfToken();
+        var uri = new Uri(_baseUrl, RefreshPath);
+        if (response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies))
+        {
+            foreach (string cookie in cookies)
+            {
+                try
+                {
+                    session.Jar.SetCookies(uri, cookie);
+                }
+                catch (CookieException)
+                {
+                    // A malformed cookie is dropped, as everywhere else.
+                }
+            }
+        }
+
+        if (response.Headers.TryGetValues("X-CSRF-Token", out IEnumerable<string>? csrf))
+        {
+            session.Csrf = csrf.FirstOrDefault();
+        }
+
+        session.Access = session.Jar.GetCookies(_baseUrl)[AccessCookieName]?.Value
+            ?? throw new AuthError("refresh response did not set the axiam_access cookie");
+    }
+
+    private Dictionary<string, object?> RefreshBody(SessionIds? ids)
+    {
+        if (ids?.TenantId is not { } tenantGuid)
+        {
+            throw new AuthError("tenant_id could not be resolved from the current access token; LoginAsync() must succeed before RefreshAsync()");
+        }
+
+        Guid? orgGuid = _tenant.OrgId ?? ids.OrgId;
+        if (orgGuid is null)
+        {
+            throw new AuthError("org_id could not be resolved; supply OrgId/OrgSlug via AxiamClientOptions or call LoginAsync() first");
+        }
+
+        return new Dictionary<string, object?>
+        {
+            ["tenant_id"] = tenantGuid.ToString(),
+            ["org_id"] = orgGuid.Value.ToString(),
+        };
     }
 
     // ------------------------------------------------------------------
@@ -901,35 +1196,12 @@ public sealed partial class AxiamClient : IDisposable
     private async Task<TokenPair> DoHttpRefreshAsync(CancellationToken cancellationToken)
     {
         string? access = ReadCookie(AccessCookieName);
-        if (access is null)
+        if (access is null && !CanRenew)
         {
             throw new AuthError("no access token to refresh — call LoginAsync() first");
         }
 
-        JsonElement? claims = JwtClaims.DecodeUnverified(access);
-        string? tenantIdClaim = claims is { } tc && tc.TryGetProperty("tenant_id", out JsonElement tEl) ? tEl.GetString() : null;
-        if (tenantIdClaim is null || !Guid.TryParse(tenantIdClaim, out Guid tenantGuid))
-        {
-            throw new AuthError("tenant_id could not be resolved from the current access token; LoginAsync() must succeed before RefreshAsync()");
-        }
-
-        Guid? orgGuid = _tenant.OrgId;
-        if (orgGuid is null && claims is { } oc && oc.TryGetProperty("org_id", out JsonElement oEl) &&
-            Guid.TryParse(oEl.GetString(), out Guid parsedOrg))
-        {
-            orgGuid = parsedOrg;
-        }
-
-        if (orgGuid is null)
-        {
-            throw new AuthError("org_id could not be resolved; supply OrgId/OrgSlug via AxiamClientOptions or call LoginAsync() first");
-        }
-
-        var body = new Dictionary<string, object?>
-        {
-            ["tenant_id"] = tenantGuid.ToString(),
-            ["org_id"] = orgGuid.Value.ToString(),
-        };
+        Dictionary<string, object?> body = RefreshBody(ReadSessionIds(access) ?? _session.Ids);
 
         using HttpResponseMessage response = await PostJsonAsync(RefreshPath, body, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
@@ -944,10 +1216,12 @@ public sealed partial class AxiamClient : IDisposable
         {
             throw new AuthError("refresh response did not set the axiam_access cookie");
         }
+        _session.Ids = ReadSessionIds(newAccess);
+        _decisionMemo.Clear();
         string? newRefresh = ReadCookie(RefreshCookieName);
 
         JsonElement? newClaims = JwtClaims.DecodeUnverified(newAccess);
-        DateTimeOffset expiresAt = newClaims is { } nc && nc.TryGetProperty("exp", out JsonElement expEl) && expEl.TryGetInt64(out long expSeconds)
+        DateTimeOffset expiresAt = newClaims is { } nc && JwtClaims.TryReadTime(nc, "exp", out long expSeconds)
             ? DateTimeOffset.FromUnixTimeSeconds(expSeconds)
             : DateTimeOffset.UtcNow;
 
@@ -1053,9 +1327,9 @@ public sealed partial class AxiamClient : IDisposable
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
-        OnCredentialChange();
         ArgumentException.ThrowIfNullOrWhiteSpace(usernameOrEmail);
         ArgumentNullException.ThrowIfNull(password);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         using LoginExchange exchange = OpaqueProtocol.StartLogin(password);
 
@@ -1108,6 +1382,12 @@ public sealed partial class AxiamClient : IDisposable
             // Only AuthError falls through here. A NetworkError from Finish() is a configuration
             // fault (an unknown KSF, an out-of-range cost), not a credential check, and must not
             // put a plaintext password on the wire.
+            // The password must not go out after a logout, a close or another login (§9 rule 8).
+            if (_refreshGuard.ChangeOfThisFlow is { } own && !_refreshGuard.IsLatestChange(own))
+            {
+                throw new AuthError("a later logout, login or close replaced this sign-in");
+            }
+
             return await LoginAsync(usernameOrEmail, new string(password), cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -1122,6 +1402,13 @@ public sealed partial class AxiamClient : IDisposable
             await PostJsonAsync(OpaqueLoginFinishPath, finishBody, cancellationToken)
                 .ConfigureAwait(false);
 
+        // §23.2: the same 200/202/403 union as LoginAsync, the pending MFA setup included.
+        if (response.StatusCode == HttpStatusCode.Forbidden
+            && await ReadSetupTokenAsync(response, cancellationToken).ConfigureAwait(false) is { } setupToken)
+        {
+            return new LoginResult(false, null, true, setupToken);
+        }
+
         if (response.StatusCode != HttpStatusCode.OK && response.StatusCode != HttpStatusCode.Accepted)
         {
             throw ErrorMapper.FromHttpResponse(response, "OPAQUE login/finish failed");
@@ -1133,8 +1420,6 @@ public sealed partial class AxiamClient : IDisposable
             return new LoginResult(true, Sensitive.Of(ReadString(wire, "challenge_token")));
         }
 
-        // N4.4: a real 200 — a session was actually adopted.
-        ReleaseDeviceCredential();
         (bool organizationLevel, PrincipalScope? scope) =
             await ReadLoginScopeAsync(response, cancellationToken).ConfigureAwait(false);
         return new LoginResult(false, OrganizationLevel: organizationLevel, Scope: scope);
@@ -1206,7 +1491,8 @@ public sealed partial class AxiamClient : IDisposable
         char[] password,
         CancellationToken cancellationToken = default)
     {
-        if (_principalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
+        EnsureNotDisposed();
+        if (_session.PrincipalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
         {
             // FromMessage, not `new`: the constructor is protected so that FromResponse
             // stays the only path from a live response into this type (see NetworkError's
@@ -1340,8 +1626,6 @@ public sealed partial class AxiamClient : IDisposable
             // "For C-12" item 5 (OPAQUE shares this method with the password login: the
             // wire shape, not which endpoint produced it, decides whether the scope is
             // known — see AxiamClient.cs's remarks on ActingTenant()).
-            _session.OrganizationLevel = null;
-            _session.ReachableTenantIds = null;
             return (false, null);
         }
 
@@ -1378,19 +1662,18 @@ public sealed partial class AxiamClient : IDisposable
         // documented safe default, false. Every one of those is "known" for gating
         // purposes: only the complete absence of a `user` object, handled above, is
         // "unknown".
-        _session.OrganizationLevel = organizationLevel;
-        _session.ReachableTenantIds = reachable;
-
-        if (acting is null && principal is null && orgId is null
-            && principalSlug is null && reachable is null)
+        PrincipalScope? scope = acting is null && principal is null && orgId is null && principalSlug is null && reachable is null
+            ? null
+            : new PrincipalScope(acting, principal, principalSlug, orgId, reachable);
+        lock (_refreshGuard.CommitGate)
         {
-            return (organizationLevel, null);
-        }
-
-        var scope = new PrincipalScope(acting, principal, principalSlug, orgId, reachable);
-        if (scope.PrincipalTenantId is Guid resolved)
-        {
-            _principalTenantId = resolved.ToString();
+            // Not over a session that has already replaced this one, or ended it.
+            if (_refreshGuard.ChangeOfThisFlow is { } own && _refreshGuard.IsLatestChange(own))
+            {
+                _session.OrganizationLevel = organizationLevel;
+                _session.ReachableTenantIds = reachable;
+                _session.PrincipalTenantId = scope?.PrincipalTenantId?.ToString();
+            }
         }
 
         return (organizationLevel, scope);
@@ -1437,11 +1720,15 @@ public sealed partial class AxiamClient : IDisposable
         }
     }
 
-    private async Task<HttpResponseMessage> PostJsonAsync(string path, object body, CancellationToken cancellationToken)
+    private Task<HttpResponseMessage> PostJsonAsync(string path, object body, CancellationToken cancellationToken) =>
+        SendMappedAsync(path, () => _httpClient.PostAsJsonAsync(path, body, cancellationToken), cancellationToken);
+
+    private static async Task<HttpResponseMessage> SendMappedAsync(
+        string path, Func<Task<HttpResponseMessage>> send, CancellationToken cancellationToken)
     {
         try
         {
-            return await _httpClient.PostAsJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
+            return await send().ConfigureAwait(false);
         }
         catch (HttpRequestException ex)
         {

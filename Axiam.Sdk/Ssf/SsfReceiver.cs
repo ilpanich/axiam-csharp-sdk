@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -42,6 +43,9 @@ public sealed class SsfReceiver
 {
     private static readonly TimeSpan ForcedRefetchInterval = TimeSpan.FromSeconds(60);
 
+    /// <summary>How far ahead of this receiver's clock a SET's <c>iat</c> may be (CONTRACT.md &#167;32.7).</summary>
+    private static readonly TimeSpan MaxFutureIat = TimeSpan.FromSeconds(300);
+
     /// <summary>The longest an SSF key cache may live (CONTRACT.md &#167;34.2 P6).</summary>
     internal static readonly TimeSpan MaxKeyCacheLifetime = TimeSpan.FromMinutes(10);
 
@@ -72,9 +76,9 @@ public sealed class SsfReceiver
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        if (options.ReplayWindow < SsfReceiverOptions.MinReplayWindow)
+        if (options.ReplayWindow < SsfReceiverOptions.MinReplayWindow || Tolerance.IsUnbounded(options.ReplayWindow))
         {
-            throw Refuse("ReplayWindow", "must be at least seven days, the transmitter's buffer retention (CONTRACT.md §32.7)");
+            throw Refuse("ReplayWindow", "must be finite and at least seven days, the transmitter's buffer retention (CONTRACT.md §32.7)");
         }
 
         if (string.IsNullOrEmpty(options.Issuer) || string.IsNullOrEmpty(options.Audience))
@@ -112,7 +116,7 @@ public sealed class SsfReceiver
     /// [<c>invalid_key</c>]; 5 the Ed25519 signature [<c>invalid_key</c>]; 6 <c>iss</c> exactly the
     /// configured issuer [<c>invalid_issuer</c>]; 7 <c>aud</c> equal to, or an array containing,
     /// the audience [<c>invalid_audience</c>]; 8 no <c>exp</c>, no <c>sub</c>, a non-empty
-    /// <c>jti</c>, a numeric <c>iat</c>, an object <c>sub_id</c>, exactly one <c>events</c> member
+    /// <c>jti</c>, a numeric <c>iat</c> no older than the replay window and at most 300 s ahead, an object <c>sub_id</c>, exactly one <c>events</c> member
     /// [<c>invalid_request</c>]; 9 a <c>jti</c> not seen within the replay window
     /// [<c>replayed</c>], recorded only once 1–8 passed.</para>
     /// <para><b>A SET that verifies has been recorded</b>: verifying it again is
@@ -214,10 +218,22 @@ public sealed class SsfReceiver
         string jti = Str(claims, "jti") is { Length: > 0 } j
             ? j
             : throw new SetVerificationError(SetFailureReason.InvalidRequest, "no jti");
-        if (!claims.TryGetProperty("iat", out JsonElement iatEl) || iatEl.ValueKind != JsonValueKind.Number ||
-            !iatEl.TryGetInt64(out long iat))
+        if (!JwtClaims.TryReadTime(claims, "iat", out long iat) || JwtClaims.IsMalformedTime(claims, "nbf"))
         {
-            throw new SetVerificationError(SetFailureReason.InvalidRequest, "no numeric iat");
+            throw new SetVerificationError(SetFailureReason.InvalidRequest, "iat is missing, or iat or nbf is not a time");
+        }
+
+        if (JwtClaims.TryReadTime(claims, "nbf", out long nbf) && nbf > _time.GetUtcNow().ToUnixTimeSeconds() + MaxFutureIat.TotalSeconds)
+        {
+            throw new SetVerificationError(SetFailureReason.InvalidRequest, "nbf is in the future");
+        }
+
+        // A SET has no exp: without this bound one captured once would verify again as soon as
+        // its jti was forgotten.
+        double now = _time.GetUtcNow().ToUnixTimeSeconds();
+        if (!(iat >= now - _options.ReplayWindow.TotalSeconds && iat <= now + MaxFutureIat.TotalSeconds))
+        {
+            throw new SetVerificationError(SetFailureReason.InvalidRequest, "iat is older than the replay window or in the future");
         }
 
         if (!claims.TryGetProperty("sub_id", out JsonElement subId) || subId.ValueKind != JsonValueKind.Object)
@@ -255,7 +271,10 @@ public sealed class SsfReceiver
         bool firstSighting;
         try
         {
-            firstSighting = _replay.CheckAndRecord(jti, _options.ReplayWindow);
+            // Kept longer than step 8 accepts the SET, so no boundary second is left open.
+            TimeSpan window = _options.ReplayWindow;
+            TimeSpan margin = MaxFutureIat + MaxFutureIat;
+            firstSighting = _replay.CheckAndRecord(jti, window > TimeSpan.MaxValue - margin ? TimeSpan.MaxValue : window + margin);
         }
         catch (Exception ex) when (ex is OperationCanceledException or NetworkError ||
                                    (ex is AuthError or AuthzError && ex is not SetVerificationError))
@@ -549,7 +568,7 @@ public sealed class SsfReceiver
         {
             foreach (JsonElement jwk in list.EnumerateArray())
             {
-                if (jwk.ValueKind == JsonValueKind.Object && Str(jwk, "kty") == "OKP" && Str(jwk, "crv") == "Ed25519" &&
+                if (jwk.ValueKind == JsonValueKind.Object && JwksVerifier.IsSigningKey(jwk) &&
                     Str(jwk, "kid") is { } kid && Str(jwk, "x") is { } x && TryB64(x, out byte[] raw))
                 {
                     keys[kid] = raw;

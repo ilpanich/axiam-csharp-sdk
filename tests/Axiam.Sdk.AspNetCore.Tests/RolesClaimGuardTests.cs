@@ -120,6 +120,7 @@ public sealed class RolesClaimGuardTests
                 {
                     options.BaseUrl = BaseUrl;
                     options.DefaultTenantId = TenantId;
+                    options.AcceptAnyTenantAudience = true;
                 });
             });
             webHost.Configure(app =>

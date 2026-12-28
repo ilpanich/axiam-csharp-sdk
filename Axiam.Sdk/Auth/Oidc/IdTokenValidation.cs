@@ -6,7 +6,7 @@ using Axiam.Sdk.Core;
 namespace Axiam.Sdk.Auth.Oidc;
 
 /// <summary>
-/// The seven CONTRACT.md &#167;12.3 rule 3 / &#167;12.4 stable, machine-readable ID-token
+/// The CONTRACT.md &#167;12.3 rule 3 / &#167;12.4 stable, machine-readable ID-token
 /// validation failure reason codes, carried on the resulting <see cref="AuthError.Reason"/>.
 /// Exact wire spelling — used verbatim, never translated or localized.
 /// </summary>
@@ -33,6 +33,9 @@ public static class IdTokenFailureReasons
 
     /// <summary>The <c>nonce</c> claim was absent or did not match (&#167;12.4 rule 6).</summary>
     public const string NonceMismatch = "nonce_mismatch";
+
+    /// <summary>A code exchange was answered without an ID token.</summary>
+    public const string IdTokenMissing = "id_token_missing";
 }
 
 /// <summary>
@@ -105,7 +108,7 @@ internal readonly record struct IdTokenExpectations(
 /// mapping, so both halves are independently testable — ported as one pair from the
 /// TypeScript reference.
 /// <para>
-/// Every failure raises <see cref="AuthError"/> carrying one of the seven stable
+/// Every failure raises <see cref="AuthError"/> carrying one of the stable
 /// <see cref="IdTokenFailureReasons"/> codes (&#167;12.3 rule 3). Rule 7 (all-or-nothing
 /// discard) is enforced by the caller (<c>AxiamClient</c>'s <c>ToTokenSetAsync</c>): it
 /// never returns an <see cref="OidcTokenSet"/> whose ID token failed here, so
@@ -168,7 +171,7 @@ internal static class IdTokenValidator
         // honored when present; all within skew seconds. exp/iat are treated as REQUIRED:
         // a token with no expiry could never satisfy "exp must be in the future", so
         // absence is an expiry failure, not a free pass (§12 port addendum item 11).
-        if (!TryGetInt64(payload, "exp", out long exp))
+        if (!TryReadTime(payload, "exp", out long exp))
         {
             throw BuildError(IdTokenFailureReasons.TokenExpired, "exp claim is missing");
         }
@@ -177,7 +180,7 @@ internal static class IdTokenValidator
             throw BuildError(IdTokenFailureReasons.TokenExpired, "exp is in the past");
         }
 
-        if (!TryGetInt64(payload, "iat", out long iat))
+        if (!TryReadTime(payload, "iat", out long iat))
         {
             throw BuildError(IdTokenFailureReasons.TokenExpired, "iat claim is missing");
         }
@@ -187,14 +190,23 @@ internal static class IdTokenValidator
         }
 
         long? nbf = null;
-        if (TryGetInt64(payload, "nbf", out long nbfValue))
+        if (payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty("nbf", out _))
         {
+            if (!TryReadTime(payload, "nbf", out long nbfValue))
+            {
+                throw BuildError(IdTokenFailureReasons.TokenExpired, "nbf is not a time");
+            }
             nbf = nbfValue;
             if (nbfValue - skew > nowSec)
             {
                 throw BuildError(IdTokenFailureReasons.TokenExpired, "nbf is in the future");
             }
         }
+
+        // Rule 8 — sub is a non-empty string; invalid_signature is the catch-all §12.3 rule 3 names.
+        string subject = GetString(payload, "sub") is { Length: > 0 } named
+            ? named
+            : throw BuildError(IdTokenFailureReasons.InvalidSignature, "sub is missing or is not a non-empty string");
 
         // Rule 6 — mandatory for oidc_exchange (HasNonce=true), skipped for
         // oidc_refresh/login_client_credentials.
@@ -210,7 +222,7 @@ internal static class IdTokenValidator
         return new IdTokenClaims
         {
             Iss = iss,
-            Sub = GetString(payload, "sub") ?? string.Empty,
+            Sub = subject,
             Aud = aud,
             Exp = exp,
             Iat = iat,
@@ -246,13 +258,10 @@ internal static class IdTokenValidator
             ? element.GetString()
             : null;
 
-    private static bool TryGetInt64(JsonElement payload, string property, out long value)
+    private static bool TryReadTime(JsonElement payload, string property, out long value)
     {
         value = 0;
-        return payload.ValueKind == JsonValueKind.Object &&
-               payload.TryGetProperty(property, out JsonElement element) &&
-               element.ValueKind == JsonValueKind.Number &&
-               element.TryGetInt64(out value);
+        return payload.ValueKind == JsonValueKind.Object && JwtClaims.TryReadTime(payload, property, out value);
     }
 
     /// <summary>Decodes the wire <c>aud</c> claim (a bare string OR a JSON array, per OIDC

@@ -37,7 +37,8 @@ namespace Axiam.Sdk.Amqp;
 /// <item><description>Handler throws <see cref="PoisonMessageException"/> (poison
 /// message) → <c>BasicNackAsync(requeue: false)</c>.</description></item>
 /// <item><description>Handler throws any other exception (transient/retryable)
-/// → <c>BasicNackAsync(requeue: true)</c>.</description></item>
+/// → <c>BasicNackAsync(requeue: true)</c>, and the nonce is released so that the redelivery is not read as a
+/// replay.</description></item>
 /// </list>
 /// <para>
 /// No body escapes the consumer (&#167;8 step 2, contract 1.69): whatever the bytes — empty, not UTF-8, a byte-order mark,
@@ -100,7 +101,7 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     {
         logger ??= NullLogger.Instance;
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
-        ArgumentNullException.ThrowIfNull(signingKey);
+        Hmac.RequireKey(signingKey, nameof(signingKey));
         ArgumentNullException.ThrowIfNull(handler);
 
         // §8b rules 1 and 5: amqps:// or nothing, checked before a socket opens
@@ -108,6 +109,12 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         // its subject, resource and action in cleartext — HMAC proves who wrote
         // the message, it does not keep the message off the wire.
         Reactor.ReactorConnections.RequireAmqps(amqpUri);
+
+        // One ReplayGuard per StartAsync call, shared across every delivery
+        // dispatched by this consumer — nonce dedup is meaningless if a fresh
+        // guard were created per delivery (NEW-4). Made before connecting, so a skew it
+        // refuses opens nothing.
+        var replayGuard = new ReplayGuard(replaySkew);
 
         var factory = new ConnectionFactory
         {
@@ -125,11 +132,6 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
         _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _channel.BasicQosAsync(0, DefaultPrefetchCount, false, cancellationToken).ConfigureAwait(false);
-
-        // One ReplayGuard per StartAsync call, shared across every delivery
-        // dispatched by this consumer — nonce dedup is meaningless if a fresh
-        // guard were created per delivery (NEW-4).
-        var replayGuard = new ReplayGuard(replaySkew);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.ReceivedAsync += CreateReceivedHandler(_channel, eventType, tenantId, queue, signingKey, handler, logger, replayGuard, cancellationToken: cancellationToken);
@@ -284,9 +286,11 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
                 return;
         }
 
+        bool handled = false;
         try
         {
             await handler(body, cancellationToken).ConfigureAwait(false); // handler NEVER sees an unverified message
+            handled = true;
             await channel.BasicAckAsync(ea.DeliveryTag, multiple: false, cancellationToken).ConfigureAwait(false);
         }
         catch (PoisonMessageException)
@@ -296,6 +300,13 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         }
         catch (Exception)
         {
+            // The delivery was not processed: give its nonce back, or the redelivery this asks for is discarded
+            // as a replay. A handler that succeeded and whose ack then failed keeps it: its work is done.
+            if (!handled)
+            {
+                replayGuard.Forget(metadata.Nonce);
+            }
+
             await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: true, cancellationToken)
                 .ConfigureAwait(false); // transient/retryable, requeue
         }

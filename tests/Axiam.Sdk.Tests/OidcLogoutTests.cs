@@ -233,6 +233,43 @@ public class OidcLogoutTests
         Assert.Contains("identifies no session", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>&#167;12.7.3 rule 5 (contract 1.75): a <c>sid</c> or <c>sub</c> that is present names something, and a
+    /// <c>null</c> time claim is not an absent one, nor is a future <c>nbf</c>.</summary>
+    [Theory]
+    [InlineData("sub", "\"\"")]
+    [InlineData("sub", "7")]
+    [InlineData("sid", "\"\"")]
+    [InlineData("sid", "7")]
+    [InlineData("nbf", "null")]
+    [InlineData("nbf", "4102444800")]
+    public async Task VerifyLogoutTokenAsync_AMalformedIdentifier_IsRejected_EvenBesideAGoodOne(string claim, string value)
+    {
+        var (_, client, jwks) = SetUp();
+        using (client)
+        {
+            Dictionary<string, object?> claims = LogoutClaims();
+            claims[claim] = System.Text.Json.JsonElement.Parse(value);
+            await Assert.ThrowsAsync<AuthError>(() => client.VerifyLogoutTokenAsync(jwks.SignIdToken(claims)));
+        }
+    }
+
+    [Theory]
+    [InlineData("sid", "\"\"")]
+    [InlineData("sid", "null")]
+    [InlineData("sub", "null")]
+    public async Task VerifyLogoutTokenAsync_AMalformedIdentifierAlone_OrNull_IsRejected(string claim, string value)
+    {
+        var (_, client, jwks) = SetUp();
+        using (client)
+        {
+            foreach (Dictionary<string, object?> claims in new[] { LogoutClaims(), LogoutClaims(sid: null, subject: null) })
+            {
+                claims[claim] = System.Text.Json.JsonElement.Parse(value);
+                await Assert.ThrowsAsync<AuthError>(() => client.VerifyLogoutTokenAsync(jwks.SignIdToken(claims)));
+            }
+        }
+    }
+
     [Fact]
     public async Task VerifyLogoutTokenAsync_SubOnlyIsAccepted_AndSidIsPreferred()
     {
@@ -422,7 +459,7 @@ public class OidcLogoutTests
             }.Where(kv => kv.Value is not null).ToDictionary(kv => kv.Key, kv => kv.Value));
 
         var http = new HttpClient(new StubJwksHandler(jwksDoc)) { BaseAddress = new Uri("https://axiam.test") };
-        var guard = new Axiam.Sdk.Auth.JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5));
+        var guard = new Axiam.Sdk.Auth.JwksVerifier(http, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5)) { AcceptAnyTenantAudience = true };
         var oidc = Axiam.Sdk.Auth.JwksVerifier.ForJwksUri(http, new Uri("https://axiam.test/oauth2/jwks"), TimeSpan.FromMinutes(5));
 
         // Control: with at+jwt and no purpose the guard accepts, so nothing else in these tokens can refuse them.

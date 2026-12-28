@@ -1,3 +1,4 @@
+using Axiam.Sdk.Tests.Fixtures;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -32,7 +33,7 @@ public sealed class ActingTenantTests
 
     private static AxiamClient Client(RoutingHandler handler, AxiamClientOptions? options = null) =>
         AxiamClient.CreateForTesting(
-            BaseUrl, TenantGuid, options ?? new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid }, handler);
+            BaseUrl, TenantGuid, options ?? new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = TenantGuid }, handler).SignedIn();
 
     private static HttpResponseMessage JsonOk(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -51,7 +52,7 @@ public sealed class ActingTenantTests
             user["reachable_tenant_ids"] = reachable.Select(g => g.ToString()).ToArray();
         }
         string body = JsonSerializer.Serialize(new Dictionary<string, object?> { ["user"] = user });
-        return JsonOk(body);
+        return JsonOk(body).WithSession();
     }
 
     // ---- §8 rule 7: sent when set, absent when not (the I4 twin) ----------------------
@@ -199,7 +200,7 @@ public sealed class ActingTenantTests
         Guid tenant = Guid.Parse("aabbccdd-eeff-40ab-8cde-1234567890ab");
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => JsonOk(
-            $"{{\"user\":{{\"id\":\"{Guid.NewGuid()}\",\"organization_level\":true,\"reachable_tenant_ids\":[\"{tenant.ToString().ToUpperInvariant()}\"]}}}}"));
+            $"{{\"user\":{{\"id\":\"{Guid.NewGuid()}\",\"organization_level\":true,\"reachable_tenant_ids\":[\"{tenant.ToString().ToUpperInvariant()}\"]}}}}").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -240,7 +241,7 @@ public sealed class ActingTenantTests
     {
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
-        handler.Map("/api/v1/auth/logout", _ => JsonOk("{}"));
+        handler.Map("/api/v1/auth/logout", _ => new HttpResponseMessage(HttpStatusCode.NoContent));
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         var loginResult = await original.LoginAsync("alice@example.com", "pw");
@@ -255,6 +256,8 @@ public sealed class ActingTenantTests
         // The gate is unknown again — no client-side refusal; the request reaches the
         // (fake) wire, where the server would decide.
         using AxiamClient acting = original.ActingTenant(OtherTenant);
+        // The logout cleared the credentials (§9 rule 9): signed in again without a login result.
+        SeedAccessTokenCookie(original);
         await acting.Management.Resources.ListAsync();
         Assert.Contains(handler.Requests, r => r.RequestUri!.AbsolutePath == "/api/v1/resources");
     }
@@ -273,7 +276,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/oidc/callback", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -294,7 +297,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/oauth2/callback", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");
@@ -315,7 +318,7 @@ public sealed class ActingTenantTests
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/login", _ => LoginResponse(organizationLevel: false));
         handler.Map("/api/v1/auth/federation/handoff", _ => JsonOk(
-            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"11111111-1111-1111-1111-111111111111","session_id":"22222222-2222-2222-2222-222222222222","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient original = Client(handler);
         await original.LoginAsync("alice@example.com", "pw");

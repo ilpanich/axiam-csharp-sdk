@@ -177,7 +177,7 @@ public sealed class MemoryReplayStore : IReplayStore
                 }
             }
 
-            return _seen.TryAdd(jti, now + window);
+            return _seen.TryAdd(jti, window > DateTimeOffset.MaxValue - now ? DateTimeOffset.MaxValue : now + window);
         }
     }
 }
@@ -233,13 +233,15 @@ public sealed class SsfReceiverOptions
     /// </summary>
     public Func<CancellationToken, Task<Sensitive<string>>>? AccessTokenProvider { get; init; }
 
-    /// <summary>How long a <c>jti</c> is remembered. At least <see cref="MinReplayWindow"/>.</summary>
+    /// <summary>The oldest <c>iat</c> a SET may carry, and (plus 600 s) how long its <c>jti</c> is
+    /// remembered. At least <see cref="MinReplayWindow"/>.</summary>
     public TimeSpan ReplayWindow { get; init; } = MinReplayWindow;
 
     /// <summary>Where accepted <c>jti</c>s are kept; <c>null</c> uses a <see cref="MemoryReplayStore"/>.</summary>
     public IReplayStore? ReplayStore { get; init; }
 
-    /// <summary>The clock the JWKS refetch limit is measured against; <c>null</c> is the system clock.</summary>
+    /// <summary>The wall clock that <c>iat</c> and the JWKS refetch limit are measured against;
+    /// <c>null</c> is the system clock.</summary>
     public TimeProvider? TimeProvider { get; init; }
 }
 

@@ -35,14 +35,15 @@ string userToken = Env("AXIAM_USER_TOKEN", "the-requesting-partys-access-token")
 var url = new Uri($"{resourceServer}/invoices/{invoiceId}");
 using var http = new HttpClient();
 
-// The exchange is a token-endpoint grant, so this client is confidential.
+// The exchange is a token-endpoint grant, so this client is confidential. The tenant is the UUID:
+// the /oauth2 endpoints take it, and this client never signs in to learn it from a slug.
 using var client = new AxiamClient(
     new Uri(Env("AXIAM_BASE_URL", "https://localhost:8443")),
-    Env("AXIAM_TENANT_ID", "acme"),
+    Env("AXIAM_TENANT_ID", "00000000-0000-0000-0000-000000000000"),
     new AxiamClientOptions
     {
         BaseUrl = new Uri(Env("AXIAM_BASE_URL", "https://localhost:8443")),
-        TenantId = Env("AXIAM_TENANT_ID", "acme"),
+        TenantId = Env("AXIAM_TENANT_ID", "00000000-0000-0000-0000-000000000000"),
         OidcClientId = Env("AXIAM_OIDC_CLIENT_ID", "invoices-client"),
         OidcClientSecret = Env("AXIAM_OIDC_CLIENT_SECRET", "client-secret"),
     });

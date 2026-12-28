@@ -1,3 +1,4 @@
+using Axiam.Sdk.Core;
 using System;
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -93,6 +94,7 @@ public sealed class ReplayGuard
     /// </summary>
     internal ReplayGuard(TimeSpan? skew, Func<DateTimeOffset>? clock)
     {
+        Tolerance.RefuseUnbounded(skew, nameof(skew));
         _skew = skew is { } s && s > TimeSpan.Zero ? s : DefaultSkew;
         _clock = clock ?? (static () => DateTimeOffset.UtcNow);
     }
@@ -195,6 +197,15 @@ public sealed class ReplayGuard
 
         return TryRecordNonce(metadata.Nonce, now) ? ReplayVerdict.Accepted : ReplayVerdict.Replay;
     }
+
+    /// <summary>
+    /// Releases a nonce <see cref="Check"/> recorded, for a delivery that is going back to the broker
+    /// unprocessed (CONTRACT.md &#167;8, "A nonce is spent by a message that was handled"). A consumer of your
+    /// own that requeues calls this BEFORE the nack, or the redelivery is refused as a replay. Never call it
+    /// after an ack, after a nack without requeue, or for a message that was refused.
+    /// </summary>
+    /// <param name="nonce">The nonce of the message being requeued.</param>
+    public void Forget(string nonce) => _seenNonces.TryRemove(nonce, out _);
 
     /// <summary>
     /// Atomically records <paramref name="nonce"/> with a TTL of 2×<see cref="Skew"/>

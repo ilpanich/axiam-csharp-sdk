@@ -1,4 +1,5 @@
 using Axiam.Sdk.Auth;
+using Axiam.Sdk.Core;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 
@@ -46,8 +47,9 @@ public sealed class AuthInterceptor : Interceptor
     private readonly Func<bool> _refreshExempt;
 
     /// <param name="tokenAccessor">
-    /// A non-blocking accessor for the currently cached access token (<c>null</c> when
-    /// none is available yet). MUST NOT acquire <see cref="RefreshGuard"/>'s lock or
+    /// A non-blocking accessor for the currently cached access token. When it returns <c>null</c> or an empty
+    /// string the call fails with <see cref="AuthError"/> and is not sent, also with a client certificate: the
+    /// server refuses every gRPC call without a bearer token. MUST NOT acquire <see cref="RefreshGuard"/>'s lock or
     /// perform I/O — this runs on the hot RPC path (mirrors the REST
     /// <c>AxiamHttpMessageHandler</c> and the Java/Go sibling interceptors' token-accessor
     /// discipline).
@@ -111,11 +113,13 @@ public sealed class AuthInterceptor : Interceptor
         ClientInterceptorContext<TRequest, TResponse> context,
         AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
     {
+        // §9 rule 8: the call belongs to the session it is sent under. Read before the first send.
+        int generation = _refreshGuard.Generation;
         ClientInterceptorContext<TRequest, TResponse> authedContext = InjectAuthMetadata(context);
         AsyncUnaryCall<TResponse> call = continuation(request, authedContext);
 
         return new AsyncUnaryCall<TResponse>(
-            HandleResponseAsync(call, request, context, continuation),
+            HandleResponseAsync(call, request, context, continuation, generation, SentToken(authedContext.Options.Headers)),
             call.ResponseHeadersAsync,
             call.GetStatus,
             call.GetTrailers,
@@ -126,7 +130,9 @@ public sealed class AuthInterceptor : Interceptor
         AsyncUnaryCall<TResponse> call,
         TRequest request,
         ClientInterceptorContext<TRequest, TResponse> originalContext,
-        AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
+        AsyncUnaryCallContinuation<TRequest, TResponse> continuation,
+        int generation,
+        string? sent)
         where TRequest : class
         where TResponse : class
     {
@@ -134,7 +140,8 @@ public sealed class AuthInterceptor : Interceptor
         {
             return await call.ResponseAsync.ConfigureAwait(false);
         }
-        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated && !_refreshExempt())
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.Unauthenticated && !_refreshExempt()
+            && _refreshGuard.IsCurrent(generation))
         {
             // Exactly ONE refresh through the SHARED RefreshGuard (D-10) — never a second
             // guard instance. If the refresh itself throws, that exception propagates
@@ -143,15 +150,26 @@ public sealed class AuthInterceptor : Interceptor
             // wrapper this method feeds into (its dispose delegate is wired to this same
             // `call.Dispose`, see the AsyncUnaryCall<TRequest,TResponse> override above) —
             // not here, avoiding a double-dispose of the same underlying call.
-            await _refreshGuard.RefreshIfNeededAsync(originalContext.Options.CancellationToken).ConfigureAwait(false);
+            await _refreshGuard.RefreshForRequestAsync(generation, sent, originalContext.Options.CancellationToken).ConfigureAwait(false);
 
             ClientInterceptorContext<TRequest, TResponse> retryContext = InjectAuthMetadata(originalContext);
+            if (!_refreshGuard.IsCurrent(generation))
+            {
+                // Signed in as somebody else in the meantime: the caller keeps the first refusal.
+                throw;
+            }
+
             using AsyncUnaryCall<TResponse> retryCall = continuation(request, retryContext);
             // Retried EXACTLY once — whatever this call returns or throws (including a
             // second UNAUTHENTICATED) is the final outcome. No loop.
             return await retryCall.ResponseAsync.ConfigureAwait(false);
         }
     }
+
+    private static string? SentToken(Metadata? headers) =>
+        headers?.GetValue(AuthorizationHeader) is { } value && value.StartsWith("Bearer ", StringComparison.Ordinal)
+            ? value["Bearer ".Length..]
+            : null;
 
     private ClientInterceptorContext<TRequest, TResponse> InjectAuthMetadata<TRequest, TResponse>(
         ClientInterceptorContext<TRequest, TResponse> context)
@@ -181,11 +199,12 @@ public sealed class AuthInterceptor : Interceptor
         // Non-blocking read — NEVER refresh synchronously on this hot path (mirrors the
         // REST AxiamHttpMessageHandler and the Java/Go sibling interceptors' token-accessor
         // discipline).
-        string? token = _tokenAccessor();
-        if (token is not null)
+        if (_tokenAccessor() is not { Length: > 0 } token)
         {
-            headers.Add(AuthorizationHeader, $"Bearer {token}");
+            throw new AuthError("no access token for this gRPC call — sign in first; it was refused locally and not sent");
         }
+
+        headers.Add(AuthorizationHeader, $"Bearer {token}");
         headers.Add(TenantHeader, _tenantId);
 
         CallOptions newOptions = context.Options.WithHeaders(headers);

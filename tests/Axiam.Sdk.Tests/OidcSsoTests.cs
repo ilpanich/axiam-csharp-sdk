@@ -104,7 +104,7 @@ public class OidcSsoTests
     {
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/federation/oidc/callback", req => OidcTestKit.JsonOk(
-            """{"user_id":"55555555-5555-5555-5555-555555555555","session_id":"66666666-6666-6666-6666-666666666666","expires_in":900,"redirect_uri":"https://app.example/dashboard"}"""));
+            """{"user_id":"55555555-5555-5555-5555-555555555555","session_id":"66666666-6666-6666-6666-666666666666","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""").WithSession());
         AxiamClient client = OidcTestKit.Client(handler);
 
         SsoCompleteResult result = await client.SsoCompleteAsync(new SsoCompleteParams { State = "fed-state-1", Code = "fed-code-1" });
@@ -154,6 +154,7 @@ public class OidcSsoTests
                 else
                 {
                     completionCookies.Add(ctx.Request.Headers["Cookie"]);
+                    ctx.Response.AddHeader("Set-Cookie", "axiam_access=session; Path=/; HttpOnly");
                     body = """{"user_id":"55555555-5555-5555-5555-555555555555","session_id":"66666666-6666-6666-6666-666666666666","expires_in":900,"redirect_uri":"https://app.example/dashboard"}""";
                 }
 

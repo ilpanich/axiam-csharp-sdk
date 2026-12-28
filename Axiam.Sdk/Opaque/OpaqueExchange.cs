@@ -106,8 +106,10 @@ public sealed class RegistrationExchange : OpaqueExchange
     /// The exchange is already spent, the key-stretching function is one this SDK cannot ask
     /// for, or the library refuses the response.
     /// </exception>
+    /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public string Finish(char[] password, string registrationResponse, KsfParams ksf)
     {
+        ArgumentNullException.ThrowIfNull(registrationResponse);
         ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(ksf);
 
@@ -119,10 +121,12 @@ public sealed class RegistrationExchange : OpaqueExchange
         // misconfigured tenant. Built first, a refusal leaves the exchange
         // intact: Dispose() and the finalizer still release it, and a caller
         // who fixes the parameters can retry.
-        nint ksfHandle = ksf.Build(Library);
+        // The password is encoded first: a refused one leaves no handle behind.
         byte[] encoded = OpaqueProtocol.NulTerminatedUtf8(password);
+        nint ksfHandle = nint.Zero;
         try
         {
+            ksfHandle = ksf.Build(Library);
             nint state = Consume();
             nint record = Library.RegistrationFinish(
                 state, encoded, OpaqueProtocol.NulTerminatedAscii(registrationResponse), ksfHandle);
@@ -134,7 +138,11 @@ public sealed class RegistrationExchange : OpaqueExchange
         }
         finally
         {
-            Library.KsfFree(ksfHandle);
+            if (ksfHandle != nint.Zero)
+            {
+                Library.KsfFree(ksfHandle);
+            }
+
             Array.Clear(encoded);
         }
     }
@@ -181,8 +189,10 @@ public sealed class LoginExchange : OpaqueExchange
     /// The exchange is already spent, or the key-stretching function is one this SDK cannot ask
     /// for.
     /// </exception>
+    /// <exception cref="ArgumentException">The password holds a NUL character.</exception>
     public string Finish(char[] password, string ke2, KsfParams ksf)
     {
+        ArgumentNullException.ThrowIfNull(ke2);
         ArgumentNullException.ThrowIfNull(password);
         ArgumentNullException.ThrowIfNull(ksf);
 
@@ -194,10 +204,12 @@ public sealed class LoginExchange : OpaqueExchange
         // misconfigured tenant. Built first, a refusal leaves the exchange
         // intact: Dispose() and the finalizer still release it, and a caller
         // who fixes the parameters can retry.
-        nint ksfHandle = ksf.Build(Library);
+        // The password is encoded first: a refused one leaves no handle behind.
         byte[] encoded = OpaqueProtocol.NulTerminatedUtf8(password);
+        nint ksfHandle = nint.Zero;
         try
         {
+            ksfHandle = ksf.Build(Library);
             nint state = Consume();
             nint ke3 = Library.LoginFinish(
                 state, encoded, OpaqueProtocol.NulTerminatedAscii(ke2), ksfHandle);
@@ -210,7 +222,11 @@ public sealed class LoginExchange : OpaqueExchange
         }
         finally
         {
-            Library.KsfFree(ksfHandle);
+            if (ksfHandle != nint.Zero)
+            {
+                Library.KsfFree(ksfHandle);
+            }
+
             Array.Clear(encoded);
         }
     }

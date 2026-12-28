@@ -7,6 +7,305 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: closing releases the refresh guard's cancellation source
+
+- `RefreshGuard.Dispose` now disposes the source it cancels and may be called again. A caller that
+  races the close still gets `AuthError`, never `ObjectDisposedException`.
+
+### Added
+
+- `Opaque.OpaqueEnrollment.ToManagementModel()` gives the type `CreateUserRequest.Opaque` takes; the
+  two had to be converted by hand.
+
+### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3 rule 1)
+
+- A role manifest no longer carries an empty `TenantScope` the server holds as an absent one, which
+  would reach every tenant: the plan is refused before any write. The read models keep `[]` as sent
+  instead of turning it into `null`.
+
+### Fixed: a sign-in sends nothing of the previous session (CONTRACT §9 rule 10)
+
+- A sign-in request, the start of an OPAQUE login included, no longer carries the previous session's
+  access or refresh cookie, CSRF cookie or header, or bearer. The federation binding cookie is still
+  sent.
+
+### Fixed: `LoginOpaqueAsync` surfaces the pending MFA setup (§23.2)
+
+- **Upgrade note:** a `403 mfa_setup_required` from the OPAQUE login is now the same
+  `MfaSetupRequired` result `LoginAsync` returns, not an `AuthzError`. Check it before treating a
+  result as signed in, as for `LoginAsync`.
+
+### Fixed: an empty tenant scope is refused, not dropped (CONTRACT §5.2.3)
+
+- **Upgrade note:** `Roles.AssignToUserAsync`, `AssignToGroupAsync` and
+  `AssignToServiceAccountAsync` with an empty `TenantScope` now throw `ValidationError` and send
+  nothing. Before, the field was left out, which assigns the role for every tenant it reaches. Pass
+  `null` for that. The three request records no longer turn an empty list into `null`.
+
+### Added: the rest of contract 1.75
+
+- `TokenExchangeParams.ClientIp`: the end user's address as your backend saw it, sent as
+  `axiam_client_ip` (§15.2 rule 11). It is a statement, not evidence.
+- `Oauth2Clients.RevokeRegistrationTokenAsync` ends an initial access token that was not used
+  (`ConflictError` for a used one), and `RegistrationTokenResponse.RevokedAt`.
+- `AccountLockReport.PreviousStatus`. After an unlock, do not assume the account is `Active`.
+- `ManagesAccounts` on federation configurations and `AllowedClientIds` and `SingleUse` in the token
+  exchange block; a server up to 1.7.1 does not send them and they read as `false`, `[]`, `false`.
+- Vendored `CONTRACT.md`, `openapi.json` and `management-registry.json` are the final 1.75
+  (207 operations).
+
+### Documentation
+
+- The directory's `external_id` attribute must be one users cannot write; `RestartRequired` can be
+  `true` beside a number; only AXIAM's own `404` counts as a removed assignment; which `tenant_scope`
+  a new manifest assignment carries.
+
+### Added: `MyProviderLinks.Managed` (CONTRACT §38 rule 19, contract 1.75)
+
+- `true` when a provider manages the account's links; `false` when the server does not send it.
+
+### Changed: the webhook signature header is read as the contract says (CONTRACT §13.3, contract 1.75)
+
+- An element without `=` is a key with an empty value, so a bare `t` or `v2` counts; only spaces and
+  tabs are removed around keys and values. The 40 shared vectors pass.
+- The README deduplication example answers `503` for a delivery still in progress.
+
+### Changed: only a confirmed logout is success (CONTRACT §9 rule 9, contract 1.75)
+
+- **Upgrade note:** `LogoutAsync` now throws when the refresh it needs is refused with `401` (before:
+  it completed), and for any answer of the logout other than `204`. The client is cleared either way.
+  After an exception, do not tell the person that they are signed out.
+- A refresh already running that fails, a `401` included, no longer ends the call: the logout is
+  sent once with the access token held, and no second refresh is made.
+
+### Added: provider linking, step-up and link offers (CONTRACT §38, contract 1.75)
+
+- `StartProviderLinkStepUpAsync`, `CompleteProviderLinkStepUpAsync` (`ProviderLinkStepUp`),
+  `StartProviderLinkWithProofAsync`, `UnlinkProviderWithProofAsync`, `LinkProof` with `LinkProof.Password` and
+  `LinkProof.StepUpToken`.
+- `GetProviderLinkOfferAsync` (`ProviderLinkOffer`), `DeclineProviderLinkOfferAsync`,
+  `AcceptProviderLinkOfferAsync`.
+- `MyProviderLinks.StepUp` and `.FirstPassword`, `LinkedProvider.CanStepUp`; `AuthzError.ReasonCode`,
+  `.ServerMessage`, `.LinkOffer`; `AuthError.ErrorCode`, `.ReasonCode`, `.ServerMessage`.
+- Each new operation is sent once; a `401` starts no refresh.
+
+### Webhook signature v2 (CONTRACT §13, contract 1.75)
+
+- `AxiamWebhooks.Verify` has an overload taking `WebhookVerifyOptions` (`DeliveryId`, `EventType`, the
+  `X-Axiam-Delivery` and `X-Axiam-Event` headers as received; `RequireV2`; `Tolerance`). It checks the `v2`
+  signature, which covers both values: with a `v2` present and both given, a wrong `v2` is refused whatever
+  `v1` says. A header with only `v2` is accepted. The old form stays and checks `v1`.
+- New: `WebhookVerifyOptions`, `WebhookSignatureVersion`, `WebhookEvent.SignatureVersion`.
+- **Behaviour changes:** `WebhookEvent.DeliveryId` is no longer the body's `id`. It is the signed
+  `X-Axiam-Delivery` after `v2`, and `null` after `v1`: do not deduplicate on the body's `id`. After `v2`,
+  `EventType` is the signed `X-Axiam-Event` value. `t` must be digits only, and a stale delivery is now
+  reported as stale before its signature is checked.
+- Upgrade order: the server, then the SDK, pass the two headers, then switch `RequireV2` on.
+- Deduplicate by claiming the key atomically with a short lease, extending it to at least 24 hours after the
+  work succeeded and releasing it on failure.
+- After `v1` the event type is the body's `event` member, which AXIAM's user events do not have. Do not read
+  `X-Axiam-Event` in its place: `v1` does not sign it.
+
+### Fixed: a manifest `ApplyAsync` treats a `404` on an unassign as removed
+
+- AXIAM 1.8.0 or later answers `404` when a role is unassigned on a scope the subject does not hold it on.
+  `Manifest.ApplyAsync` counts that as removed (for a `Remove` and for the first half of an update, which then
+  restores nothing) and goes on; other errors are reported as before. A direct `Roles.UnassignFrom*Async` call
+  still throws `NotFoundError`.
+- Only AXIAM's own `404` counts: the body must be a JSON object whose `error` is `not_found`. A proxy's or
+  ingress's `404` (HTML or empty) fails the step, as before the change. `AuthzError.ErrorCode` carries the
+  body's `error` member.
+- When an update finds the old assignment already gone and the new assignment then fails, the failure says that
+  the subject holds no such binding.
+
+### Upgrade notes: what stops working, and what to set
+
+- **Manifest `PlanAsync`/`ApplyAsync` refuse a tenant that holds two resources with the declared name under the
+  declared parent**, with `NetworkError` and before any write. They used to reconcile whichever the server listed
+  first. Rename or remove one of the two, then run it again.
+- **`OidcExchangeAsync` refuses an answer without an `id_token`** (`AuthError`, reason `id_token_missing`), and with
+  it "Login with AXIAM" answers `401`. AXIAM issues one for every such exchange; if you see this, look at what
+  answers your token endpoint. Refreshes and the other grants are unaffected.
+- **A sign-in answered `200` without an access cookie fails with `AuthError`** and leaves the earlier session as it
+  was. It used to be reported as a success. The usual cause is a server that marks its cookies `Secure` while
+  `BaseUrl` is plain `http`, or a proxy that drops `Set-Cookie`. **Tests** whose fake server answers a sign-in must
+  set the `axiam_access` cookie.
+- **A gRPC call without an access token fails with `AuthError` and is not sent**, also with a client certificate and
+  also when your own function supplies `AuthInterceptor`'s token (`null` or empty). The server refused such calls
+  with `UNAUTHENTICATED`, so catch `AuthError` where you caught that `RpcException`.
+- **`OpaqueEnrollmentForSelfAsync` needs a sign-in that reported the user.** After a logout, or after a passkey or
+  SSO sign-in, it fails with `NetworkError` ("no principal tenant is known") instead of using the earlier user's
+  tenant.
+- **A `401` on a single-use proof is no longer refreshed and sent again**: `MfaConfirmAsync`,
+  `WebauthnRegisterFinishAsync`, `MfaSetupEnrollAsync`, `WebauthnSetupRegisterStartAsync`, `VerifyEmailAsync`,
+  `PasswordResetContextAsync`, `ConfirmPasswordResetAsync`, `Privacy.CancelDeleteAsync` and
+  `Federation.OidcCallbackAsync`. You get the server's `AuthError`. If the server ended the access token early, sign
+  in or call `RefreshAsync()`, then ask the user for a new code.
+- **`DeviceLoginAsync` and `CibaAwaitAsync` fail with `AuthError` when the client signed in, signed out or was
+  closed while the grant was being answered.** They used to return the tokens. Start the grant again, or run it on a
+  client of its own.
+- **`LogoutAsync()` on a device handle succeeds** and sends nothing. It threw `AuthError`; remove a `catch` you had
+  for that.
+- **AXIAM policies ask only about the user the middleware verified in this request.** A `user_id` claim set by
+  your own authentication handler, a cookie sign-in or a hand-built `ClaimsPrincipal` passed to
+  `IAuthorizationService` is now refused without a server call. Use `AxiamAuthMiddleware` to authenticate, keep
+  `UseAuthentication()` before it, and do not copy its identity into a new `ClaimsIdentity`.
+- **`AxiamOptions.ExpectedIssuer` is enforced also when you register your own `AxiamClient`.** A token from
+  another issuer, or without `iss`, is now `401`.
+- **AXIAM's authorization services now apply whatever the registration order.** An application that called
+  `AddControllers()` or `AddAuthorization()` first had the framework's ones, so AXIAM policies did not work;
+  they do now. An application that registered its own result handler or policy provider first keeps it for
+  everything that is not AXIAM's, and AXIAM policy denials get the SDK's answers. A custom
+  `IAuthorizationHandler` for `AxiamRequirement` that does not derive from
+  `AuthorizationHandler<AxiamRequirement>` now runs beside the default one.
+- **A policy you registered under a `resource:action` name is now the one that applies.** It used to be replaced
+  by a synthesized AXIAM permission check. Remove it, or add the requirement to it, if you relied on that.
+- **A tolerance over 3650 days is refused** with `ArgumentOutOfRangeException` (AMQP and reactor skew, DPoP
+  leeway, webhook tolerance, SSF replay window). Set a real one.
+- **A guard without an audience no longer starts.** `AxiamAuthMiddleware` throws `ValidationError` while the
+  pipeline is built, and `JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync` throw it on the first call. Set
+  `ExpectedAudience` (`"axiam:user"` for people, `"axiam:m2m"` for machines) or `ExpectedAudiences`; to keep
+  accepting any audience of the tenant, set `AcceptAnyTenantAudience`.
+- **UMA permission tokens are refused** by the guards. A UMA resource server sets `AcceptPermissionTokens`.
+- **Tokens without a non-empty `sub`, or with a time claim that is `null`, a string, negative or past the year
+  9999, are refused.** So is a logout token whose `sid` or `sub` is present but empty or not a string.
+- **A `nbf` in the future is refused** on logout tokens (beyond the clock skew, at most 60 s) and on SSF SETs
+  (beyond 300 s).
+- **`LogoutAsync` now ends the session at the server after the access token has expired.** It used to fail with
+  `AuthError`. With a refresh cookie it refreshes once for the logout alone, stores nothing from it, and sends
+  the logout; the same happens when the logout is answered `401`. So one `LogoutAsync` can make
+  three calls (logout, refresh, logout).
+- **A retry or a poll does not continue under another session.** When you sign in, sign out or close the client
+  while a call waits to be retried, or while `DeviceLoginAsync` or `CibaAwaitAsync` is polling, the call ends with
+  `AuthError` before its next request. A program that signs in on the same client while such a loop waits must
+  start the loop again, or use a separate client for it.
+- **A call on a closed client raises `ClientClosedError`**, a new `ObjectDisposedException`. A `catch` for
+  `ObjectDisposedException` still catches it; a test that expects exactly that type (`Assert.Throws<T>`) must name
+  the new one. It now also covers the calls of an `ActingTenant` view whose client was disposed. A gRPC client
+  that outlives `Dispose` keeps failing with `AuthError`.
+- **Of two sign-ins that overlap on one client, only the later one is kept.** The earlier one fails with
+  `AuthError`, as does a sign-in that a logout or `Dispose` overtakes. Before, whichever answered last won.
+- **`ListAllAsync` and manifest `PlanAsync`/`ApplyAsync` stop with `AuthError` when you sign in, sign out or close
+  the client while they run**, before their next request. An `apply` stopped this way is partly applied; run it
+  again in the session you mean.
+- **A login, logout or close that overtakes a token refresh** makes the callers waiting on that refresh fail with
+  `AuthError`; their requests are not replayed. A login or logout waits for that refresh to finish first.
+- **A `401` that arrives after a login, a logout or a close is final.** The request is not refreshed and not sent
+  again, over REST and gRPC: the caller gets `AuthError` and decides whether to repeat it. This also holds when the
+  login was refused, or is still running.
+- **`LogoutAsync` and `Dispose` clear the client's credentials whatever the server answers.** After a failed,
+  timed-out or cancelled logout you are signed out locally; sign in again to retry anything, and note that the
+  server-side session may still exist until it expires. A logout also waits for a running token refresh even
+  when its own token is cancelled.
+- **A call that needs a signed-in caller fails with `AuthError`, without reaching the server, when the client
+  holds nothing to authenticate with** (never signed in, or after a logout or close). A client with an access or
+  refresh cookie, a device token or a client certificate is unaffected. **Tests** that drive a client against a
+  fake transport must give it a session (the fake sets no cookie).
+- **`RefreshAsync` always calls the server.** It used to return without a call while the last refreshed token was
+  still fresh. A `401` on the refreshed token now gets a new refresh too. Each call rotates the refresh token, so
+  do not call it in a loop.
+- **SSF:** a SET whose `iat` is older than the replay window or more than 300 s ahead is refused. Keep the
+  clock synchronized. `IReplayStore.CheckAndRecord` now receives the window plus 600 s.
+- **Empty AMQP signing keys and webhook secrets are refused**, and infinite tolerances (`TimeSpan.MaxValue`,
+  `Timeout.InfiniteTimeSpan`) on webhooks, DPoP, AMQP, reactors and SSF.
+- **A JWK that names another algorithm than `EdDSA` verifies nothing.**
+- **Manifests: `apply` now removes assignments.** For a role a subject's bindings name, every direct
+  assignment of that role that is not listed is removed. Run `plan` first. Binding one role on several
+  resources needs AXIAM 1.8.0 or later. Two specs with one natural name are refused.
+- **A `MapAxiamOidcLogin` application whose client has a tenant slug and never signs in** must set
+  `AxiamOidcLoginOptions.TenantId`; the login route now throws `ValidationError` instead of failing at the
+  callback.
+- **Source:** `ApplyStatus` gains `Removed` (an exhaustive `switch` needs the case).
+
+### Security
+
+- Guards require an audience decision, a non-empty `sub`, and refuse permission tokens unless opted in; an
+  opted-in one authorizes only what it lists (`[AxiamAccess]` and policy guards).
+- A JWKS key naming another algorithm is unusable.
+- A SET's `iat` is bounded on both sides.
+- A code exchange without an ID token is refused, and its other tokens are dropped.
+- A sign-in replaces the earlier session whole: its access, refresh and CSRF cookies go in the same step. Before, an
+  answer that set no refresh cookie left the earlier user's, and the next refresh signed that user in again.
+- A manifest is not applied when the server holds more than one resource of the declared name and parent, so roles
+  are not bound on the wrong one.
+- A gRPC call without an access token is refused locally.
+- A single-use proof (a TOTP code, a passkey answer, a state and code, a mailed or setup token) is sent once, as a
+  request with `current_password` already was.
+- The tokens of a device grant or CIBA that is answered after a login, logout or close are dropped.
+- A refresh overtaken by a login, a logout or a close brings nothing back.
+- Logout and close clear the client's own credentials: both cookie jars at every path, the device token, the
+  stored token pair and the CSRF token (§9 rule 9, §18.1 rule 3). A gRPC client or an acting-tenant view that
+  outlives `Dispose` has no token.
+- A response belongs to the session its request was sent under: the cookies and CSRF token of a late answer are
+  not stored after a sign-in, logout or close (§9 rules 8 and 9). A logout drops the credentials before it is
+  sent, so its late answer cannot touch a session signed in meanwhile. A sign-in is stored whole, once its body
+  has arrived, and only from a `200`.
+- A §16 retry, a device-grant poll and a CIBA poll are not sent after the session has changed (§9 rule 8).
+  Before, a retried check could be answered for the newly signed-in user and returned to the earlier caller.
+- A request belongs to the session it was sent under: its late `401` never refreshes or replays it under a newer
+  one (§9 rule 8).
+- `ServeProtectedResourceMetadata` accepts the one audience whether `ExpectedAudience` or `ExpectedAudiences`
+  names it.
+- Time claims are range-checked on the raw payload before any conversion, and freshness tolerances must be
+  finite.
+- Empty AMQP keys and webhook secrets are refused.
+- OPAQUE: a password holding a NUL character is refused with an `ArgumentException` before the native library
+  is called, which would otherwise use only the part before it. **Upgrade note:** an account enrolled with such a
+  password was enrolled with the truncated value.
+- The AMQP event consumer releases a delivery's nonce when a failed handler requeues it, so the redelivery is
+  processed instead of being discarded as a replay.
+
+### Added
+
+- `AxiamOptions`/`AxiamClientOptions`: `ExpectedAudiences`, `AcceptAnyTenantAudience`, `AcceptPermissionTokens`
+  (and the same three on `JwksVerifier`); `JwksVerifier.ReadPermissions`;
+  `ClaimsPrincipal.GetAxiamPermissions()`.
+- `AxiamOidcLoginOptions.TenantId`.
+- Manifests bind one role to one subject on several resources; `PlanChange.Remove`, `ApplyStatus.Removed`.
+- `ReplayGuard.Forget` is public.
+- `IdTokenFailureReasons.IdTokenMissing`.
+
+### Fixed
+
+- `RevokeAsync` works for a public client: without `OidcClientSecret` it sends `client_id` alone. It failed before
+  the request, so such an application could not end a grant.
+- `ListMyProviderLinksAsync` is refreshed and sent once more on a `401`. It failed until another call refreshed.
+- A request with a password or a single-use proof goes out with a fresh token when the access cookie has expired:
+  the refresh comes first. A request with a password used to go out without a token and was refused.
+- The principal tenant that `OpaqueEnrollmentForSelfAsync` uses ends with its session, and is shared with the
+  `ActingTenant` handles of one client. Before, it survived a logout and a sign-in as somebody else.
+- A passkey-setup sign-in replaces the session whole: both cookies are adopted, the earlier session's are
+  removed, and none stays in the anonymous transport. Before, the client could keep the earlier user's refresh
+  cookie and become that user again on the next refresh.
+- A client that has been idle longer than the access token lives can refresh again. The server's access cookie
+  expires with the token, and the SDK read the tenant and organization for the refresh from it; it now remembers
+  them with the session, until logout or close. gRPC clients refresh first where only that cookie has expired.
+- The duplicate-name manifest error names the shared name as well as both keys.
+- A sign-in call that is refused locally (a blank or missing argument, an already cancelled token) no longer
+  fails the requests that are waiting on a token refresh.
+- Closing the refresh guard no longer disposes its gate: a queued caller cannot hang, and later calls get
+  `AuthError`.
+- The text of `AxiamClientOptions`, `DpopVerifier.DpopRequest` and `CibaUserHint` no longer contains the client
+  secret, the access token or the hint. `AxiamOptions` is documented as not to be logged with its properties.
+- A settled refresh is no longer handed out as if it were current (§9 rule 6(d)): an access token invalidated
+  early is refreshed again instead of failing until it nears expiry. A late `401` of a request sent with the
+  previous token is still served by the settled refresh.
+- Cancelling one caller no longer aborts the token refresh the others are waiting for, and all callers
+  waiting on a failing refresh receive that one failure instead of each sending their own.
+- `OpaqueExchange` no longer leaks its native state when a server message is missing.
+- Cancelling a manifest `ApplyAsync` while it moves a role binding restores the previous binding before the
+  cancellation reaches you. If the restore fails, the exception's message says the subject may hold neither.
+- A permission check that was still in flight when you signed in as someone else is no longer kept in the
+  decision memo, so the new user cannot get the previous user's answer from it.
+- A token refresh also clears the decision memo (§17.1 rule 9).
+- A device-credentialed client now keys memoized decisions by its `ActingTenant`, and can refresh its token once
+  you have signed in with it. The device token itself is still never refreshed.
+
+### Declined
+
+- `SecP256r1MLKEM768`/`SecP384r1MLKEM1024` and `prefer_strongest_kex` (§6.2 rules 7 and 8): .NET has no
+  per-connection key-exchange group setting. See the README.
+
 ## [1.7.1] - 2026-12-22
 
 ### Changed

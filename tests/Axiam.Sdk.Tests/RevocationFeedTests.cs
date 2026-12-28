@@ -131,7 +131,7 @@ public class RevocationFeedTests
         var handler = new FeedHandler(fixture.BuildJwksDocument(), feedResponder);
         var http = new HttpClient(handler) { BaseAddress = BaseUrl };
         RevocationFeed? feed = attachFeed ? new RevocationFeed(http, BaseUrl, pollInterval) : null;
-        var verifier = new JwksVerifier(http, BaseUrl, TimeSpan.FromMinutes(5), revocationFeed: feed);
+        var verifier = new JwksVerifier(http, BaseUrl, TimeSpan.FromMinutes(5), revocationFeed: feed) { AcceptAnyTenantAudience = true };
         return (verifier, fixture, handler, feed);
     }
 
@@ -293,7 +293,7 @@ public class RevocationFeedTests
                 : Json(HttpStatusCode.InternalServerError, "{}"));
         var http = new HttpClient(handler) { BaseAddress = BaseUrl };
         var feed = new RevocationFeed(http, BaseUrl);
-        var verifier = new JwksVerifier(http, BaseUrl, TimeSpan.FromMinutes(5), revocationFeed: feed);
+        var verifier = new JwksVerifier(http, BaseUrl, TimeSpan.FromMinutes(5), revocationFeed: feed) { AcceptAnyTenantAudience = true };
         string jwt = TokenWithSid(fixture, PinnedSid);
 
         Assert.Null(await verifier.VerifyAsync(jwt, Tenant));

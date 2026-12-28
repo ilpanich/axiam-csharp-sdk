@@ -300,11 +300,12 @@ public sealed class UsersApi
 
     /// <summary>
     /// Resets a locked user account: clears <c>locked_until</c>, resets
-    /// <c>failed_login_attempts</c> to 0, and sets status back to <c>Active</c>. Refused
-    /// (<c>409</c>) while the account has an open account-lock report (O-7b, D-a): that lock is
-    /// lifted only by the report's own unlock. Refused (<c>409</c>) for a deleted or anonymized
-    /// account too (SB-14, audit lead N12): the repository refuses to write a status over a
-    /// tombstone.
+    /// <c>failed_login_attempts</c> to 0, and sets status back to <c>Active</c>. A locked
+    /// directory account that its directory has disabled or no longer has becomes
+    /// <c>Inactive</c> instead; the response carries the status. Refused (<c>409</c>) while the
+    /// account has an open account-lock report (O-7b, D-a): that lock is lifted only by the
+    /// report's own unlock. Refused (<c>409</c>) for a deleted or anonymized account too
+    /// (SB-14, audit lead N12): the repository refuses to write a status over a tombstone.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -465,8 +466,12 @@ public sealed class UsersApi
     /// In order: the lock's credential wipe is completed (every TOTP secret and WebAuthn
     /// credential, every session and refresh token); the account is put on the chosen address,
     /// marked verified, its password replaced by an unusable one, and a <c>Locked</c> account
-    /// made <c>Active</c>; the report is resolved LAST (L3), so an unlock that fails part-way
-    /// leaves it open and can simply be retried; then the reset mail is sent.
+    /// returned to the status it had before the report: <c>Inactive</c> or <c>Locked</c> stay
+    /// so, any other status and one that was not recorded become <c>Active</c>. An account
+    /// whose erasure is pending stays <c>Inactive</c>, and cancelling the erasure restores that
+    /// status. An account that had no password of its own still has none. The report is
+    /// resolved LAST (L3), so an unlock that fails part-way leaves it open and can simply be
+    /// retried; then the reset mail is sent.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -500,7 +505,8 @@ public sealed class UsersApi
     /// Mail a user a single-use, seven-day invitation to link one provider to their own
     /// account. Permission <c>users:update</c>, in the acting tenant. The invitation grants
     /// nothing: the user signs in, confirms their password and completes the provider flow
-    /// themselves. No subject is ever entered here.
+    /// themselves. No subject is ever entered here. For an account that is managed by its
+    /// provider this is the only way to a further one.
     /// </summary>
     /// <remarks>
     /// <para>

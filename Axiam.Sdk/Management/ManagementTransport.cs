@@ -27,7 +27,7 @@ internal sealed class ManagementTransport
     private readonly HttpClient _http;
     private readonly AxiamClientOptions _options;
     private readonly TelemetryDispatcher _telemetry;
-    private readonly Func<string?> _accessToken;
+    private readonly Func<bool> _holdsCredential;
     private readonly Func<Guid?> _resolvedOrgId;
     private readonly Func<Guid?> _resolvedTenantId;
     private readonly Action _throwIfDisposed;
@@ -37,7 +37,7 @@ internal sealed class ManagementTransport
         HttpClient http,
         AxiamClientOptions options,
         TelemetryDispatcher telemetry,
-        Func<string?> accessToken,
+        Func<bool> holdsCredential,
         Func<Guid?> resolvedOrgId,
         Func<Guid?> resolvedTenantId,
         Action throwIfDisposed,
@@ -46,7 +46,7 @@ internal sealed class ManagementTransport
         _http = http;
         _options = options;
         _telemetry = telemetry;
-        _accessToken = accessToken;
+        _holdsCredential = holdsCredential;
         _resolvedOrgId = resolvedOrgId;
         _resolvedTenantId = resolvedTenantId;
         _throwIfDisposed = throwIfDisposed;
@@ -120,7 +120,7 @@ internal sealed class ManagementTransport
     /// </remarks>
     private void RequireSession(string operation)
     {
-        if (_accessToken() is null)
+        if (!_holdsCredential())
         {
             throw new AuthError(
                 $"{operation}: no active session. The management API acts as the logged-in " +
@@ -231,8 +231,12 @@ internal sealed class ManagementTransport
         string detail = Describe(peeked);
         return (int)response.StatusCode switch
         {
-            404 => new NotFoundError($"{operation}: not found{detail}"),
-            409 => new ConflictError($"{operation}: conflict{detail}", ParseReasonCode(peeked)),
+            404 => new NotFoundError($"{operation}: not found{detail}") { ErrorCode = ParseString(peeked, "error") },
+            409 => new ConflictError($"{operation}: conflict{detail}", ParseString(peeked, "reason_code"))
+            {
+                ErrorCode = ParseString(peeked, "error"),
+                ServerMessage = ParseString(peeked, "message"),
+            },
             400 or 422 => new ValidationError($"{operation}: rejected{detail}", ParseFieldErrors(peeked)),
             // §36.4 and §27.6.2 item 3: a 403 is surfaced as the server gave it, so the
             // refusal of a value above the tenant's cap (a 403 with a message and neither
@@ -259,13 +263,20 @@ internal sealed class ManagementTransport
     }
 
     private static AuthzError WithServerMessage(AuthzError mapped, string detail) =>
-        detail.Length == 0 ? mapped : new AuthzError(mapped.Message + detail, mapped.Action, mapped.ResourceId);
+        detail.Length == 0
+            ? mapped
+            : new AuthzError(mapped.Message + detail, mapped.Action, mapped.ResourceId)
+            {
+                ErrorCode = mapped.ErrorCode,
+                ReasonCode = mapped.ReasonCode,
+                ServerMessage = mapped.ServerMessage,
+            };
 
     /// <summary>
-    /// The <c>reason_code</c> member of a <c>409</c> body (CONTRACT.md &#167;36.4), verbatim, or
+    /// A string member of an error body, verbatim (<c>reason_code</c>: CONTRACT.md &#167;36.4), or
     /// <c>null</c> when the body is not a JSON object carrying a string by that name.
     /// </summary>
-    private static string? ParseReasonCode(string body)
+    private static string? ParseString(string body, string member)
     {
         if (string.IsNullOrWhiteSpace(body))
         {
@@ -276,7 +287,7 @@ internal sealed class ManagementTransport
         {
             using var document = JsonDocument.Parse(body);
             return document.RootElement.ValueKind == JsonValueKind.Object &&
-                   document.RootElement.TryGetProperty("reason_code", out JsonElement code) &&
+                   document.RootElement.TryGetProperty(member, out JsonElement code) &&
                    code.ValueKind == JsonValueKind.String
                 ? code.GetString()
                 : null;

@@ -46,6 +46,13 @@ public sealed record LinkedProvider
     /// <summary>When the link was made (RFC 3339, as the server wrote it).</summary>
     [JsonPropertyName("created_at")]
     public required string CreatedAt { get; init; }
+
+    /// <summary>
+    /// Whether a new sign-in at this provider can confirm a change (contract 1.75). <c>null</c>,
+    /// from an older server, means unknown.
+    /// </summary>
+    [JsonPropertyName("can_step_up")]
+    public bool? CanStepUp { get; init; }
 }
 
 /// <summary>
@@ -91,6 +98,29 @@ public sealed record MyProviderLinks
     /// <summary>The providers the account may link.</summary>
     [JsonPropertyName("providers")]
     public required IReadOnlyList<LinkableProvider> Providers { get; init; }
+
+    /// <summary>
+    /// How the account confirms a change (contract 1.75): <c>password</c>, <c>provider</c>,
+    /// <c>unavailable</c> or a method added later; <c>null</c> from an older server.
+    /// </summary>
+    [JsonPropertyName("step_up")]
+    public string? StepUp { get; init; }
+
+    /// <summary>
+    /// With <c>unavailable</c>: how the account can get a password (<c>reset_mail</c>,
+    /// <c>verify_email_first</c>, <c>administrator</c> or a route added later).
+    /// </summary>
+    [JsonPropertyName("first_password")]
+    public string? FirstPassword { get; init; }
+
+    /// <summary>
+    /// <c>true</c> when a provider manages the accounts it signs in: the account changes none of its links
+    /// itself, and those calls are refused with reason code <c>managed_by_provider</c>. Only an
+    /// administrator can change them (an invitation still works, so nothing is refused locally).
+    /// <c>false</c> from a server that does not send it.
+    /// </summary>
+    [JsonPropertyName("managed")]
+    public bool Managed { get; init; }
 }
 
 /// <summary>
@@ -128,6 +158,98 @@ public sealed record ProviderLinkResult
     /// <summary><c>true</c> when the identity was already linked to this account; nothing changed.</summary>
     [JsonPropertyName("already_linked")]
     public required bool AlreadyLinked { get; init; }
+}
+
+/// <summary>
+/// What confirms a change to the account's provider links (CONTRACT.md &#167;38, contract 1.75):
+/// the current password, or the step-up token of <c>CompleteProviderLinkStepUpAsync</c>. It holds
+/// exactly one of the two and shows neither.
+/// </summary>
+public sealed class LinkProof
+{
+    private LinkProof(string member, Sensitive<string> value)
+    {
+        Member = member;
+        Value = value;
+    }
+
+    internal string Member { get; }
+
+    internal Sensitive<string> Value { get; }
+
+    /// <summary>The caller's current password, sent as <c>current_password</c>.</summary>
+    /// <param name="password">The password.</param>
+    /// <returns>The proof.</returns>
+    public static LinkProof Password(Sensitive<string> password) => new("current_password", password);
+
+    /// <summary>The token of a step-up at a provider, sent as <c>step_up_token</c>.</summary>
+    /// <param name="token">The token.</param>
+    /// <returns>The proof.</returns>
+    public static LinkProof StepUpToken(Sensitive<string> token) => new("step_up_token", token);
+
+    /// <inheritdoc />
+    public override string ToString() => "LinkProof[SENSITIVE]";
+}
+
+/// <summary>
+/// The answer to <c>CompleteProviderLinkStepUpAsync</c>: the token that takes the password's
+/// place, as <see cref="LinkProof.StepUpToken"/>.
+/// </summary>
+public sealed record ProviderLinkStepUp
+{
+    /// <summary>The token, good for one start, unlink or accept.</summary>
+    [JsonPropertyName("step_up_token")]
+    public required Sensitive<string> StepUpToken { get; init; }
+
+    /// <summary>Seconds until it expires.</summary>
+    [JsonPropertyName("expires_in_secs")]
+    public required long ExpiresInSecs { get; init; }
+}
+
+/// <summary>
+/// Who the link offer of a refused sign-in would link, as the provider reported it (CONTRACT.md
+/// &#167;38.3). Show the person both <see cref="ExternalName"/> (when present) and
+/// <see cref="ExternalAccount"/>: the address is that of the existing account too, so alone it
+/// does not show whose provider account this is. An offer does not mean that the account has a
+/// password.
+/// </summary>
+public sealed record ProviderLinkOffer
+{
+    /// <summary>The provider's display name.</summary>
+    [JsonPropertyName("provider_name")]
+    public required string ProviderName { get; init; }
+
+    /// <summary>The provider's kind; an open enumeration.</summary>
+    [JsonPropertyName("provider_kind")]
+    public required string ProviderKind { get; init; }
+
+    /// <summary>The provider.</summary>
+    [JsonPropertyName("federation_config_id")]
+    public Guid? FederationConfigId { get; init; }
+
+    /// <summary>The account at the provider.</summary>
+    [JsonPropertyName("external_account")]
+    public required string ExternalAccount { get; init; }
+
+    /// <summary>The provider's name for the person, when it gave one.</summary>
+    [JsonPropertyName("external_name")]
+    public string? ExternalName { get; init; }
+
+    /// <summary>The address, to fill in on the sign-in page.</summary>
+    [JsonPropertyName("email")]
+    public required string Email { get; init; }
+
+    /// <summary>The organization to sign in to.</summary>
+    [JsonPropertyName("org_slug")]
+    public required string OrgSlug { get; init; }
+
+    /// <summary>The tenant, or <c>null</c> for the organization's own scope.</summary>
+    [JsonPropertyName("tenant_slug")]
+    public string? TenantSlug { get; init; }
+
+    /// <summary>Seconds until the offer expires.</summary>
+    [JsonPropertyName("expires_in_secs")]
+    public required long ExpiresInSecs { get; init; }
 }
 
 internal sealed record StartProviderLinkBody

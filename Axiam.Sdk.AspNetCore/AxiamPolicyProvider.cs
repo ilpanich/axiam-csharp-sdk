@@ -19,7 +19,8 @@ public sealed class AxiamPolicyProvider : IAuthorizationPolicyProvider
 {
     private const char Separator = ':';
 
-    private readonly DefaultAuthorizationPolicyProvider _fallback;
+    private readonly IAuthorizationPolicyProvider _fallback;
+    private readonly AuthorizationOptions _options;
 
     /// <summary>Constructs the provider, wrapping a <see cref="DefaultAuthorizationPolicyProvider"/>
     /// built from the same <paramref name="options"/> for the fallback path.</summary>
@@ -27,6 +28,14 @@ public sealed class AxiamPolicyProvider : IAuthorizationPolicyProvider
     public AxiamPolicyProvider(IOptions<AuthorizationOptions> options)
     {
         _fallback = new DefaultAuthorizationPolicyProvider(options);
+        _options = options.Value;
+    }
+
+    // Around the provider the application registered, which keeps everything AXIAM does not name.
+    internal AxiamPolicyProvider(IOptions<AuthorizationOptions> options, IAuthorizationPolicyProvider inner)
+    {
+        _fallback = inner;
+        _options = options.Value;
     }
 
     /// <inheritdoc />
@@ -63,21 +72,23 @@ public sealed class AxiamPolicyProvider : IAuthorizationPolicyProvider
             AuthorizationPolicy structuredPolicy = new AuthorizationPolicyBuilder()
                 .AddRequirements(new AxiamRequirement(structuredResource, structuredAction, structuredScope, resourceRouteParam))
                 .Build();
-            return Task.FromResult<AuthorizationPolicy?>(structuredPolicy);
+            // Only a policy registered under this very name replaces it: a provider that answers any name
+            // must not stand in for [AxiamAccess].
+            return Task.FromResult<AuthorizationPolicy?>(_options.GetPolicy(policyName) ?? structuredPolicy);
         }
 
         int separatorIndex = policyName.IndexOf(Separator);
         if (separatorIndex > 0 && separatorIndex < policyName.Length - 1 &&
             policyName.IndexOf(Separator, separatorIndex + 1) < 0)
         {
-            string resource = policyName[..separatorIndex];
-            string action = policyName[(separatorIndex + 1)..];
-            AuthorizationPolicy policy = new AuthorizationPolicyBuilder()
-                .AddRequirements(new AxiamRequirement(resource, action))
-                .Build();
-            return Task.FromResult<AuthorizationPolicy?>(policy);
+            return RegisteredOrSynthesizedAsync(policyName, policyName[..separatorIndex], policyName[(separatorIndex + 1)..]);
         }
 
         return _fallback.GetPolicyAsync(policyName);
     }
+
+    // A policy the application registered wins; one is synthesized only where there is none.
+    private async Task<AuthorizationPolicy?> RegisteredOrSynthesizedAsync(string policyName, string resource, string action) =>
+        await _fallback.GetPolicyAsync(policyName).ConfigureAwait(false)
+        ?? new AuthorizationPolicyBuilder().AddRequirements(new AxiamRequirement(resource, action)).Build();
 }

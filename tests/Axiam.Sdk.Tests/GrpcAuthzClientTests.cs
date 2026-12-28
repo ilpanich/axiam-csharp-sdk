@@ -312,7 +312,7 @@ public class GrpcAuthzClientTests
         restHandler.Map("/api/v1/auth/login", _ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new StringContent("""{"user":{"organization_level":false}}""", Encoding.UTF8, "application/json"),
-        });
+        }.WithSession());
         byte[] certPem = Encoding.ASCII.GetBytes(
             "-----BEGIN CERTIFICATE-----\nMIIBkTCB+wIJAKZ0000000000MA0GCSqGSIb3DQEBCwUAMBQxEjAQBgNVBAMMCWxv\n-----END CERTIFICATE-----\n");
         byte[] keyPem = Encoding.ASCII.GetBytes(
@@ -441,7 +441,7 @@ public class GrpcAuthzClientTests
         string jwt = fixture.SignJwt(subjectId, tenantId, roles: ArrMember, expiresAt: DateTimeOffset.UtcNow.AddMinutes(15));
 
         using var jwksHttpClient = new HttpClient(new FakeJwksHandler(fixture.BuildJwksDocument())) { BaseAddress = new Uri("https://axiam.test") };
-        var jwksVerifier = new JwksVerifier(jwksHttpClient, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5));
+        var jwksVerifier = new JwksVerifier(jwksHttpClient, new Uri("https://axiam.test"), TimeSpan.FromMinutes(5)) { AcceptAnyTenantAudience = true };
 
         var invoker = new FakeCallInvoker(handleCheck: (req, _) => new CheckAccessResponse { Allowed = true });
         using var refresh = new RefreshCounter();

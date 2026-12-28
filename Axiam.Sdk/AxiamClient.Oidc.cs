@@ -153,6 +153,7 @@ public sealed partial class AxiamClient
     /// </remarks>
     public async Task<OidcConfiguration> OidcDiscoverAsync(CancellationToken cancellationToken = default)
     {
+        EnsureNotDisposed();
         await _discoveryLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -340,7 +341,8 @@ public sealed partial class AxiamClient
     /// <remarks>
     /// <paramref name="params"/>.<see cref="OidcExchangeParams.Nonce"/> is mandatory: this
     /// grant always requests the <c>"openid"</c> scope, so &#167;12.4 rule 6 always applies.
-    /// If ANY &#167;12.4 rule fails, the whole token set is discarded and
+    /// If ANY &#167;12.4 rule fails, or the response carries no ID token
+    /// (<see cref="IdTokenFailureReasons.IdTokenMissing"/>), the whole token set is discarded and
     /// <see cref="AuthError"/> is raised with the matching <see cref="AuthError.Reason"/>
     /// code — the access and refresh tokens from the same response are never returned
     /// (&#167;12.4 rule 7).
@@ -373,6 +375,14 @@ public sealed partial class AxiamClient
         AppendOidcClientSecretIfConfigured(form);
 
         TokenResponseWire wire = await PostTokenAsync(configuration, form, tenantId, cancellationToken).ConfigureAwait(false);
+        if (string.IsNullOrEmpty(wire.IdToken))
+        {
+            // Without one, no signature, audience or nonce is ever checked.
+            throw new AuthError(
+                $"id_token validation failed ({IdTokenFailureReasons.IdTokenMissing}): the token response carries no id_token",
+                IdTokenFailureReasons.IdTokenMissing);
+        }
+
         var expectations = new IdTokenExpectations(configuration.Issuer, clientId, HasNonce: true, @params.Nonce, _oidcClockSkewSeconds);
         return await ToTokenSetAsync(wire, configuration, expectations, cancellationToken).ConfigureAwait(false);
     }
@@ -700,20 +710,23 @@ public sealed partial class AxiamClient
     /// (&#167;12.1 note 5, &#167;12.3 rule 3); a 5xx is still a <see cref="NetworkError"/> —
     /// revoke returning void does not make a server error "success" (&#167;12 T1 reference
     /// judgment call 20).
+    /// <para>
+    /// A public client can call it: without a configured secret the request carries <c>client_id</c> alone
+    /// (&#167;12.1 rule 4). It is how an application ends a CIBA or device grant whose refresh token it holds.
+    /// </para>
     /// </remarks>
     public async Task RevokeAsync(RevokeParams @params, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(@params);
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
-        string clientSecret = RequireOidcClientSecret(nameof(RevokeAsync));
         Guid tenantId = ResolveOidcTenantId(@params.TenantId);
 
         var form = new Dictionary<string, string>
         {
             ["token"] = @params.Token.Reveal(),
             ["client_id"] = RequireOidcClientId(),
-            ["client_secret"] = clientSecret,
         };
+        AppendOidcClientSecretIfConfigured(form);
         if (@params.TokenTypeHint is not null)
         {
             form["token_type_hint"] = @params.TokenTypeHint;
@@ -879,6 +892,7 @@ public sealed partial class AxiamClient
     /// </remarks>
     public async Task<SsoCompleteResult> SsoCompleteAsync(SsoCompleteParams @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // CONTRACT.md §5.2 rule 1 "For C-12" item 5: this establishes a session,
         // possibly as a different principal than whatever this client last held — the
         // same reasoning LoginAsync/VerifyMfaAsync/etc. already apply to their own
@@ -887,18 +901,15 @@ public sealed partial class AxiamClient
         // federation success response carries no LoginUserInfo, so unlike LoginAsync
         // this leaves the §5.2 gate at "unknown" rather than repopulating it — see
         // OnCredentialChange's remarks.
-        OnCredentialChange();
-        ArgumentNullException.ThrowIfNull(@params);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
         using HttpResponseMessage response = await PostJsonAsync(SsoCompletePath, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            throw ErrorMapper.FromHttpResponse(response, "sso_complete failed");
+            throw ErrorMapper.FromFederationSignIn(response, "sso_complete failed");
         }
 
-        // N4.4: only reached once the call has actually succeeded and adopted a session.
-        ReleaseDeviceCredential();
         SsoLoginSuccessResponseWire wire = await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
         return new SsoCompleteResult(wire.UserId, wire.SessionId, wire.ExpiresIn, wire.RedirectUri);
     }
@@ -1037,10 +1048,10 @@ public sealed partial class AxiamClient
     /// <returns>The established session's identifiers and post-login destination.</returns>
     public async Task<SsoCompleteResult> SsoCompleteOauth2Async(SsoCompleteOauth2Params @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
-        OnCredentialChange();
-        ArgumentNullException.ThrowIfNull(@params);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
         return await CompleteFederationSessionAsync(SsoOAuth2CompletePath, body, "sso_complete_oauth2", cancellationToken).ConfigureAwait(false);
@@ -1072,10 +1083,10 @@ public sealed partial class AxiamClient
     /// <returns>The established session's identifiers and post-login destination.</returns>
     public async Task<SsoCompleteResult> SsoCompleteHandoffAsync(SsoCompleteHandoffParams @params, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(@params);
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
-        OnCredentialChange();
-        ArgumentNullException.ThrowIfNull(@params);
+        using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?> { ["code"] = @params.Code };
         return await CompleteFederationSessionAsync(SsoHandoffPath, body, "sso_complete_handoff", cancellationToken).ConfigureAwait(false);
@@ -1096,12 +1107,9 @@ public sealed partial class AxiamClient
         using HttpResponseMessage response = await PostJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
-            throw ErrorMapper.FromHttpResponse(response, $"{operation} failed");
+            throw ErrorMapper.FromFederationSignIn(response, $"{operation} failed");
         }
 
-        // N4.4: only reached once the call has actually succeeded and adopted a session —
-        // shared by both SsoCompleteOauth2Async and SsoCompleteHandoffAsync.
-        ReleaseDeviceCredential();
         SsoLoginSuccessResponseWire wire =
             await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
         return new SsoCompleteResult(wire.UserId, wire.SessionId, wire.ExpiresIn, wire.RedirectUri);
@@ -1141,7 +1149,7 @@ public sealed partial class AxiamClient
     /// Neither source available is a CLIENT-SIDE <see cref="AuthError"/>, no wire call
     /// (same discipline as &#167;1.1 rule 3).
     /// </summary>
-    private Guid ResolveOidcTenantId(Guid? explicitTenantId)
+    internal Guid ResolveOidcTenantId(Guid? explicitTenantId)
     {
         if (explicitTenantId is { } explicitGuid)
         {
@@ -1161,6 +1169,11 @@ public sealed partial class AxiamClient
             {
                 return fromClaim;
             }
+        }
+
+        if (_session.Ids?.TenantId is { } remembered)
+        {
+            return remembered;
         }
 
         throw new AuthError(

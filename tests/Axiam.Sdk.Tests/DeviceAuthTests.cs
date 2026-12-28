@@ -12,6 +12,7 @@ using Axiam.Sdk;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
 namespace Axiam.Sdk.Tests;
@@ -802,20 +803,12 @@ public sealed class DeviceAuthTests
     {
         using var handler = new RoutingHandler();
         handler.Map("/api/v1/auth/device", _ => DeviceTokenResponse());
-        handler.Map("/api/v1/auth/login", _ => JsonOk("""{"user":{"organization_level":false}}"""));
+        handler.Map("/api/v1/auth/login", _ => JsonOk("""{"user":{"organization_level":false}}""").WithSession("NEW-SESSION-TOKEN"));
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient client = Client(handler, DummyCertPem, DummyKeyPem);
         using AxiamClient device = (await client.AuthenticateDeviceAsync()).Client;
 
         await device.LoginAsync("user@example.com", "hunter2");
-        // The fake transport is not an HttpClientHandler, so it does not process the
-        // login response's Set-Cookie itself (mirrors AxiamClientAuthFlowTests.SeedCookie)
-        // — seed what a real one would have captured directly into the device handle's
-        // own (real, shared) cookie jar.
-        FieldInfo field = typeof(AxiamClient).GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        var container = (CookieContainer)field.GetValue(device)!;
-        container.Add(BaseUrl, new Cookie("axiam_access", "NEW-SESSION-TOKEN"));
-
         handler.Requests.Clear();
         await device.Management.Resources.ListAsync();
 
@@ -830,15 +823,11 @@ public sealed class DeviceAuthTests
     public async Task LoginAsync_OnAnOrdinaryHandle_StillUsesTheNewSessionCookie_I4Twin()
     {
         using var handler = new RoutingHandler();
-        handler.Map("/api/v1/auth/login", _ => JsonOk("""{"user":{"organization_level":false}}"""));
+        handler.Map("/api/v1/auth/login", _ => JsonOk("""{"user":{"organization_level":false}}""").WithSession("NEW-SESSION-TOKEN"));
         handler.Map("/api/v1/resources", _ => JsonOk("""{"items":[],"total":0}"""));
         using AxiamClient client = Client(handler, certPem: null, keyPem: null);
 
         await client.LoginAsync("user@example.com", "hunter2");
-        FieldInfo field = typeof(AxiamClient).GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!;
-        var container = (CookieContainer)field.GetValue(client)!;
-        container.Add(BaseUrl, new Cookie("axiam_access", "NEW-SESSION-TOKEN"));
-
         await client.Management.Resources.ListAsync();
 
         HttpRequestMessage req = Assert.Single(handler.Requests, r => r.RequestUri!.AbsolutePath == "/api/v1/resources");

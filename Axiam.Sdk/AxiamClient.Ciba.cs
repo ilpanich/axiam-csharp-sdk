@@ -261,11 +261,15 @@ public sealed partial class AxiamClient
     /// <param name="params">Tenant, discovery document and clock; <c>null</c> for the defaults.</param>
     /// <param name="cancellationToken">Cancels the loop.</param>
     /// <returns>The token set.</returns>
+    /// <exception cref="AuthError">Also when a login, a logout or a close happened meanwhile: a grant answered
+    /// after it is dropped (&#167;9 rule 10).</exception>
     public async Task<OidcTokenSet> CibaAwaitAsync(
         CibaInitiateResponse initiated, CibaAwaitParams? @params = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(initiated);
         @params ??= new CibaAwaitParams();
+        // §9 rule 8: the loop stops at its next request after a login, a logout or a close.
+        using SessionPin? pin = SessionPin.Open(_refreshGuard);
         ICibaClock clock = @params.Clock ?? SystemCibaClock.Instance;
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
         DateTimeOffset deadline = initiated.ReceivedAt + TimeSpan.FromSeconds(initiated.ExpiresIn);
@@ -284,8 +288,10 @@ public sealed partial class AxiamClient
             await clock.SleepAsync(wait, cancellationToken).ConfigureAwait(false);
             try
             {
-                return await CibaPollAsync(
+                OidcTokenSet tokens = await CibaPollAsync(
                     new CibaPollParams(initiated.AuthReqId, @params.TenantId, configuration), cancellationToken).ConfigureAwait(false);
+                SessionPin.Check(_refreshGuard);
+                return tokens;
             }
             catch (OAuthProtocolError e) when (e.Error is "authorization_pending" or "rate_limit_exceeded")
             {

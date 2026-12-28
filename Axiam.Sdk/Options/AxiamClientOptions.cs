@@ -110,14 +110,21 @@ public sealed record AxiamClientOptions
 
     /// <summary>
     /// The <c>aud</c> value local token verification requires (CONTRACT.md &#167;10.1
-    /// rule 6). CONDITIONAL and unset by default: <c>null</c> means no audience check is
-    /// performed at all; once set, a token whose <c>aud</c> does not contain it &#8212;
-    /// including a token with no <c>aud</c> at all &#8212; is rejected. An application
-    /// guarding a user-facing resource server should generally expect <c>axiam:user</c>;
-    /// it is not defaulted, because a service-to-service guard legitimately expects a
-    /// different audience.
+    /// rule 6): a token whose <c>aud</c> does not contain it, or that has none, is rejected. A
+    /// client that only calls AXIAM needs no value; calling
+    /// <see cref="Auth.JwksVerifier.VerifyAsync"/> (or building a route guard) without one of this,
+    /// <see cref="ExpectedAudiences"/> and <see cref="AcceptAnyTenantAudience"/> is refused.
     /// </summary>
     public string? ExpectedAudience { get; init; }
+
+    /// <summary>Several accepted audiences; see <see cref="Auth.JwksVerifier.ExpectedAudiences"/>.</summary>
+    public IReadOnlyList<string>? ExpectedAudiences { get; init; }
+
+    /// <summary>The opt-out from the audience rule; see <see cref="Auth.JwksVerifier.AcceptAnyTenantAudience"/>.</summary>
+    public bool AcceptAnyTenantAudience { get; init; }
+
+    /// <summary>Admits UMA permission tokens; see <see cref="Auth.JwksVerifier.AcceptPermissionTokens"/>.</summary>
+    public bool AcceptPermissionTokens { get; init; }
 
     /// <summary>TCP connect timeout for the SDK-owned <see cref="System.Net.Http.HttpClient"/>.</summary>
     public TimeSpan ConnectTimeout { get; init; } = TimeSpan.FromSeconds(10);
@@ -219,9 +226,9 @@ public sealed record AxiamClientOptions
 
     /// <summary>
     /// A confidential client's <c>client_secret</c> (CONTRACT.md &#167;12.1). Omit for a
-    /// public client: <c>LoginClientCredentialsAsync</c>, <c>IntrospectAsync</c>, and
-    /// <c>RevokeAsync</c> then throw <see cref="Core.AuthError"/>, client-side with no wire
-    /// call (&#167;12.1 note 4 — a public client cannot call them). Held behind
+    /// public client: <c>LoginClientCredentialsAsync</c> and <c>IntrospectAsync</c> then throw
+    /// <see cref="Core.AuthError"/>, client-side with no wire call (&#167;12.1 note 4 — a public
+    /// client cannot call them); <c>RevokeAsync</c> sends <c>client_id</c> alone. Held behind
     /// <see cref="Core.Sensitive{T}"/> internally once the client is constructed.
     /// </summary>
     public string? OidcClientSecret { get; init; }
@@ -240,4 +247,10 @@ public sealed record AxiamClientOptions
     /// to the 60-second default rather than being honored.
     /// </summary>
     public int OidcClockSkewSeconds { get; init; } = 60;
+
+    /// <summary>Names the client's target only: the record's generated text would print
+    /// <see cref="OidcClientSecret"/> into any log the options are written to (CONTRACT.md &#167;7).</summary>
+    public override string ToString() =>
+        $"AxiamClientOptions {{ BaseUrl = {BaseUrl}, TenantId = {TenantId}, OidcClientId = {OidcClientId}, " +
+        $"OidcClientSecret = {(OidcClientSecret is null ? "(none)" : "[SENSITIVE]")} }}";
 }

@@ -540,7 +540,7 @@ public sealed class ManagementSemanticsTests : ManagementTestBase
         LogIn(closing);
         closing.Dispose();
 
-        await Assert.ThrowsAsync<ObjectDisposedException>(
+        await Assert.ThrowsAsync<Axiam.Sdk.Core.ClientClosedError>(
             () => closing.Management.Users.ListAsync());
 
         Assert.Equal(0, route.Calls);

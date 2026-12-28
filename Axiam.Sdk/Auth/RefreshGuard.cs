@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Axiam.Sdk.Core;
 
 namespace Axiam.Sdk.Auth;
 
@@ -12,34 +13,14 @@ namespace Axiam.Sdk.Auth;
 /// instance per transport.
 /// </summary>
 /// <remarks>
-/// Correctness invariants (mirrors the Java sibling's <c>RefreshGuard</c> double-check-
-/// after-lock structure, adapted to <see cref="SemaphoreSlim"/> + <see cref="Task{T}"/>
-/// per CONTRACT.md &#167;9's locked C# mechanism):
+/// Correctness invariants (CONTRACT.md &#167;9):
 /// <list type="bullet">
-/// <item>
-/// <description>
-/// The refresh delegate is deliberately awaited WHILE still holding the gate. This is
-/// what makes every concurrent caller queue on <c>_gate.WaitAsync</c>: the first caller
-/// to acquire the gate assigns <c>_inFlight</c> and awaits it before releasing; any
-/// caller that later acquires the gate finds <c>_inFlight</c> already completed (and,
-/// if still fresh, reuses it) instead of starting a redundant refresh (SC#2: 5
-/// concurrent callers against an expired token ⇒ exactly 1 underlying refresh).
-/// </description>
-/// </item>
-/// <item>
-/// <description>
-/// On failure, <c>_inFlight</c> is cleared before rethrowing so a failed refresh is
-/// NEVER cached for the next caller — the next call always starts a fresh refresh
-/// attempt (&#167;9.3: no retry loop inside the guard itself; the caller must
-/// re-authenticate from scratch).
-/// </description>
-/// </item>
-/// <item>
-/// <description>
-/// A subsequent call reuses an already-completed result only when it is still fresh
-/// (more than <see cref="FreshnessMargin"/> from expiry) — never a stale or faulted one.
-/// </description>
-/// </item>
+/// <item><description>Concurrent callers join the refresh in flight and receive that one call's outcome.</description></item>
+/// <item><description>A failed refresh is never handed to a later caller: the next one starts a new call
+/// (&#167;9.3: no retry loop inside the guard itself).</description></item>
+/// <item><description>A settled refresh is not handed out again as current (rule 6(d)). The one exception is a
+/// request refused with an earlier token than the one that refresh issued: it is replayed with the settled
+/// result instead of rotating the refresh token once per late <c>401</c>.</description></item>
 /// </list>
 /// </remarks>
 public sealed class RefreshGuard : IDisposable
@@ -48,7 +29,37 @@ public sealed class RefreshGuard : IDisposable
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Func<CancellationToken, Task<TokenPair>> _doRefresh;
+    private readonly CancellationTokenSource _closed = new();
+
+    // Taken once: the source is disposed on close, and its Token property would then throw to a
+    // caller that passed the closed check just before. The token itself stays usable.
+    private readonly CancellationToken _closedToken;
+    // Set before anything else a close does, so that no caller sees an open guard from then on.
+    private volatile bool _disposed;
     private Task<TokenPair>? _inFlight;
+    private int _changes;
+    private int _epoch;
+
+    // §9 rules 8 and 9: which login or logout was issued last, and in which call flow. A response is committed to
+    // the session under CommitGate, so that a change or a close cannot come between the check and the write.
+    private long _latestChange;
+    private readonly AsyncLocal<long?> _changeOfThisFlow = new();
+
+    internal object CommitGate { get; } = new();
+
+    /// <summary>The login or logout the calling flow belongs to, or <c>null</c> outside one.</summary>
+    internal long? ChangeOfThisFlow => _changeOfThisFlow.Value;
+
+    internal bool IsClosed => _disposed;
+
+    internal bool IsLatestChange(long change) => !IsClosed && change == Volatile.Read(ref _latestChange);
+
+    // Test seam (InternalsVisibleTo): awaited after a refresh's outcome has been accepted and before the
+    // caller gets it, so that a test can place a login between the guard's return and the replay.
+    internal Func<Task>? AfterRefreshForTesting { get; set; }
+
+    // Test seam: run by Dispose between marking the guard closed and aborting the refresh in flight.
+    internal Action? WhileClosingForTesting { get; set; }
 
     /// <summary>Constructs a <see cref="RefreshGuard"/> around the given refresh delegate.</summary>
     /// <param name="doRefresh">
@@ -59,53 +70,192 @@ public sealed class RefreshGuard : IDisposable
     public RefreshGuard(Func<CancellationToken, Task<TokenPair>> doRefresh)
     {
         _doRefresh = doRefresh ?? throw new ArgumentNullException(nameof(doRefresh));
+        _closedToken = _closed.Token;
     }
 
     /// <summary>
-    /// Called by both the reactive (401 / gRPC <c>UNAUTHENTICATED</c>) and proactive
-    /// (near-expiry, JWKS-driven) refresh paths. Guarantees exactly one underlying
-    /// refresh call regardless of how many callers invoke this concurrently.
+    /// The session generation: it changes with every login, logout and close, and not with a refresh. A request
+    /// captures it before it is first sent (CONTRACT.md &#167;9 rule 8). Negative while the session is changing
+    /// or the guard is closed, which <see cref="IsCurrent"/> never accepts.
     /// </summary>
-    public async Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default)
+    internal int Generation
     {
+        get
+        {
+            // The epoch first: a change that starts after this read either leaves _changes raised or has raised
+            // the epoch again by the time it ends.
+            int epoch = Volatile.Read(ref _epoch);
+            return Volatile.Read(ref _changes) > 0 || IsClosed ? -1 : epoch;
+        }
+    }
+
+    /// <summary>Whether the session is still the one <paramref name="generation"/> was captured from.</summary>
+    internal bool IsCurrent(int generation) => generation >= 0 && generation == Generation;
+
+    /// <summary>
+    /// The refresh for a request sent in <paramref name="generation"/> with <paramref name="refused"/> as its
+    /// access token: refuses with <see cref="AuthError"/>, without a refresh, when the session has changed since.
+    /// A settled refresh serves it only if that issued a different token from the refused one.
+    /// </summary>
+    internal async Task<TokenPair> RefreshForRequestAsync(int generation, string? refused, CancellationToken cancellationToken)
+    {
+        if (!IsCurrent(generation))
+        {
+            throw Superseded();
+        }
+
+        TokenPair pair = await RefreshAsync(refused, cancellationToken).ConfigureAwait(false);
+        return IsCurrent(generation) ? pair : throw Superseded();
+    }
+
+    /// <summary>
+    /// Refreshes: joins the refresh in flight, or starts one. A refresh that has already settled is not handed
+    /// out again (CONTRACT.md &#167;9 rule 6(d)), so a call made after it goes to the wire.
+    /// </summary>
+    public Task<TokenPair> RefreshIfNeededAsync(CancellationToken cancellationToken = default) =>
+        RefreshAsync(refused: null, cancellationToken);
+
+    private async Task<TokenPair> RefreshAsync(string? refused, CancellationToken cancellationToken)
+    {
+        Task<TokenPair> refresh;
+        int epoch;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // Double-checked: another waiter may have already completed a refresh (or
-            // this call is the first to observe an in-flight one after it resolved) —
-            // reuse a still-fresh completed result instead of starting a redundant
-            // refresh.
-            if (_inFlight is { IsCompletedSuccessfully: true } done &&
-                done.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin)
+            // Read before _changes, which SupersedeAsync raises first: no interleaving escapes both.
+            epoch = Volatile.Read(ref _epoch);
+            if (Volatile.Read(ref _changes) > 0 || IsClosed)
             {
-                return done.Result;
+                throw Superseded();
             }
 
-            // Start exactly one refresh. Deliberately awaited HERE, while still
-            // holding the gate — do not release the gate before awaiting. Every
-            // concurrent caller blocked on _gate.WaitAsync above will, in turn,
-            // observe this same completed Task<TokenPair> via the double-check
-            // above once it becomes their turn, rather than invoking _doRefresh a
-            // second time.
-            _inFlight = _doRefresh(cancellationToken);
-            return await _inFlight.ConfigureAwait(false);
-        }
-        catch
-        {
-            // Never cache a faulted refresh for the next caller — no retry loop
-            // inside the guard (CONTRACT.md §9.3). The exception propagates as-is
-            // (surfaces as AuthError from the delegate) to this waiter's caller;
-            // the next call — whether from this or another waiter — starts a
-            // brand-new refresh attempt rather than reusing the fault.
-            _inFlight = null;
-            throw;
+            // Join the refresh in flight. A settled one serves only a request that was refused with an EARLIER
+            // token than the one it issued (a late 401), and only while that is still fresh. Anything else —
+            // none yet, a failed one, a stale one, a caller with no refused token — starts exactly one new
+            // refresh; a failure is never cached (CONTRACT.md §9.3).
+            if (_inFlight is not { } current || (current.IsCompleted && !Supersedes(current, refused)))
+            {
+                // §9 rule 8: no caller's token. The call is shared, so one caller giving up must neither
+                // abort it nor decide its outcome for the others.
+                _inFlight = _doRefresh(_closedToken);
+            }
+
+            refresh = _inFlight;
         }
         finally
         {
             _gate.Release();
         }
+
+        // Awaited outside the gate; cancelling stops only this caller's wait.
+        TokenPair pair;
+        try
+        {
+            pair = await refresh.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when ((epoch != Volatile.Read(ref _epoch) || IsClosed) && !cancellationToken.IsCancellationRequested)
+        {
+            throw Superseded();
+        }
+
+        if (epoch != Volatile.Read(ref _epoch) || IsClosed)
+        {
+            throw Superseded();
+        }
+
+        if (AfterRefreshForTesting is { } hook)
+        {
+            await hook().ConfigureAwait(false);
+        }
+
+        return pair;
     }
 
-    /// <summary>Disposes the underlying <see cref="SemaphoreSlim"/> gate.</summary>
-    public void Dispose() => _gate.Dispose();
+    /// <summary>
+    /// CONTRACT.md &#167;9 rule 8: called before a login or a logout. Waits out a refresh in flight, so that
+    /// whatever it writes is written before the new request is sent; its callers fail with
+    /// <see cref="AuthError"/>, as does anyone asking for a refresh until the result is disposed.
+    /// </summary>
+    internal Task<IDisposable> SupersedeAsync(CancellationToken cancellationToken)
+    {
+        lock (CommitGate)
+        {
+            // Not an async method: the value has to flow to the caller, which sends the change's requests.
+            _changeOfThisFlow.Value = ++_latestChange;
+            Interlocked.Increment(ref _changes);
+            Interlocked.Increment(ref _epoch);
+        }
+
+        return WaitOutRefreshAsync(cancellationToken);
+    }
+
+    private async Task<IDisposable> WaitOutRefreshAsync(CancellationToken cancellationToken)
+    {
+        var change = new Change(this);
+        try
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            Task<TokenPair>? live = _inFlight;
+            _gate.Release();
+            if (live is not null)
+            {
+                change.Running = live.IsCompleted ? null : live;
+                await ((Task)live.WaitAsync(cancellationToken)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                cancellationToken.ThrowIfCancellationRequested();
+
+                // Nothing can have replaced it: no refresh starts while _changes is raised.
+                _inFlight = null;
+            }
+
+            return change;
+        }
+        catch
+        {
+            change.Dispose();
+            throw;
+        }
+    }
+
+    private static bool Supersedes(Task<TokenPair> settled, string? refused) =>
+        refused is not null
+        && settled.IsCompletedSuccessfully
+        && !string.Equals(settled.Result.AccessToken.Reveal(), refused, StringComparison.Ordinal)
+        && settled.Result.ExpiresAt > DateTimeOffset.UtcNow + FreshnessMargin;
+
+    private static AuthError Superseded() =>
+        new("the session was replaced or closed while this call was waiting for a token refresh");
+
+    internal sealed class Change(RefreshGuard guard) : IDisposable
+    {
+        /// <summary>The refresh that was still on the wire when this change waited for it, or <c>null</c>.</summary>
+        internal Task<TokenPair>? Running { get; set; }
+
+        public void Dispose()
+        {
+            // A new generation at the end too: a request captured while the change ran belongs to neither side.
+            Interlocked.Increment(ref guard._epoch);
+            Interlocked.Decrement(ref guard._changes);
+        }
+    }
+
+    /// <summary>Closes the guard: a refresh in flight is aborted and its callers fail with <see cref="AuthError"/>.</summary>
+    public void Dispose()
+    {
+        lock (CommitGate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            Interlocked.Increment(ref _epoch);
+        }
+
+        WhileClosingForTesting?.Invoke();
+        _closed.Cancel();
+        _closed.Dispose();
+        // The gate is not disposed: a caller queued on it would never be woken, and a later one gets this
+        // guard's AuthError instead of an ObjectDisposedException. It holds nothing that needs releasing.
+    }
 }

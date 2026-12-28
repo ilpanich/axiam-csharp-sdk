@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../Axiam.Sdk.AspNetCore/Axiam.Sdk.AspNetCore.csproj" />
+    <Compile Include="../Shared/ServiceAccountSession.cs" />
   </ItemGroup>
 
 </Project>

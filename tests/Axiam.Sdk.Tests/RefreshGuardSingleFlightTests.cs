@@ -89,25 +89,24 @@ public class RefreshGuardSingleFlightTests
     }
 
     /// <summary>
-    /// All waiters queued behind a failing refresh observe the same failure — none of
-    /// them silently succeed or hang, and every one of them independently re-triggers
-    /// the delegate (proving the guard never short-circuits a subsequent waiter onto a
-    /// cached faulted <c>_inFlight</c>).
+    /// &#167;9 rule 2: all waiters queued behind a failing refresh receive that one call's failure, and the
+    /// fault is not cached: the next call starts a new refresh.
     /// </summary>
     [Fact]
     public async Task ConcurrentCallers_AllObserveTheSameRefreshFailure()
     {
         int callCount = 0;
-        var guard = new RefreshGuard(async ct =>
+        var response = new TaskCompletionSource<TokenPair>();
+        var guard = new RefreshGuard(_ =>
         {
             Interlocked.Increment(ref callCount);
-            await Task.Delay(20, ct);
-            throw new AuthError("refresh rejected");
+            return response.Task;
         });
 
         Task<TokenPair>[] tasks = Enumerable.Range(0, 5)
             .Select(_ => guard.RefreshIfNeededAsync())
             .ToArray();
+        response.SetException(new AuthError("refresh rejected"));
 
         foreach (Task<TokenPair> task in tasks)
         {
@@ -115,33 +114,108 @@ public class RefreshGuardSingleFlightTests
             Assert.Equal("refresh rejected", error.Message);
         }
 
-        // Every one of the 5 waiters triggered its own fresh attempt because a
-        // faulted _inFlight is cleared before the gate is released to the next
-        // waiter (§9.3) — never cached as a single shared fault.
-        Assert.Equal(5, callCount);
+        Assert.Equal(1, callCount);
+        await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
+        Assert.Equal(2, callCount);
     }
 
     /// <summary>
-    /// A call made after an already-fresh result exists reuses it without invoking
-    /// the delegate again — proves the "still fresh" branch of the double-check, not
-    /// just the concurrent-queue branch exercised above.
+    /// &#167;9 rule 6(d): a caller arriving after a refresh has settled gets its own wire call, and that call's
+    /// outcome, not the earlier one's.
     /// </summary>
     [Fact]
-    public async Task SubsequentCall_ReusesStillFreshResult_WithoutRefreshing()
+    public async Task ACallerArrivingAfterSettlement_GetsASecondWireCall_AndItsOutcome()
     {
         int callCount = 0;
-        TokenPair produced = FreshTokenPair(sequence: 7);
+        var guard = new RefreshGuard(_ => Task.FromResult(FreshTokenPair(Interlocked.Increment(ref callCount))));
+
+        TokenPair first = await guard.RefreshIfNeededAsync();
+        TokenPair second = await guard.RefreshIfNeededAsync();
+
+        Assert.Equal(2, callCount);
+        Assert.Equal("access-1", first.AccessToken.Reveal());
+        Assert.Equal("access-2", second.AccessToken.Reveal());
+    }
+
+    /// <summary>&#167;9 rule 8 (contract 1.75): a cancelled caller neither aborts the shared refresh nor keeps the guard.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancelledCallerDoesNotDecideTheRefreshForTheOthers(bool cancelTheLeader)
+    {
+        int callCount = 0;
+        var response = new TaskCompletionSource<TokenPair>();
         var guard = new RefreshGuard(ct =>
         {
             Interlocked.Increment(ref callCount);
-            return Task.FromResult(produced);
+            return response.Task.WaitAsync(ct);
         });
+        using var cancelled = new CancellationTokenSource();
 
-        TokenPair firstResult = await guard.RefreshIfNeededAsync();
-        TokenPair secondResult = await guard.RefreshIfNeededAsync();
+        Task<TokenPair> leader = guard.RefreshIfNeededAsync(cancelTheLeader ? cancelled.Token : CancellationToken.None);
+        Task<TokenPair> waiter = guard.RefreshIfNeededAsync(cancelTheLeader ? CancellationToken.None : cancelled.Token);
+        await cancelled.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelTheLeader ? leader : waiter);
 
+        TokenPair produced = FreshTokenPair(sequence: 1);
+        response.SetResult(produced);
+        Assert.Same(produced, await (cancelTheLeader ? waiter : leader));
         Assert.Equal(1, callCount);
-        Assert.Same(produced, firstResult);
-        Assert.Same(produced, secondResult);
+
+        // The guard is not left held, and a later caller gets a refresh of its own (6d).
+        await guard.RefreshIfNeededAsync();
+        Assert.Equal(2, callCount);
+    }
+
+    [Fact]
+    public async Task ClosingWithARefreshInFlightGivesNoCallerAnObjectDisposedException()
+    {
+        for (int round = 0; round < 50; round++)
+        {
+            var guard = new RefreshGuard(async ct =>
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                await Task.Delay(Timeout.Infinite, linked.Token);
+                return FreshTokenPair(1);
+            });
+            Task<Exception?>[] callers = Enumerable.Range(0, 8)
+                .Select(_ => Task.Run(() => Record.ExceptionAsync(() => guard.RefreshIfNeededAsync())))
+                .ToArray();
+            Task closing = Task.Run(() =>
+            {
+                guard.Dispose();
+                guard.Dispose();
+            });
+
+            await closing.WaitAsync(TimeSpan.FromSeconds(30));
+            foreach (Exception? error in await Task.WhenAll(callers).WaitAsync(TimeSpan.FromSeconds(30)))
+            {
+                Assert.IsType<AuthError>(error);
+            }
+
+            await Assert.ThrowsAsync<AuthError>(() => guard.RefreshIfNeededAsync());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACallMadeWhileTheGuardIsClosingGetsAuthError(bool refreshAnswersAtOnce)
+    {
+        var guard = new RefreshGuard(async ct =>
+        {
+            if (!refreshAnswersAtOnce)
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+
+            return FreshTokenPair(1);
+        });
+        Task<TokenPair>? during = null;
+        guard.WhileClosingForTesting = () => during = guard.RefreshIfNeededAsync();
+
+        guard.Dispose();
+
+        await Assert.ThrowsAsync<AuthError>(() => during!.WaitAsync(TimeSpan.FromSeconds(30)));
     }
 }

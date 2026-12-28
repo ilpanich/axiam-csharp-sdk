@@ -45,13 +45,24 @@ public sealed record UpdateWebhookRequest
     public RetryPolicy? RetryPolicy { get; init; }
 
     /// <summary>
-    /// New HMAC-SHA256 shared secret (D-02 secret rotation). Encrypted server-side with
-    /// AES-256-GCM before storage; omit to leave the existing secret untouched. -- SECRET:
-    /// redacted from ToString and from every rendering except the one request body it is sent
-    /// in.
+    /// New shared secret (D-02 secret rotation). Encrypted server-side with AES-256-GCM before
+    /// storage; omit to leave the existing secret untouched. The replaced secret keeps signing
+    /// beside the new one for <c>secret_grace_secs</c>. Sending the current secret again
+    /// changes nothing, except that with a <c>secret_grace_secs</c> of <c>0</c> it ends an open
+    /// window. -- SECRET: redacted from ToString and from every rendering except the one
+    /// request body it is sent in.
     /// </summary>
     [JsonPropertyName("secret")]
     public Sensitive<string>? Secret { get; init; }
+
+    /// <summary>
+    /// How long the replaced secret keeps signing, in seconds: 0 to 604800 (seven days), 86400
+    /// (a day) when left out. <c>0</c> ends it at once, for a receiver that is no longer
+    /// trusted; with the current secret, <c>0</c> ends the window an earlier change opened, and
+    /// changes no secret. Only together with <c>secret</c>.
+    /// </summary>
+    [JsonPropertyName("secret_grace_secs")]
+    public int? SecretGraceSecs { get; init; }
 
     /// <summary>
     /// the server's url field

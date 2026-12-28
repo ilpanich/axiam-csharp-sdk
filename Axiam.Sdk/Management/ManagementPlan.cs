@@ -11,6 +11,10 @@ public enum PlanChange
 
     /// <summary>The entity already matches. Reported, so a converged plan is still legible.</summary>
     NoChange,
+
+    /// <summary>A role assignment the manifest does not list for a role it names would be removed
+    /// (CONTRACT.md &#167;27.6.1).</summary>
+    Remove,
 }
 
 /// <summary>What kind of thing a planned step is about.</summary>
@@ -113,6 +117,9 @@ public enum ApplyStatus
 
     /// <summary>An earlier step failed, so this one was never sent (&#167;27.6 rule 7).</summary>
     NotAttempted,
+
+    /// <summary>A role assignment was removed.</summary>
+    Removed,
 }
 
 /// <summary>What became of one step, and why.</summary>
@@ -193,7 +200,7 @@ public sealed class ApplyReport
 
     /// <summary>How many steps actually wrote something.</summary>
     public int ChangedCount => Steps.Count(s =>
-        s.Outcome.Status is ApplyStatus.Created or ApplyStatus.Updated);
+        s.Outcome.Status is ApplyStatus.Created or ApplyStatus.Updated or ApplyStatus.Removed);
 
     /// <summary>
     /// Every service account this apply created, with the one-time <c>client_secret</c>

@@ -115,7 +115,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/organizations/{OrgId}/tenants/{ExampleId}", 204, body);
-        await Client.Management.Tenants.DeleteAsync(tenantId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Tenants.DeleteAsync(tenantId: ExampleId)));
     }
 
     /// <summary>Exercises tenants.export_audit.</summary>
@@ -124,7 +124,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/organizations/{OrgId}/tenants/{ExampleId}/audit-export", 200, body);
-        await Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId)));
     }
 
     /// <summary>Exercises users.list.</summary>
@@ -176,7 +176,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/users/{ExampleId}", 204, body);
-        await Client.Management.Users.DeleteAsync(userId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteAsync(userId: ExampleId)));
     }
 
     /// <summary>Exercises users.list_mfa_methods.</summary>
@@ -196,7 +196,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/{ExampleId}", 204, body);
-        await Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: ExampleId)));
     }
 
     /// <summary>Exercises users.reset_mfa.</summary>
@@ -205,7 +205,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/users/{ExampleId}/reset-mfa", 204, body);
-        await Client.Management.Users.ResetMfaAsync(userId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.ResetMfaAsync(userId: ExampleId)));
     }
 
     /// <summary>Exercises users.unlock.</summary>
@@ -332,7 +332,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/groups/{ExampleId}", 204, body);
-        await Client.Management.Groups.DeleteAsync(groupId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Groups.DeleteAsync(groupId: ExampleId)));
     }
 
     /// <summary>Exercises groups.list_members.</summary>
@@ -354,7 +354,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/groups/{ExampleId}/members", 204, body);
-        await Client.Management.Groups.AddMemberAsync(groupId: ExampleId, body: new AddMemberRequest { UserId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Groups.AddMemberAsync(groupId: ExampleId, body: new AddMemberRequest { UserId = ExampleId })));
     }
 
     /// <summary>Exercises groups.remove_member.</summary>
@@ -363,7 +363,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/groups/{ExampleId}/members/{ExampleId}", 204, body);
-        await Client.Management.Groups.RemoveMemberAsync(groupId: ExampleId, userId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Groups.RemoveMemberAsync(groupId: ExampleId, userId: ExampleId)));
     }
 
     /// <summary>Exercises groups.list_roles.</summary>
@@ -396,7 +396,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/groups/{ExampleId}/service-accounts", 204, body);
-        await Client.Management.Groups.AddServiceAccountAsync(groupId: ExampleId, body: new AddServiceAccountMemberRequest { ServiceAccountId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Groups.AddServiceAccountAsync(groupId: ExampleId, body: new AddServiceAccountMemberRequest { ServiceAccountId = ExampleId })));
     }
 
     /// <summary>Exercises groups.remove_service_account.</summary>
@@ -405,7 +405,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/groups/{ExampleId}/service-accounts/{ExampleId}", 204, body);
-        await Client.Management.Groups.RemoveServiceAccountAsync(groupId: ExampleId, serviceAccountId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Groups.RemoveServiceAccountAsync(groupId: ExampleId, serviceAccountId: ExampleId)));
     }
 
     /// <summary>Exercises roles.list.</summary>
@@ -457,7 +457,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/roles/{ExampleId}", 204, body);
-        await Client.Management.Roles.DeleteAsync(roleId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.DeleteAsync(roleId: ExampleId)));
     }
 
     /// <summary>Exercises roles.list_users.</summary>
@@ -477,7 +477,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/roles/{ExampleId}/users", 204, body);
-        await Client.Management.Roles.AssignToUserAsync(roleId: ExampleId, body: new AssignRoleToUserRequest { UserId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.AssignToUserAsync(roleId: ExampleId, body: new AssignRoleToUserRequest { UserId = ExampleId })));
     }
 
     /// <summary>Exercises roles.unassign_from_user.</summary>
@@ -486,7 +486,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/roles/{ExampleId}/users/{ExampleId}", 204, body);
-        await Client.Management.Roles.UnassignFromUserAsync(roleId: ExampleId, userId: ExampleId, resourceId: null);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.UnassignFromUserAsync(roleId: ExampleId, userId: ExampleId, resourceId: null)));
     }
 
     /// <summary>Exercises roles.list_groups.</summary>
@@ -506,7 +506,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/roles/{ExampleId}/groups", 204, body);
-        await Client.Management.Roles.AssignToGroupAsync(roleId: ExampleId, body: new AssignRoleToGroupRequest { GroupId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.AssignToGroupAsync(roleId: ExampleId, body: new AssignRoleToGroupRequest { GroupId = ExampleId })));
     }
 
     /// <summary>Exercises roles.unassign_from_group.</summary>
@@ -515,7 +515,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/roles/{ExampleId}/groups/{ExampleId}", 204, body);
-        await Client.Management.Roles.UnassignFromGroupAsync(roleId: ExampleId, groupId: ExampleId, resourceId: null);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.UnassignFromGroupAsync(roleId: ExampleId, groupId: ExampleId, resourceId: null)));
     }
 
     /// <summary>Exercises roles.list_permissions.</summary>
@@ -535,7 +535,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/roles/{ExampleId}/permissions", 204, body);
-        await Client.Management.Roles.GrantPermissionAsync(roleId: ExampleId, body: new GrantPermissionRequest { PermissionId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.GrantPermissionAsync(roleId: ExampleId, body: new GrantPermissionRequest { PermissionId = ExampleId })));
     }
 
     /// <summary>Exercises roles.revoke_permission.</summary>
@@ -544,7 +544,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/roles/{ExampleId}/permissions/{ExampleId}", 204, body);
-        await Client.Management.Roles.RevokePermissionAsync(roleId: ExampleId, permissionId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.RevokePermissionAsync(roleId: ExampleId, permissionId: ExampleId)));
     }
 
     /// <summary>Exercises roles.list_service_accounts.</summary>
@@ -564,7 +564,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/roles/{ExampleId}/service-accounts", 204, body);
-        await Client.Management.Roles.AssignToServiceAccountAsync(roleId: ExampleId, body: new AssignRoleToServiceAccountRequest { ServiceAccountId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.AssignToServiceAccountAsync(roleId: ExampleId, body: new AssignRoleToServiceAccountRequest { ServiceAccountId = ExampleId })));
     }
 
     /// <summary>Exercises roles.unassign_from_service_account.</summary>
@@ -573,7 +573,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/roles/{ExampleId}/service-accounts/{ExampleId}", 204, body);
-        await Client.Management.Roles.UnassignFromServiceAccountAsync(roleId: ExampleId, serviceAccountId: ExampleId, resourceId: null);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Roles.UnassignFromServiceAccountAsync(roleId: ExampleId, serviceAccountId: ExampleId, resourceId: null)));
     }
 
     /// <summary>Exercises permissions.list.</summary>
@@ -625,7 +625,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/permissions/{ExampleId}", 204, body);
-        await Client.Management.Permissions.DeleteAsync(permissionId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Permissions.DeleteAsync(permissionId: ExampleId)));
     }
 
     /// <summary>Exercises resources.list.</summary>
@@ -677,7 +677,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/resources/{ExampleId}", 204, body);
-        await Client.Management.Resources.DeleteAsync(resourceId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Resources.DeleteAsync(resourceId: ExampleId)));
     }
 
     /// <summary>Exercises resources.list_children.</summary>
@@ -749,7 +749,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/resources/{ExampleId}/scopes/{ExampleId}", 204, body);
-        await Client.Management.Scopes.DeleteAsync(resourceId: ExampleId, scopeId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Scopes.DeleteAsync(resourceId: ExampleId, scopeId: ExampleId)));
     }
 
     /// <summary>Exercises service_accounts.list.</summary>
@@ -801,7 +801,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/service-accounts/{ExampleId}", 204, body);
-        await Client.Management.ServiceAccounts.DeleteAsync(saId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.ServiceAccounts.DeleteAsync(saId: ExampleId)));
     }
 
     /// <summary>Exercises service_accounts.rotate_secret.</summary>
@@ -820,7 +820,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/service-accounts/{ExampleId}/bind-certificate", 200, body);
-        await Client.Management.ServiceAccounts.BindCertificateAsync(saId: ExampleId, body: new BindCertificate { CertificateId = ExampleId });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.ServiceAccounts.BindCertificateAsync(saId: ExampleId, body: new BindCertificate { CertificateId = ExampleId })));
     }
 
     /// <summary>Exercises service_accounts.list_roles.</summary>
@@ -894,7 +894,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/certificates/{ExampleId}/revoke", 200, body);
-        await Client.Management.Certificates.RevokeAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Certificates.RevokeAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises ca_certificates.list.</summary>
@@ -946,7 +946,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/organizations/{OrgId}/ca-certificates/{ExampleId}/revoke", 200, body);
-        await Client.Management.CaCertificates.RevokeAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.CaCertificates.RevokeAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises ca_certificates.migrate_custody.</summary>
@@ -1041,7 +1041,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/pgp-keys/{ExampleId}/revoke", 200, body);
-        await Client.Management.PgpKeys.RevokeAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.PgpKeys.RevokeAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises pgp_keys.encrypt.</summary>
@@ -1113,7 +1113,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/webhooks/{ExampleId}", 204, body);
-        await Client.Management.Webhooks.DeleteAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Webhooks.DeleteAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises oauth2_clients.list.</summary>
@@ -1165,7 +1165,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/oauth2-clients/{ExampleId}", 204, body);
-        await Client.Management.Oauth2Clients.DeleteAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Oauth2Clients.DeleteAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises oauth2_clients.create_registration_token.</summary>
@@ -1189,11 +1189,20 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         AssertDecodedEveryField(result[0], item);
     }
 
+    /// <summary>Exercises oauth2_clients.revoke_registration_token.</summary>
+    [Fact]
+    public async Task Oauth2Clients_RevokeRegistrationToken()
+    {
+        string body = "";
+        Mount("DELETE", $"/api/v1/oauth2-clients/registration-tokens/{ExampleId}", 204, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Oauth2Clients.RevokeRegistrationTokenAsync(tokenId: ExampleId)));
+    }
+
     /// <summary>Exercises federation.list_configs.</summary>
     [Fact]
     public async Task Federation_ListConfigs()
     {
-        string body = "{\"items\": [{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}], \"total\": 1, \"offset\": 0, \"limit\": 200}";
+        string body = "{\"items\": [{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}], \"total\": 1, \"offset\": 0, \"limit\": 200}";
         Mount("GET", $"/api/v1/federation-configs", 200, body);
         var result = await Client.Management.Federation.ListConfigsAsync(page: PageRequest.Of(50));
         string item = JsonDocument.Parse(body).RootElement.GetProperty("items")[0].GetRawText();
@@ -1206,7 +1215,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_CreateConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("POST", $"/api/v1/federation-configs", 201, body);
         var result = await Client.Management.Federation.CreateConfigAsync(body: new CreateFederationConfigRequest { ClientId = "example", ClientSecret = Sensitive<string>.Wrap("example"), Protocol = "example", Provider = "example" });
         AssertDecodedEveryField(result, body);
@@ -1216,7 +1225,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_GetConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("GET", $"/api/v1/federation-configs/{ExampleId}", 200, body);
         var result = await Client.Management.Federation.GetConfigAsync(id: ExampleId);
         AssertDecodedEveryField(result, body);
@@ -1226,7 +1235,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_UpdateConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("PUT", $"/api/v1/federation-configs/{ExampleId}", 200, body);
         var result = await Client.Management.Federation.UpdateConfigAsync(id: ExampleId, body: new UpdateFederationConfigRequest { ClientSecret = Sensitive<string>.Wrap("example") });
         AssertDecodedEveryField(result, body);
@@ -1238,7 +1247,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/federation-configs/{ExampleId}", 204, body);
-        await Client.Management.Federation.DeleteConfigAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Federation.DeleteConfigAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises federation.list_user_links.</summary>
@@ -1258,7 +1267,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/federation-links/{ExampleId}", 204, body);
-        await Client.Management.Federation.DeleteLinkAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Federation.DeleteLinkAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises federation.oidc_authorize.</summary>
@@ -1330,7 +1339,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/notification-rules/{ExampleId}", 204, body);
-        await Client.Management.NotificationRules.DeleteAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.NotificationRules.DeleteAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises email_config.get_org.</summary>
@@ -1359,7 +1368,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/organizations/{OrgId}/email-config", 204, body);
-        await Client.Management.EmailConfig.DeleteOrgAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.EmailConfig.DeleteOrgAsync()));
     }
 
     /// <summary>Exercises email_config.test_org.</summary>
@@ -1398,7 +1407,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/tenants/{TenantId}/email-config", 204, body);
-        await Client.Management.EmailConfig.DeleteTenantAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.EmailConfig.DeleteTenantAsync()));
     }
 
     /// <summary>Exercises email_config.test_tenant.</summary>
@@ -1447,7 +1456,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/tenants/{TenantId}/directory", 204, body);
-        await Client.Management.Directory.DeleteAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Directory.DeleteAsync()));
     }
 
     /// <summary>Exercises directory.link_account.</summary>
@@ -1529,7 +1538,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/tenants/{TenantId}/saml/service-providers/{ExampleId}", 204, body);
-        await Client.Management.Saml.DeleteServiceProviderAsync(spId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Saml.DeleteServiceProviderAsync(spId: ExampleId)));
     }
 
     /// <summary>Exercises saml.parse_sp_metadata.</summary>
@@ -1632,7 +1641,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/tenants/{TenantId}/ssf/streams/{ExampleId}", 204, body);
-        await Client.Management.Ssf.DeleteStreamAsync(streamId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Ssf.DeleteStreamAsync(streamId: ExampleId)));
     }
 
     /// <summary>Exercises scim_targets.list.</summary>
@@ -1684,7 +1693,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/scim-targets/{ExampleId}", 204, body);
-        await Client.Management.ScimTargets.DeleteAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.ScimTargets.DeleteAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises scim_targets.reconcile.</summary>
@@ -1746,7 +1755,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/network/segments/{ExampleId}", 204, body);
-        await Client.Management.Network.DeleteSegmentAsync(id: ExampleId, version: 7);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Network.DeleteSegmentAsync(id: ExampleId, version: 7)));
     }
 
     /// <summary>Exercises network.list_profiles.</summary>
@@ -1798,7 +1807,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/network/profiles/{ExampleId}", 204, body);
-        await Client.Management.Network.DeleteProfileAsync(segmentId: ExampleId, version: 7);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Network.DeleteProfileAsync(segmentId: ExampleId, version: 7)));
     }
 
     /// <summary>Exercises network.get_policy.</summary>
@@ -1887,7 +1896,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/tenants/{TenantId}/settings", 204, body);
-        await Client.Management.Settings.DeleteTenantOverrideAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Settings.DeleteTenantOverrideAsync()));
     }
 
     /// <summary>Exercises scim_tokens.list.</summary>
@@ -1917,7 +1926,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/scim-tokens/{ExampleId}", 204, body);
-        await Client.Management.ScimTokens.RevokeAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.ScimTokens.RevokeAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises reactors.list.</summary>
@@ -1969,7 +1978,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/reactors/{ExampleId}", 204, body);
-        await Client.Management.Reactors.DeleteAsync(id: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Reactors.DeleteAsync(id: ExampleId)));
     }
 
     /// <summary>Exercises reactors.list_events.</summary>
@@ -2046,7 +2055,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/account/export", 200, body);
-        await Client.Management.Privacy.RequestExportAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.RequestExportAsync()));
     }
 
     /// <summary>Exercises privacy.download_export.</summary>
@@ -2055,7 +2064,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("GET", $"/api/v1/account/export/{ExampleId}", 200, body);
-        await Client.Management.Privacy.DownloadExportAsync(token: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.DownloadExportAsync(token: ExampleId)));
     }
 
     /// <summary>Exercises privacy.request_delete.</summary>
@@ -2064,7 +2073,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/account/delete", 200, body);
-        await Client.Management.Privacy.RequestDeleteAsync();
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.RequestDeleteAsync()));
     }
 
     /// <summary>Exercises privacy.cancel_delete.</summary>
@@ -2073,7 +2082,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("GET", $"/api/v1/auth/account/delete/cancel", 200, body);
-        await Client.Management.Privacy.CancelDeleteAsync(token: null);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.CancelDeleteAsync(token: null)));
     }
 
     /// <summary>Exercises privacy.list_consents.</summary>
@@ -2093,7 +2102,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("POST", $"/api/v1/account/consents/oidc-scopes", 200, body);
-        await Client.Management.Privacy.GrantScopeConsentAsync(body: new GrantScopeConsent { ClientId = "example", Scopes = Array.Empty<string>() });
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.GrantScopeConsentAsync(body: new GrantScopeConsent { ClientId = "example", Scopes = Array.Empty<string>() })));
     }
 
     /// <summary>Exercises privacy.withdraw_scope_consent.</summary>
@@ -2102,7 +2111,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "";
         Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/{ExampleId}", 200, body);
-        await Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: ExampleId);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: ExampleId)));
     }
 
     /// <summary>Exercises platform.health.</summary>
@@ -2410,6 +2419,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "oauth2_clients.get",
             "oauth2_clients.list",
             "oauth2_clients.list_registration_tokens",
+            "oauth2_clients.revoke_registration_token",
             "oauth2_clients.update",
             "organizations.get",
             "organizations.list",
@@ -2542,7 +2552,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "webhooks.list",
             "webhooks.update",
         };
-        Assert.Equal(206, exercised.Length);
+        Assert.Equal(207, exercised.Length);
         Assert.Equal(ExpectedSurface(), exercised);
     }
 }

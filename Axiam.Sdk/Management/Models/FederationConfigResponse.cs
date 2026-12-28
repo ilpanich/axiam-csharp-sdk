@@ -18,8 +18,7 @@ public sealed record FederationConfigResponse
 {
     /// <summary>
     /// SAML only: whether IdP responses signed with SHA-1 are accepted (default <c>false</c>;
-    /// #531). -- A response that lacks the member (a server before 1.0.0) reads as
-    /// <c>false</c>.
+    /// #531). -- A response that lacks the member (an older server) reads as <c>false</c>.
     /// </summary>
     [JsonPropertyName("allow_sha1_signatures")]
     public bool AllowSha1Signatures { get; init; } = false;
@@ -118,6 +117,14 @@ public sealed record FederationConfigResponse
     /// </summary>
     [JsonPropertyName("idp_metadata_signing_cert_pem")]
     public string? IdpMetadataSigningCertPem { get; init; }
+
+    /// <summary>
+    /// Whether the provider manages its accounts: the people linked to it change none of their
+    /// provider links themselves (default <c>false</c>). -- A response that lacks the member
+    /// (an older server) reads as <c>false</c>.
+    /// </summary>
+    [JsonPropertyName("manages_accounts")]
+    public bool ManagesAccounts { get; init; } = false;
 
     /// <summary>
     /// the server's metadata_url field
