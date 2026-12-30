@@ -75,6 +75,34 @@ public sealed class Contract176NoSessionTests
         Assert.Empty(wire.Requests);
     }
 
+    [Fact]
+    public async Task TheAnswerToAnAnonymousCallIsNotAdopted()
+    {
+        using var wire = new DroppingServer
+        {
+            Responder = _ => new ServerReply(
+                200,
+                "{}",
+                "Set-Cookie: axiam_access=planted; Path=/",
+                "Set-Cookie: axiam_refresh=planted; Path=/api/v1/auth/refresh",
+                "Set-Cookie: axiam_csrf=planted; Path=/",
+                "X-CSRF-Token: planted"),
+        };
+        using AxiamClient client = Client(wire);
+
+        await Record.ExceptionAsync(() => client.Management.Platform.HealthAsync());
+        await Record.ExceptionAsync(() => client.Management.Platform.HealthAsync());
+        await Assert.ThrowsAsync<AuthError>(() => client.Management.Privacy.ListConsentsAsync());
+
+        Assert.Equal(2, wire.Requests.Count);
+        Assert.All(wire.Requests, sent =>
+        {
+            Assert.False(sent.Headers.ContainsKey("Authorization"));
+            Assert.False(sent.Headers.ContainsKey("Cookie"));
+            Assert.False(sent.Headers.ContainsKey("X-CSRF-Token"));
+        });
+    }
+
     [Theory]
     [InlineData("health")]
     [InlineData("cancel-delete")]

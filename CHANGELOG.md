@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Platform.HealthAsync`, `Platform.ReadyAsync` and `Privacy.CancelDeleteAsync` were refused with `AuthError`
   without a session, so the owner of an account marked for deletion could not cancel it. They are sent now,
-  and a `401` to them starts no refresh.
+  a `401` to them starts no refresh, and nothing in their answer is stored.
 - A sign-in answered `200` with a session and a body that is not JSON succeeds again.
 
 ### Security: a private broker CA no longer accepts a certificate that is not for a server
