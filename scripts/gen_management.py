@@ -1381,7 +1381,7 @@ RAW_BODY_NOTES = {
         "large one, send the request yourself and stream it. The request timeout covers the transfer, so a "
         "large one can need a longer <c>RequestTimeout</c>."),
 }
-SENT_ONCE = frozenset({"privacy.download_export"})
+SENT_ONCE = frozenset({"privacy.download_export", "privacy.cancel_delete"})
 
 # Path parameters that are text but shipped typed `Guid` in a release: the `Guid` signature stays
 # beside the text one, obsolete (contract 1.76). Nothing is to be added: the types come from the spec.

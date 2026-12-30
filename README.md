@@ -651,6 +651,10 @@ Three identifiers are text, not UUIDs (contract 1.76): `Users.DeleteMfaMethodAsy
 credential's id, `Privacy.WithdrawScopeConsentAsync` a client id that may be a URL, and
 `Privacy.DownloadExportAsync` the export token. Their `Guid` overloads are obsolete.
 
+Three calls put a single-use secret in the URL (`PasswordResetContextAsync`, `Privacy.CancelDeleteAsync`,
+`Privacy.DownloadExportAsync`). No SDK error shows it. If you run the SDK through `IHttpClientFactory`, its
+logger writes request URLs: set the `System.Net.Http.HttpClient` log category to `Warning`.
+
 Both exports return their content, byte for byte (§27.8):
 
 ```csharp

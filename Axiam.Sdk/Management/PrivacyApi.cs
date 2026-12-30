@@ -170,7 +170,8 @@ public sealed class PrivacyApi
             path,
             query,
             null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            retryable: false).ConfigureAwait(false);
     }
 
     /// <summary>

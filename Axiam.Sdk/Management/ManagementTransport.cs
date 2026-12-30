@@ -108,7 +108,7 @@ internal sealed class ManagementTransport
         // 400, 401, 403, 409 or 429, a GET included, so the one that reads is sent once too.
         if (method != HttpMethod.Get || !retryable)
         {
-            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken)
+            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken, sentOnce: !retryable)
                 .ConfigureAwait(false);
         }
 
@@ -117,7 +117,7 @@ internal sealed class ManagementTransport
             _options,
             _telemetry,
             _jitter,
-            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken),
+            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken, sentOnce: !retryable),
             cancellationToken,
             // A rejected body is not a transient fault: the same bytes earn the same
             // refusal, three times as slowly.
@@ -184,8 +184,10 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         int attempt,
-        CancellationToken cancellationToken) =>
-        ExchangeAsync(operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken);
+        CancellationToken cancellationToken,
+        bool sentOnce) =>
+        ExchangeAsync(
+            operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken, sentOnce);
 
     /// <summary>One attempt: the request, the refusal mapping, and <paramref name="read"/> for a success.</summary>
     private async Task<T> ExchangeAsync<T>(

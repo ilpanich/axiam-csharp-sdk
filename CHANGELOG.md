@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lacks `serverAuth` (for example `clientAuth` only). It is refused now, as REST and gRPC already did; a
   certificate without any extended key usage is still accepted.
 
+### Fixed: the cancel link and the reset context (contract 1.76)
+
+- `Privacy.CancelDeleteAsync` spends a single-use token and is sent once: no §16 retry, no silent repeat.
+- A `200` that is not JSON is a `NetworkError`, not a `JsonException`.
+
 ### Security: discovery and broker URIs (contract 1.76)
 
 - A discovery request (`/.well-known/…`) carries no bearer token.

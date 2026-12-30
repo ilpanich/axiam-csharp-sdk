@@ -320,6 +320,11 @@ public sealed partial class AxiamClient
             }
 
             JsonElement wire = await ReadJsonAsync(http, cancellationToken).ConfigureAwait(false);
+            if (wire.ValueKind != JsonValueKind.Object)
+            {
+                throw NetworkError.FromMessage("PasswordResetContextAsync: the response is not a JSON object");
+            }
+
             return new PasswordResetContext(
                 wire.TryGetProperty("opaque", out JsonElement opaque) && opaque.ValueKind == JsonValueKind.Object
                     ? opaque.Clone()

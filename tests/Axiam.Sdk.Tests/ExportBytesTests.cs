@@ -6,6 +6,7 @@ using System.Text;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
 namespace Axiam.Sdk.Tests;
@@ -172,13 +173,24 @@ public class ExportBytesTests
         Assert.Single(downloads);
     }
 
-    /// <summary>The unspent token is a secret: no failure of the download quotes it or the request URL.</summary>
+    public static TheoryData<string, string> SecretInUrl()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (string call in new[] { "reset-context", "cancel-delete", "download" })
+        {
+            foreach (string how in new[] { "refused", "closed", "truncated", "silent" })
+            {
+                data.Add(call, how);
+            }
+        }
+
+        return data;
+    }
+
+    /// <summary>An unspent token is a secret: no failure of a call that puts it in the URL quotes it.</summary>
     [Theory]
-    [InlineData("refused")]
-    [InlineData("closed")]
-    [InlineData("truncated")]
-    [InlineData("silent")]
-    public async Task NoFailureOfTheDownloadQuotesTheToken(string how)
+    [MemberData(nameof(SecretInUrl))]
+    public async Task NoFailureQuotesTheTokenInTheUrl(string call, string how)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -212,7 +224,12 @@ public class ExportBytesTests
         }
 
         string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
-        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => client.Management.Privacy.DownloadExportAsync(token));
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => call switch
+        {
+            "reset-context" => client.PasswordResetContextAsync(Sensitive<string>.Wrap(token)),
+            "cancel-delete" => client.Management.Privacy.CancelDeleteAsync(token),
+            _ => client.Management.Privacy.DownloadExportAsync(token),
+        });
 
         string shown = error.ToString();
         foreach (System.Collections.DictionaryEntry entry in error.Data)
@@ -221,11 +238,45 @@ public class ExportBytesTests
         }
 
         Assert.DoesNotContain(token, shown, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("/account/export", shown, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("token=", shown, StringComparison.OrdinalIgnoreCase);
         Assert.IsType<NetworkError>(error);
         listener.Stop();
         await serving;
         held.ForEach(c => c.Dispose());
+    }
+
+    /// <summary>The cancel link is spent by the request too: one send, by neither &#167;16 nor the HTTP stack.</summary>
+    [Theory]
+    [InlineData(503)]
+    [InlineData(0)]
+    public async Task CancelDeleteIsSentOnce(int status)
+    {
+        using var server = new DroppingServer
+        {
+            Drops = path => status == 0 && path.Contains("/delete/cancel", StringComparison.Ordinal),
+        };
+        server.Responder = r => r.Path.Contains("/delete/cancel", StringComparison.Ordinal)
+            ? new ServerReply(503, "{}")
+            : new ServerReply(200, "[]");
+        using AxiamClient client = SignedIn(server.BaseUri);
+        await client.Management.Privacy.ListConsentsAsync(); // leaves a pooled connection
+
+        await Assert.ThrowsAsync<NetworkError>(() => client.Management.Privacy.CancelDeleteAsync(Guid.NewGuid().ToString("N")));
+
+        Assert.Single(server.Requests, r => r.Path.Contains("/delete/cancel", StringComparison.Ordinal));
+    }
+
+    /// <summary>A 200 that is not the JSON expected is the SDK's error, not the parser's.</summary>
+    [Theory]
+    [InlineData("<html>")]
+    [InlineData("[1]")]
+    public async Task AnUnreadableResetContextIsANetworkError(string body)
+    {
+        using var server = new DroppingServer { Responder = _ => new ServerReply(200, body) };
+        using AxiamClient client = SignedIn(server.BaseUri);
+
+        await Assert.ThrowsAsync<NetworkError>(
+            () => client.PasswordResetContextAsync(Sensitive<string>.Wrap(Guid.NewGuid().ToString("N"))));
     }
 
     private static async Task<string?> ReadHeadAsync(NetworkStream stream)

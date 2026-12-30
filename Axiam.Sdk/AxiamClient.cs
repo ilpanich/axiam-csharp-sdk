@@ -1774,8 +1774,16 @@ public sealed partial class AxiamClient : IDisposable
         Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using (stream.ConfigureAwait(false))
         {
-            using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return doc.RootElement.Clone();
+            try
+            {
+                using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return doc.RootElement.Clone();
+            }
+            catch (JsonException ex)
+            {
+                // §2: the parser's own exception does not leave the SDK.
+                throw NetworkError.FromException(ex, $"the HTTP {(int)response.StatusCode} response is not JSON");
+            }
         }
     }
 
