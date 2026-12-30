@@ -215,7 +215,8 @@ public sealed class ReplayGuard
     /// </summary>
     private bool TryRecordNonce(string nonce, DateTimeOffset now)
     {
-        DateTimeOffset newExpiry = now + _skew + _skew;
+        // One second past 2×skew: the window is closed at both ends.
+        DateTimeOffset newExpiry = now + _skew + _skew + TimeSpan.FromSeconds(1);
         bool isReplay = false;
 
         _seenNonces.AddOrUpdate(

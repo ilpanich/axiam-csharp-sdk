@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upgrade note:** `AxiamAmqpConsumer.StartAsync` now throws `ArgumentException` for a `tenantId` that is
   not a UUID (a tenant slug, for example), before it connects.
 
+### Fixed: a nonce is kept through the last instant its message is accepted
+
+- `ReplayGuard` dropped it exactly there, so a replay at that instant was accepted. It now keeps it
+  one second longer, as the other SDKs do.
+
 ## [1.8.0] - 2026-12-28
 
 ### Fixed: closing releases the refresh guard's cancellation source
