@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the two exports return their content (contract 1.76, §27.8)
+
+- `Privacy.DownloadExportAsync` and `Tenants.ExportAuditAsync` return `byte[]`, the body exactly as the
+  server sent it. Before, it was thrown away, and the personal export's link works only once.
+  **Upgrade note:** the return type changed from `Task` to `Task<byte[]>`; recompile.
+- The download is sent once: no §16 retry, and no silent repeat by the HTTP stack.
+- A broker URI that cannot be used is refused with an `ArgumentException` that repeats neither the URI
+  (it can hold a password) nor the parser's message.
+
 ### Added: contract 1.76 (CONTRACT.md §34.20)
 
 - `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/` are re-vendored; the

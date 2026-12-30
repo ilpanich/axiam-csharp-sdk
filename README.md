@@ -651,6 +651,18 @@ Three identifiers are text, not UUIDs (contract 1.76): `Users.DeleteMfaMethodAsy
 credential's id, `Privacy.WithdrawScopeConsentAsync` a client id that may be a URL, and
 `Privacy.DownloadExportAsync` the export token. Their `Guid` overloads are obsolete.
 
+Both exports return their content, byte for byte (§27.8):
+
+```csharp
+// Personal data. The link works once: store the bytes, and request a new export if the answer was lost.
+byte[] personal = await client.Management.Privacy.DownloadExportAsync(token);
+await File.WriteAllBytesAsync("export.json", personal);
+
+// The audit trail as NDJSON, held in memory; tenants.delete asks for an export made in the last 6 hours.
+byte[] trail = await client.Management.Tenants.ExportAuditAsync(tenantId);
+await File.WriteAllBytesAsync("audit.ndjson", trail);
+```
+
 ### Step-up, the choice of proof and link offers (contract 1.75)
 
 The operations above are unchanged; these are added.

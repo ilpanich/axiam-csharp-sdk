@@ -1369,6 +1369,17 @@ def path_param_names(op: dict[str, Any]) -> list[str]:
 # this path parameter is dead, and is dropped.
 ENDS_TOKENS_OF = {"service_accounts.rotate_secret": "sa_id"}
 
+# Contract 1.76, §27.8 "Raw bodies": operations §16 never retries, although they are a GET.
+RAW_BODY_NOTES = {
+    "privacy.download_export": (
+        "Returns the export, which is personal data. The link works once, so the call is sent once "
+        "and never retried (&#167;16): store the bytes, and request a new export if the answer was lost."),
+    "tenants.export_audit": (
+        "Returns the trail, which holds personal data. The whole trail is held in memory: for a very "
+        "large one, send the request yourself and stream it."),
+}
+SENT_ONCE = frozenset({"privacy.download_export"})
+
 # Path parameters that are text but shipped typed `Guid` in a release: the `Guid` signature stays
 # beside the text one, obsolete (contract 1.76). Nothing is to be added: the types come from the spec.
 LEGACY_GUID_PATH_PARAMS = frozenset({
@@ -1476,6 +1487,10 @@ def response_cs(op: dict[str, Any]) -> tuple[str, str]:
     objects -- the exact confusion §27.4 rule 4 exists to prevent.
     """
     kind, schema = op["response"]["kind"], op["response"]["schema"]
+    if kind == "bytes":
+        return "byte[]", "bytes"
+    if kind not in ("none", "object", "page", "array"):
+        raise ValueError(f"unknown response kind {kind!r} on {op['method']} {op['path']}")
     if kind == "none" or not schema:
         return "", "unit"
     model = pascal(schema)
@@ -1515,6 +1530,8 @@ def operation_doc(namespace: str, opname: str, op: dict[str, Any], method_name: 
             "read the current value first and carry over the parts you mean to keep "
             "(&#167;27.4 rule 5).")
     canonical = f"{namespace}.{opname}"
+    if canonical in RAW_BODY_NOTES:
+        lines.append("\n\n" + RAW_BODY_NOTES[canonical])
     if canonical in CALL_SITE_NOTES:
         lines.append("\n\n" + note_xml(CALL_SITE_NOTES[canonical]))
     if op["method"] != "GET":
@@ -1536,6 +1553,7 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     tags.append(
         '<returns>the page of results</returns>' if shape == "page"
         else '<returns>a task that completes when the server has answered</returns>' if shape == "unit"
+        else "<returns>the body exactly as the server sent it</returns>" if shape == "bytes"
         else '<returns>the server response</returns>')
 
     lines = xmldoc(operation_doc(namespace, opname, op, method_name), "    ", tags)
@@ -1579,8 +1597,11 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     if op["request_schema"]:
         lines.append(f'        string payload = ManagementSupport.EncodeBody("{canonical}", body);')
 
-    lines.append(f"        {'JsonElement? node = ' if shape != 'unit' else ''}"
-                 "await _transport.SendAsync(")
+    if shape == "bytes":
+        lines.append("        return await _transport.SendForBytesAsync(")
+    else:
+        lines.append(f"        {'JsonElement? node = ' if shape != 'unit' else ''}"
+                     "await _transport.SendAsync(")
     lines.append(f'            "{canonical}",')
     lines.append(f'            HttpMethod.{op["method"].capitalize() if op["method"] != "DELETE" else "Delete"},')
     lines.append(f'            "{op["path"]}",')
@@ -1590,7 +1611,11 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         lines.append(f'            ManagementSupport.EncodeStepUp("{canonical}", currentPassword),')
     else:
         lines.append("            " + ("payload," if op["request_schema"] else "null,"))
-    lines.append("            cancellationToken).ConfigureAwait(false);")
+    if canonical in SENT_ONCE:
+        lines.append("            cancellationToken,")
+        lines.append("            retryable: false).ConfigureAwait(false);")
+    else:
+        lines.append("            cancellationToken).ConfigureAwait(false);")
     if canonical in ENDS_TOKENS_OF:
         lines.append("        // §12.1 (contract 1.76): the server has ended every token of this account.")
         lines.append(f"        _transport.DropTokenOf({arg(ENDS_TOKENS_OF[canonical])});")
@@ -1804,6 +1829,8 @@ def example_for(name: str, depth: int = 0) -> Any:
 def example_response(op: dict[str, Any]) -> str:
     """The JSON body a mounted route answers this operation with, as a C# literal."""
     kind, schema = op["response"]["kind"], op["response"]["schema"]
+    if kind == "bytes":
+        return r'''"{\"name\":\"Zoë\"}\n"'''
     if kind == "none" or not schema:
         return '""'
     item = example_for(schema)
@@ -1968,7 +1995,9 @@ def emit_test() -> str:
                 lines.append(f"        var result = await {call};")
                 model = (ret[len("Page<"):-1] if shape == "page"
                          else ret[len("IReadOnlyList<"):-1] if shape == "list" else ret)
-                if shape == "one":
+                if shape == "bytes":
+                    lines.append("        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(body), result);")
+                elif shape == "one":
                     lines.append("        AssertDecodedEveryField(result, body);")
                 elif shape == "page":
                     lines.append("        string item = JsonDocument.Parse(body)"

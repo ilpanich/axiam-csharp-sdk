@@ -1,0 +1,205 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Axiam.Sdk.Core;
+using Axiam.Sdk.Management;
+using Axiam.Sdk.Options;
+using Xunit;
+
+namespace Axiam.Sdk.Tests;
+
+/// <summary>Contract 1.76, &#167;27.8 "Raw bodies": the two exports return their content.</summary>
+public class ExportBytesTests
+{
+    private const string Tenant = "11111111-1111-1111-1111-111111111111";
+    private static readonly byte[] Export = Encoding.UTF8.GetBytes("{\"name\":\"Zoë\"}\n{\"n\":2}\n");
+
+    public static TheoryData<bool> Both => new() { true, false };
+
+    private static async Task<byte[]> CallAsync(AxiamClient client, bool personal) =>
+        personal
+            ? await client.Management.Privacy.DownloadExportAsync(Guid.NewGuid().ToString("N"))
+            : await client.Management.Tenants.ExportAuditAsync(Guid.NewGuid());
+
+    /// <summary>A server that answers every request with <paramref name="status"/> and the given bytes.</summary>
+    private static async Task WithServerAsync(int status, byte[] body, int declaredLength, Func<AxiamClient, Task> test, List<string>? requests = null)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        Task serving = Task.Run(async () =>
+        {
+            while (true)
+            {
+                TcpClient tcp;
+                try
+                {
+                    tcp = await listener.AcceptTcpClientAsync();
+                }
+                catch (Exception ex) when (ex is SocketException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return;
+                }
+
+                using (tcp)
+                {
+                    NetworkStream stream = tcp.GetStream();
+                    var head = new StringBuilder();
+                    var one = new byte[1];
+                    while (!head.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal) && await stream.ReadAsync(one) == 1)
+                    {
+                        head.Append((char)one[0]);
+                    }
+
+                    requests?.Add(head.ToString());
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                        $"HTTP/1.1 {status} X\r\nContent-Type: application/x-ndjson\r\nContent-Length: {declaredLength}\r\nConnection: close\r\n\r\n"));
+                    await stream.WriteAsync(body);
+                }
+            }
+        });
+
+        var address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
+        using AxiamClient client = SignedIn(address);
+        try
+        {
+            await test(client);
+        }
+        finally
+        {
+            listener.Stop();
+            await serving;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public Task TheBodyArrivesByteForByte(bool personal) =>
+        WithServerAsync(200, Export, Export.Length, async client => Assert.Equal(Export, await CallAsync(client, personal)));
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public Task AnEmptyBodyIsAnEmptyValue(bool personal) =>
+        WithServerAsync(200, [], 0, async client => Assert.Empty(await CallAsync(client, personal)));
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public Task ATruncatedBodyIsANetworkError(bool personal) =>
+        WithServerAsync(200, Export, Export.Length + 50, async client =>
+        {
+            NetworkError error = await Assert.ThrowsAsync<NetworkError>(() => CallAsync(client, personal));
+            Assert.DoesNotContain("Zo", error.ToString(), StringComparison.Ordinal);
+        });
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public Task A404MapsAsUsual(bool personal)
+    {
+        byte[] body = Encoding.UTF8.GetBytes("{\"error\":\"not_found\"}");
+        return WithServerAsync(404, body, body.Length, async client =>
+            await Assert.ThrowsAsync<NotFoundError>(() => CallAsync(client, personal)));
+    }
+
+    /// <summary>The link is spent once the server has answered: a retry would hide the cause behind a 404.</summary>
+    [Theory]
+    [InlineData(503, 0)]
+    [InlineData(200, 50)]
+    public async Task TheDownloadIsSentOnce(int status, int missing)
+    {
+        var requests = new List<string>();
+        await WithServerAsync(
+            status, Export, Export.Length + missing,
+            async client => await Assert.ThrowsAsync<NetworkError>(() => CallAsync(client, personal: true)),
+            requests);
+
+        Assert.Single(requests);
+    }
+
+    /// <summary>Not by the HTTP stack either, which may repeat a GET when a reused connection turns out closed.</summary>
+    [Fact]
+    public async Task TheDownloadIsNotRepeatedOnAClosedReusedConnection()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var downloads = new List<string>();
+        Task serving = Task.Run(async () =>
+        {
+            while (true)
+            {
+                TcpClient tcp;
+                try
+                {
+                    tcp = await listener.AcceptTcpClientAsync();
+                }
+                catch (Exception ex) when (ex is SocketException or ObjectDisposedException or InvalidOperationException)
+                {
+                    return;
+                }
+
+                _ = Task.Run(async () =>
+                {
+                    using (tcp)
+                    {
+                        NetworkStream stream = tcp.GetStream();
+                        while (await ReadHeadAsync(stream) is { } head)
+                        {
+                            if (head.Contains("/account/export/", StringComparison.Ordinal))
+                            {
+                                lock (downloads)
+                                {
+                                    downloads.Add(head);
+                                }
+
+                                return; // closed without an answer
+                            }
+
+                            await stream.WriteAsync(Encoding.ASCII.GetBytes(
+                                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n[]"));
+                        }
+                    }
+                });
+            }
+        });
+
+        var address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
+        using AxiamClient client = SignedIn(address);
+        await client.Management.Privacy.ListConsentsAsync(); // leaves a pooled connection
+        await Assert.ThrowsAsync<NetworkError>(() => CallAsync(client, personal: true));
+        listener.Stop();
+        await serving;
+
+        Assert.Single(downloads);
+    }
+
+    private static async Task<string?> ReadHeadAsync(NetworkStream stream)
+    {
+        var head = new StringBuilder();
+        var one = new byte[1];
+        while (!head.ToString().EndsWith("\r\n\r\n", StringComparison.Ordinal))
+        {
+            if (await stream.ReadAsync(one) != 1)
+            {
+                return null;
+            }
+
+            head.Append((char)one[0]);
+        }
+
+        return head.ToString();
+    }
+
+    private static AxiamClient SignedIn(Uri address)
+    {
+        var client = new AxiamClient(address, Tenant, new AxiamClientOptions
+        {
+            BaseUrl = address,
+            TenantId = Tenant,
+            OrgId = Guid.NewGuid(),
+        });
+        var jar = (CookieContainer)typeof(AxiamClient)
+            .GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;
+        jar.Add(address, new Cookie("axiam_access", Convert.ToHexString(RandomNumberGenerator.GetBytes(16))));
+        return client;
+    }
+}

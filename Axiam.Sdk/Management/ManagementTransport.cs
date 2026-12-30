@@ -125,6 +125,39 @@ internal sealed class ManagementTransport
     }
 
     /// <summary>
+    /// <see cref="SendAsync"/> for an operation whose body is data for the caller (contract 1.76, &#167;27.8 "Raw
+    /// bodies"): returned as received, never parsed. It appears in no error, log line or telemetry.
+    /// </summary>
+    internal async Task<byte[]> SendForBytesAsync(
+        string operation,
+        HttpMethod method,
+        string pathTemplate,
+        string path,
+        IReadOnlyDictionary<string, string?>? query,
+        string? body,
+        CancellationToken cancellationToken,
+        bool retryable = true)
+    {
+        _throwIfDisposed();
+        RequireSession(operation);
+
+        Task<byte[]> Once(int attempt) => ExchangeAsync(
+            operation, method, pathTemplate, path, query, body, attempt,
+            static (_, response, token) => response.Content.ReadAsByteArrayAsync(token),
+            cancellationToken,
+            sentOnce: !retryable);
+
+        if (method != HttpMethod.Get || !retryable)
+        {
+            return await Once(1).ConfigureAwait(false);
+        }
+
+        return await RetryPolicy.ExecuteAsync(
+            operation, _options, _telemetry, _jitter, Once, cancellationToken,
+            retryable: e => e is not ValidationError).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// §27.4 rule 1: no session means no wire call.
     /// </summary>
     /// <remarks>
@@ -143,7 +176,7 @@ internal sealed class ManagementTransport
         }
     }
 
-    private async Task<JsonElement?> AttemptAsync(
+    private Task<JsonElement?> AttemptAsync(
         string operation,
         HttpMethod method,
         string pathTemplate,
@@ -151,7 +184,21 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         int attempt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        ExchangeAsync(operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken);
+
+    /// <summary>One attempt: the request, the refusal mapping, and <paramref name="read"/> for a success.</summary>
+    private async Task<T> ExchangeAsync<T>(
+        string operation,
+        HttpMethod method,
+        string pathTemplate,
+        string path,
+        IReadOnlyDictionary<string, string?>? query,
+        string? body,
+        int attempt,
+        Func<string, HttpResponseMessage, CancellationToken, Task<T>> read,
+        CancellationToken cancellationToken,
+        bool sentOnce = false)
     {
         var url = new StringBuilder(path);
         if (query is not null)
@@ -173,6 +220,12 @@ internal sealed class ManagementTransport
         if (body is not null)
         {
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
+        else if (sentOnce)
+        {
+            // SocketsHttpHandler repeats a request without content when a reused connection turns out closed.
+            // An empty content, once it is being sent, is not repeated: what must go out once does (§16).
+            request.Content = new ByteArrayContent([]);
         }
 
         // §19.1: the label is the TEMPLATE, never the substituted path — a label
@@ -206,7 +259,7 @@ internal sealed class ManagementTransport
             }
 
             span.End((int)response.StatusCode, TelemetryOutcome.Success);
-            return await ReadBodyAsync(operation, response, cancellationToken).ConfigureAwait(false);
+            return await read(operation, response, cancellationToken).ConfigureAwait(false);
         }
     }
 

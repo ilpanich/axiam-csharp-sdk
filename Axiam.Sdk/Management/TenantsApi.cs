@@ -224,18 +224,22 @@ public sealed class TenantsApi
     /// Issues <c>POST /api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export</c>.
     /// </para>
     /// <para>
+    /// Returns the trail, which holds personal data. The whole trail is held in memory: for a
+    /// very large one, send the request yourself and stream it.
+    /// </para>
+    /// <para>
     /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including
     /// the ones that look idempotent.
     /// </para>
     /// </remarks>
     /// <param name="tenantId">the tenant id to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
-    /// <returns>a task that completes when the server has answered</returns>
-    public async Task ExportAuditAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    /// <returns>the body exactly as the server sent it</returns>
+    public async Task<byte[]> ExportAuditAsync(Guid tenantId, CancellationToken cancellationToken = default)
     {
         Guid orgId = ManagementSupport.ResolveOrg(_transport, _scope, "tenants.export_audit");
         string path = $"/api/v1/organizations/{orgId}/tenants/{tenantId}/audit-export";
-        await _transport.SendAsync(
+        return await _transport.SendForBytesAsync(
             "tenants.export_audit",
             HttpMethod.Post,
             "/api/v1/organizations/{org_id}/tenants/{tenant_id}/audit-export",

@@ -78,21 +78,27 @@ public sealed class PrivacyApi
     /// <para>
     /// Issues <c>GET /api/v1/account/export/{token}</c>.
     /// </para>
+    /// <para>
+    /// Returns the export, which is personal data. The link works once, so the call is sent
+    /// once and never retried (&#167;16): store the bytes, and request a new export if the
+    /// answer was lost.
+    /// </para>
     /// </remarks>
     /// <param name="token">the token to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
-    /// <returns>a task that completes when the server has answered</returns>
-    public async Task DownloadExportAsync(string token, CancellationToken cancellationToken = default)
+    /// <returns>the body exactly as the server sent it</returns>
+    public async Task<byte[]> DownloadExportAsync(string token, CancellationToken cancellationToken = default)
     {
         string path = $"/api/v1/account/export/{ManagementSupport.PathSegment("privacy.download_export", "token", token)}";
-        await _transport.SendAsync(
+        return await _transport.SendForBytesAsync(
             "privacy.download_export",
             HttpMethod.Get,
             "/api/v1/account/export/{token}",
             path,
             null,
             null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            retryable: false).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -100,9 +106,9 @@ public sealed class PrivacyApi
     /// </summary>
     /// <param name="token">the token to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
-    /// <returns>a task that completes when the server has answered</returns>
+    /// <returns>the body exactly as the server sent it</returns>
     [Obsolete("DownloadExportAsync(Guid) cannot name every value: use the overload that takes text", error: false)]
-    public Task DownloadExportAsync(Guid token, CancellationToken cancellationToken = default) =>
+    public Task<byte[]> DownloadExportAsync(Guid token, CancellationToken cancellationToken = default) =>
         DownloadExportAsync(token.ToString(), cancellationToken);
 
     /// <summary>

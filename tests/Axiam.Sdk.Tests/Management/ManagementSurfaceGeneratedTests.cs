@@ -122,9 +122,10 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Tenants_ExportAudit()
     {
-        string body = "";
+        string body = "{\"name\":\"Zoë\"}\n";
         Mount("POST", $"/api/v1/organizations/{OrgId}/tenants/{ExampleId}/audit-export", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId)));
+        var result = await Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(body), result);
     }
 
     /// <summary>Exercises users.list.</summary>
@@ -2142,9 +2143,10 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Privacy_DownloadExport()
     {
-        string body = "";
+        string body = "{\"name\":\"Zoë\"}\n";
         Mount("GET", $"/api/v1/account/export/activation", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.DownloadExportAsync(token: "activation")));
+        var result = await Client.Management.Privacy.DownloadExportAsync(token: "activation");
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(body), result);
     }
 
     /// <summary>Exercises privacy.request_delete.</summary>
