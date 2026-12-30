@@ -535,6 +535,7 @@ public sealed class ManifestAdditionsTests
         Task<ApplyReport> apply = client.Management.Manifest.ApplyAsync(manifest, cancel.Token);
         await fake.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
         await cancel.CancelAsync();
+        fake.ReleaseUnassign.TrySetResult();
         return await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
     }
 
@@ -557,6 +558,30 @@ public sealed class ManifestAdditionsTests
         OperationCanceledException error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
 
         Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Equal(seeded, Assert.Single(fake.Assignments));
+    }
+
+    /// <summary>§27.6.1: an aborted request is not undone, so the unassign's answer is waited for.</summary>
+    [Fact]
+    public async Task NothingIsSentUntilAHeldUnassignIsAnswered()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        fake.HoldUnassign = true;
+        using var cancel = new CancellationTokenSource();
+        Task<ApplyReport> apply = client.Management.Manifest.ApplyAsync(manifest, cancel.Token);
+        await fake.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        int sent = fake.Requests.Count;
+
+        await cancel.CancelAsync();
+        await Task.Delay(TimeSpan.FromMilliseconds(300));
+
+        Assert.Equal(sent, fake.Requests.Count);
+        Assert.False(apply.IsCompleted, "the caller waits for the answer");
+        fake.ReleaseUnassign.SetResult();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
+        Assert.Equal(1, Posts(fake));
         Assert.Equal(seeded, Assert.Single(fake.Assignments));
     }
 
@@ -641,10 +666,12 @@ public sealed class ManifestAdditionsTests
         using var cancel = new CancellationTokenSource();
         fake.CancelThenAnswerUnassign = (cancel, status);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
 
         Assert.Equal(1, Posts(fake));
+        // The restore's 409 says the binding was there then, not that it stays.
+        Assert.Contains("not known", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1561,8 +1588,10 @@ public sealed class ManifestAdditionsTests
         /// <summary>Completes when the server is holding a request it will not answer.</summary>
         internal readonly TaskCompletionSource Held = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        /// <summary>Carries the next unassign out and never answers it.</summary>
+        /// <summary>Holds the next unassign until <see cref="ReleaseUnassign"/> completes.</summary>
         internal bool HoldUnassign;
+
+        internal readonly TaskCompletionSource ReleaseUnassign = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Holds the next assign without carrying it out.</summary>
         internal bool HoldNextAssign;
@@ -1935,12 +1964,15 @@ public sealed class ManifestAdditionsTests
 
                     Guid? resourceId = ParseQueryGuid(query, "resource_id");
                     int before = Assignments.Count;
-                    Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);
                     if (HoldUnassign)
                     {
+                        // As a server does: it goes on with the removal and answers when it is done.
                         HoldUnassign = false;
-                        await HoldAsync(cancellationToken).ConfigureAwait(false);
+                        Held.TrySetResult();
+                        await ReleaseUnassign.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
                     }
+
+                    Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);
 
                     if (CancelOnUnassign is { } onUnassign)
                     {

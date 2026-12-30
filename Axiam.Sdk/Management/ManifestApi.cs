@@ -1421,8 +1421,8 @@ public sealed class ManifestApi
     /// </summary>
     /// <remarks>
     /// Contract 1.76: once the unassign is sent, a cancelled caller does not leave the subject without
-    /// the role. The pair is ended with a restore the cancellation does not reach, each request bounded
-    /// by the request timeout; then the caller gets its cancellation. Closing or signing out refuses what
+    /// the role. The unassign is not aborted; after its answer the pair is ended with requests the
+    /// cancellation does not reach, each bounded by the request timeout; then the caller gets its cancellation. Closing or signing out refuses what
     /// is left (the plan's session pin).
     /// </remarks>
     private async Task RebindAsync(SubjectKind kind, Guid subjectId, RebindSpec rebind, Resolved res, CancellationToken token)
@@ -1440,22 +1440,24 @@ public sealed class ManifestApi
                 deadline.Token).ConfigureAwait(false);
         }
 
-        // The restore of a cancelled pair. A 409 says the subject already holds a binding on that scope.
-        async Task RestoreAfterCancellationAsync()
+        // The restore of a cancelled pair. A 409 says the subject holds a binding on that scope: after an
+        // answered unassign that is the end of it; after an unanswered one the removal may still follow.
+        async Task RestoreAfterCancellationAsync(bool withoutKnowing = false)
         {
             try
             {
                 await RestoreAsync().ConfigureAwait(false);
             }
-            catch (ConflictError)
+            catch (ConflictError) when (!withoutKnowing)
             {
             }
             catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
             {
+                string why = ex is ConflictError
+                    ? "the unassign was not answered, so it is not known whether the subject still holds the binding"
+                    : "the restore FAILED — the subject may hold NEITHER the previous nor the new binding";
                 throw new OperationCanceledException(
-                    $"the apply was cancelled during a rebind and the restore FAILED — the subject may hold NEITHER the previous nor the new binding ({binding})",
-                    ex,
-                    token);
+                    $"the apply was cancelled during a rebind and {why} ({binding})", ex, token);
             }
         }
 
@@ -1463,14 +1465,40 @@ public sealed class ManifestApi
         token.ThrowIfCancellationRequested();
 
         bool removed;
-        try
+        // Not the caller's token: an aborted request is not undone, and a restore sent while the server
+        // still works on the unassign is overtaken by it. The answer is waited for, up to the deadline.
+        using (var own = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout)))
         {
-            removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
+            try
+            {
+                removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, own.Token)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception ex) when (token.IsCancellationRequested
+                && ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
+            {
+                if (MayHaveBeenRemoved(ex))
+                {
+                    await RestoreAfterCancellationAsync(withoutKnowing: true).ConfigureAwait(false);
+                }
+
+                throw new OperationCanceledException("the apply was cancelled during a rebind", ex, token);
+            }
+            catch (OperationCanceledException ex) when (own.IsCancellationRequested)
+            {
+                throw NetworkError.FromException(ex, "the unassign was not answered within the deadline");
+            }
         }
-        catch (Exception ex) when (token.IsCancellationRequested && MayHaveBeenRemoved(ex))
+
+        if (token.IsCancellationRequested)
         {
-            await RestoreAfterCancellationAsync().ConfigureAwait(false);
-            throw new OperationCanceledException("the apply was cancelled during a rebind", ex, token);
+            // Answered: restore what was removed. After a 404 there is nothing to restore.
+            if (removed)
+            {
+                await RestoreAfterCancellationAsync().ConfigureAwait(false);
+            }
+
+            token.ThrowIfCancellationRequested();
         }
 
         try

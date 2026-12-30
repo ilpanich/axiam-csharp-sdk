@@ -2700,8 +2700,9 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
   calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
   grant, losing it widens access meanwhile. **Cancelling `ApplyAsync` during the pair** (contract
-  1.76) does not leave the subject without the role: the previous binding is restored with requests the
-  cancellation does not reach, each bounded by `RequestTimeout`, and then the call throws
+  1.76) does not leave the subject without the role: an unassign that was sent is not aborted but waited
+  for, then the previous binding is restored with requests the cancellation does not reach (each bounded
+  by `RequestTimeout`), and then the call throws
   `OperationCanceledException`, whose message and `InnerException` say so if the restore failed.
   Nothing is restored after a definite refusal of the unassign. Closing the client, signing out or
   signing in as somebody else ends the pair as well, and what is left of it is refused locally: an
