@@ -42,6 +42,9 @@ public sealed class PlatformApi
     /// <para>
     /// Issues <c>GET /health</c>.
     /// </para>
+    /// <para>
+    /// Needs no session: it is sent without one (&#167;27.4 rule 1).
+    /// </para>
     /// </remarks>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
@@ -55,13 +58,19 @@ public sealed class PlatformApi
             path,
             null,
             null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            authenticated: false).ConfigureAwait(false);
         return ManagementSupport.Decode<HealthResponse>("platform.health", node);
     }
 
     /// <summary>
     /// Issues <c>GET /ready</c>.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Needs no session: it is sent without one (&#167;27.4 rule 1).
+    /// </para>
+    /// </remarks>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
     public async Task<ReadyResponse> ReadyAsync(CancellationToken cancellationToken = default)
@@ -74,7 +83,8 @@ public sealed class PlatformApi
             path,
             null,
             null,
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            authenticated: false).ConfigureAwait(false);
         return ManagementSupport.Decode<ReadyResponse>("platform.ready", node);
     }
 

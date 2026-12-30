@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: health, readiness and the cancel link need no session (contract 1.76, §27.4)
+
+- `Platform.HealthAsync`, `Platform.ReadyAsync` and `Privacy.CancelDeleteAsync` were refused with `AuthError`
+  without a session, so the owner of an account marked for deletion could not cancel it. They are sent now,
+  and a `401` to them starts no refresh.
+- A sign-in answered `200` with a session and a body that is not JSON succeeds again.
+
 ### Security: a private broker CA no longer accepts a certificate that is not for a server
 
 - With a `brokerCaCertificate`, the AMQP connection accepted a broker certificate whose extended key usage

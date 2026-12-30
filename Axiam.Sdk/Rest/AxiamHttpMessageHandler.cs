@@ -214,6 +214,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
     private static readonly HttpRequestOptionsKey<bool> RetryMarkerKey = new("axiam-sdk-retried-once");
 
+    /// <summary>Set on a request of an operation that needs no session (CONTRACT.md &#167;27.4 rule 1).</summary>
+    internal static readonly HttpRequestOptionsKey<bool> NeedsNoSessionKey = new("axiam-sdk-needs-no-session");
+
     private readonly CookieContainer _cookieContainer;
     private readonly Uri _baseUri;
     private readonly string _tenantId;
@@ -372,7 +375,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // attempt that could only ever fail.
         string? path = request.RequestUri?.AbsolutePath;
         bool isRefreshExemptCall = _staticBearerToken is not null
-            || (path is not null && IsReactiveRefreshExemptPath(path));
+            || (path is not null && IsReactiveRefreshExemptPath(path))
+            // §27.4 rule 1: without a session there is nothing a 401 could refresh.
+            || (request.Options.TryGetValue(NeedsNoSessionKey, out bool open) && open && !HoldsSessionCredential);
 
         // Buffer the body up front (needed to build a single retry-clone below; every
         // request body this SDK sends is a small, fully-materialized JSON payload, not

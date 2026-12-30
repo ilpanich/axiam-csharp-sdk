@@ -655,6 +655,9 @@ Three calls put a single-use secret in the URL (`PasswordResetContextAsync`, `Pr
 `Privacy.DownloadExportAsync`). No SDK error shows it. If you run the SDK through `IHttpClientFactory`, its
 logger writes request URLs: set the `System.Net.Http.HttpClient` log category to `Warning`.
 
+`Privacy.CancelDeleteAsync`, `Platform.HealthAsync` and `Platform.ReadyAsync` need no session: the owner of an
+account marked for deletion, who cannot sign in, cancels with a new client and the token of the mail.
+
 Both exports return their content, byte for byte (§27.8):
 
 ```csharp

@@ -1559,7 +1559,10 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         else "<returns>the body exactly as the server sent it</returns>" if shape == "bytes"
         else '<returns>the server response</returns>')
 
-    lines = xmldoc(operation_doc(namespace, opname, op, method_name), "    ", tags)
+    doc = operation_doc(namespace, opname, op, method_name)
+    if op.get("authenticated") is False:
+        doc += "\n\nNeeds no session: it is sent without one (&#167;27.4 rule 1)."
+    lines = xmldoc(doc, "    ", tags)
     signature = ", ".join(f'{p["type"]} {p["name"]}{p["default"]}' for p in params)
     declared = "Task" if shape == "unit" else f"Task<{ret}>"
     lines.append(f"    public async {declared} {method_name}Async({signature})")
@@ -1614,9 +1617,12 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         lines.append(f'            ManagementSupport.EncodeStepUp("{canonical}", currentPassword),')
     else:
         lines.append("            " + ("payload," if op["request_schema"] else "null,"))
-    if canonical in SENT_ONCE:
+    # §27.4 rule 1: an operation the registry marks as unauthenticated needs no session.
+    options = (["retryable: false"] if canonical in SENT_ONCE else []) \
+        + (["authenticated: false"] if op.get("authenticated") is False else [])
+    if options:
         lines.append("            cancellationToken,")
-        lines.append("            retryable: false).ConfigureAwait(false);")
+        lines.append(f"            {', '.join(options)}).ConfigureAwait(false);")
     else:
         lines.append("            cancellationToken).ConfigureAwait(false);")
     if canonical in ENDS_TOKENS_OF:

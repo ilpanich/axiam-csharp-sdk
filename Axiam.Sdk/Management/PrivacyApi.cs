@@ -155,6 +155,9 @@ public sealed class PrivacyApi
     /// <para>
     /// Issues <c>GET /api/v1/auth/account/delete/cancel</c>.
     /// </para>
+    /// <para>
+    /// Needs no session: it is sent without one (&#167;27.4 rule 1).
+    /// </para>
     /// </remarks>
     /// <param name="token">the optional token filter, or <c>null</c> to omit it.</param>
     /// <param name="cancellationToken">cancels the request.</param>
@@ -171,7 +174,7 @@ public sealed class PrivacyApi
             query,
             null,
             cancellationToken,
-            retryable: false).ConfigureAwait(false);
+            retryable: false, authenticated: false).ConfigureAwait(false);
     }
 
     /// <summary>

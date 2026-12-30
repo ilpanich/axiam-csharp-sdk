@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Rest;
 
 namespace Axiam.Sdk.Management;
 
@@ -86,6 +87,10 @@ internal sealed class ManagementTransport
     /// <param name="retryable">
     /// <c>false</c> sends a GET exactly once instead of under the &#167;16.2 retry policy.
     /// </param>
+    /// <param name="authenticated">
+    /// <c>false</c> for an operation that needs no session (&#167;27.4 rule 1): it is sent without one, and a
+    /// <c>401</c> to it then starts no refresh.
+    /// </param>
     /// <returns>The parsed response body, or <c>null</c> for a 204 or empty body.</returns>
     internal async Task<JsonElement?> SendAsync(
         string operation,
@@ -95,10 +100,14 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         CancellationToken cancellationToken,
-        bool retryable = true)
+        bool retryable = true,
+        bool authenticated = true)
     {
         _throwIfDisposed();
-        RequireSession(operation);
+        if (authenticated)
+        {
+            RequireSession(operation);
+        }
 
         // §27.4 rule 8: every GET here is read-only and therefore retry-eligible under
         // §16.2; every POST, PUT, PATCH and DELETE is not — including the ones that look
@@ -108,7 +117,7 @@ internal sealed class ManagementTransport
         // 400, 401, 403, 409 or 429, a GET included, so the one that reads is sent once too.
         if (method != HttpMethod.Get || !retryable)
         {
-            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken, sentOnce: !retryable)
+            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken, sentOnce: !retryable, authenticated)
                 .ConfigureAwait(false);
         }
 
@@ -117,7 +126,7 @@ internal sealed class ManagementTransport
             _options,
             _telemetry,
             _jitter,
-            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken, sentOnce: !retryable),
+            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken, sentOnce: !retryable, authenticated),
             cancellationToken,
             // A rejected body is not a transient fault: the same bytes earn the same
             // refusal, three times as slowly.
@@ -136,16 +145,21 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         CancellationToken cancellationToken,
-        bool retryable = true)
+        bool retryable = true,
+        bool authenticated = true)
     {
         _throwIfDisposed();
-        RequireSession(operation);
+        if (authenticated)
+        {
+            RequireSession(operation);
+        }
 
         Task<byte[]> Once(int attempt) => ExchangeAsync(
             operation, method, pathTemplate, path, query, body, attempt,
             static (_, response, token) => response.Content.ReadAsByteArrayAsync(token),
             cancellationToken,
-            sentOnce: !retryable);
+            sentOnce: !retryable,
+            authenticated: authenticated);
 
         if (method != HttpMethod.Get || !retryable)
         {
@@ -158,7 +172,7 @@ internal sealed class ManagementTransport
     }
 
     /// <summary>
-    /// §27.4 rule 1: no session means no wire call.
+    /// §27.4 rule 1: no session means no wire call, for every operation that needs one.
     /// </summary>
     /// <remarks>
     /// Refused here, once, rather than in 190 generated operations — and refused BEFORE
@@ -185,9 +199,11 @@ internal sealed class ManagementTransport
         string? body,
         int attempt,
         CancellationToken cancellationToken,
-        bool sentOnce) =>
+        bool sentOnce,
+        bool authenticated) =>
         ExchangeAsync(
-            operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken, sentOnce);
+            operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken, sentOnce,
+            authenticated);
 
     /// <summary>One attempt: the request, the refusal mapping, and <paramref name="read"/> for a success.</summary>
     private async Task<T> ExchangeAsync<T>(
@@ -200,7 +216,8 @@ internal sealed class ManagementTransport
         int attempt,
         Func<string, HttpResponseMessage, CancellationToken, Task<T>> read,
         CancellationToken cancellationToken,
-        bool sentOnce = false)
+        bool sentOnce = false,
+        bool authenticated = true)
     {
         var url = new StringBuilder(path);
         if (query is not null)
@@ -228,6 +245,11 @@ internal sealed class ManagementTransport
             // SocketsHttpHandler repeats a request without content when a reused connection turns out closed.
             // An empty content, once it is being sent, is not repeated: what must go out once does (§16).
             request.Content = new ByteArrayContent([]);
+        }
+
+        if (!authenticated)
+        {
+            request.Options.Set(AxiamHttpMessageHandler.NeedsNoSessionKey, true);
         }
 
         // §19.1: the label is the TEMPLATE, never the substituted path — a label
