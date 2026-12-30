@@ -130,6 +130,17 @@ static async Task CompleteTheCallbackAsync(
             Configuration = config,
         });
         Console.WriteLine($"signed in, id token subject: {tokens.IdClaims?.Sub ?? "(none)"}");
+
+        // §12.7: later, to end the session. Without a valid id_token_hint for the browser's current
+        // session, AXIAM (1.9.0) asks the person "Do you want to sign out?". They may stay signed
+        // in, so your post_logout_redirect_uri is not certain to be called.
+        if (tokens.IdToken is { } idToken)
+        {
+            string logoutUrl = await client.LogoutUrlAsync(new LogoutUrlParams(
+                idToken, PostLogoutRedirectUri: "https://app.example.com/", Configuration: config));
+            // Redirect the browser there. Do not log it: it carries the ID token.
+            Console.WriteLine($"logout URL built ({logoutUrl.Length} characters)");
+        }
     }
     catch (Exception e) when (e is NetworkError or AuthError or OAuthProtocolError)
     {
