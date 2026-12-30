@@ -1635,7 +1635,7 @@ public sealed partial class AxiamClient : IDisposable
         {
             wire = await ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
         }
-        catch (JsonException)
+        catch (NetworkError)
         {
             // The login already succeeded; the scope is not worth failing it over.
             return (false, null);

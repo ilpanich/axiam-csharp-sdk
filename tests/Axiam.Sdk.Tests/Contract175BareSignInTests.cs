@@ -89,6 +89,34 @@ public sealed class Contract175BareSignInTests : IDisposable
     public static TheoryData<string> KindNames => new(Kinds.Keys);
 
     [Theory]
+    [InlineData("login")]
+    [InlineData("verifyMfa")]
+    [InlineData("opaque")]
+    [InlineData("mfaSetupConfirm")]
+    [InlineData("passkeySetup")]
+    public async Task ASignInAnsweredWithAnUnreadableBodyStillSucceeds(string kind)
+    {
+        string path = kind == "passkeySetup" ? "/api/v1/auth/webauthn/setup/register/finish" : Kinds[kind].Path;
+        _answer = request => request.Path == path
+            ? new ServerReply(200, "<html>", $"Set-Cookie: axiam_access={Jwt()}; Path=/")
+            : null;
+        using AxiamClient client = Client();
+
+        LoginResult result = kind switch
+        {
+            "login" => await client.LoginAsync("a@example.com", "pw"),
+            "verifyMfa" => await client.VerifyMfaAsync(Sensitive.Of("t"), "000000"),
+            "opaque" => await client.LoginOpaqueAsync("a@example.com", "pw".ToCharArray()),
+            "mfaSetupConfirm" => await client.MfaSetupConfirmAsync(Sensitive.Of("t"), "000000"),
+            _ => await client.WebauthnSetupRegisterFinishAsync(Sensitive.Of("t"), Sensitive.Of("c"), "key", Ceremony),
+        };
+
+        Assert.False(result.MfaRequired);
+        Assert.Null(result.Scope);
+        Assert.NotEmpty(_wire.For(path));
+    }
+
+    [Theory]
     [MemberData(nameof(KindNames))]
     public async Task ASignInSendsNothingOfThePreviousSession(string kind)
     {
