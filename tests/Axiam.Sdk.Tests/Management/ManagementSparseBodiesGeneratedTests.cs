@@ -472,6 +472,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateDirectoryConfig { Kind = DirectoryKind.OpenLdap },
             "kind");
         AssertKeys(
+            new UpdateDirectoryConfig { LinkDeletionGraceDays = 1 },
+            "link_deletion_grace_days");
+        AssertKeys(
             new UpdateDirectoryConfig { StartTls = true },
             "start_tls");
         AssertKeys(
@@ -503,6 +506,7 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 GroupNestingDepth = 1,
                 JitProvisioning = true,
                 Kind = DirectoryKind.OpenLdap,
+                LinkDeletionGraceDays = 1,
                 StartTls = true,
                 SyncIntervalSecs = 1L,
                 TrustAnchorsPem = Array.Empty<string>(),
@@ -512,8 +516,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             },
             "base_dn", "bind_dn", "bind_secret", "enabled", "group_base_dn",
             "group_filter", "group_mappings", "group_member_attribute", "group_nesting_depth",
-            "jit_provisioning", "kind", "start_tls", "sync_interval_secs",
-            "trust_anchors_pem", "url", "user_attribute_map", "user_filter");
+            "jit_provisioning", "kind", "link_deletion_grace_days", "start_tls",
+            "sync_interval_secs", "trust_anchors_pem", "url", "user_attribute_map",
+            "user_filter");
         AssertKeys(new UpdateDirectoryConfig());
         // §27.4 rule 5: an explicit null is sent as null, not omitted.
         AssertJson(new UpdateDirectoryConfig { GroupBaseDn = JsonNullable<string>.Null },

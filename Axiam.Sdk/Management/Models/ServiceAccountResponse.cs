@@ -59,6 +59,13 @@ public sealed record ServiceAccountResponse
     public required Guid TenantId { get; init; }
 
     /// <summary>
+    /// Set by a rotation of the secret: a token of this account issued in this second or before
+    /// is refused. Absent while the secret was never rotated.
+    /// </summary>
+    [JsonPropertyName("tokens_valid_after")]
+    public DateTimeOffset? TokensValidAfter { get; init; }
+
+    /// <summary>
     /// the server's updated_at field
     /// </summary>
     [JsonPropertyName("updated_at")]

@@ -183,9 +183,15 @@ public sealed class ServiceAccountsApi
     }
 
     /// <summary>
-    /// Issues <c>POST /api/v1/service-accounts/{sa_id}/rotate-secret</c>.
+    /// Issues a new client secret and ends the old one. Every access token the account holds
+    /// ends too, within about five seconds, whichever credential it was issued for; a caller
+    /// that rotates its own secret has to sign in again. A sign-in within the next two seconds
+    /// is answered once those have passed.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Issues <c>POST /api/v1/service-accounts/{sa_id}/rotate-secret</c>.
+    /// </para>
     /// <para>
     /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including
     /// the ones that look idempotent.

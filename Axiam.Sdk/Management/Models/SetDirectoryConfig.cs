@@ -103,6 +103,13 @@ public sealed record SetDirectoryConfig
     public required DirectoryKind Kind { get; init; }
 
     /// <summary>
+    /// Days the sign-in links of an account whose entry vanished are kept; <c>0</c> deletes
+    /// them at the next full sync run. Defaults to 7.
+    /// </summary>
+    [JsonPropertyName("link_deletion_grace_days")]
+    public int? LinkDeletionGraceDays { get; init; }
+
+    /// <summary>
     /// Upgrade an <c>ldap://</c> connection with StartTLS before any bind.
     /// </summary>
     [JsonPropertyName("start_tls")]

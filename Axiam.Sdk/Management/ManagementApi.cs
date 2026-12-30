@@ -12,7 +12,7 @@ using System.Text.Json.Serialization;
 namespace Axiam.Sdk.Management;
 
 /// <summary>
-/// The CONTRACT.md &#167;27 management API: 207 operations across 29 namespaces.
+/// The CONTRACT.md &#167;27 management API: 216 operations across 30 namespaces.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -21,8 +21,8 @@ namespace Axiam.Sdk.Management;
 /// </para>
 /// <para>
 /// The namespaces are grouped behind this one accessor rather than added to AxiamClient
-/// directly: &#167;27.2's own argument for handles is that a flat surface of 207 methods buries
-/// the twenty a given caller needs, and hanging 29 more members off AxiamClient would do to it
+/// directly: &#167;27.2's own argument for handles is that a flat surface of 216 methods buries
+/// the twenty a given caller needs, and hanging 30 more members off AxiamClient would do to it
 /// exactly what the handles exist to prevent.
 /// </para>
 /// </remarks>
@@ -204,6 +204,16 @@ public sealed class ManagementApi
     /// </para>
     /// </remarks>
     public EmailConfigApi EmailConfig => new(_transport, new NamespaceScope());
+
+    /// <summary>
+    /// The email_templates operations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Acquiring the handle performs no I/O (&#167;27.2 rule 1).
+    /// </para>
+    /// </remarks>
+    public EmailTemplatesApi EmailTemplates => new(_transport, new NamespaceScope());
 
     /// <summary>
     /// The directory operations.

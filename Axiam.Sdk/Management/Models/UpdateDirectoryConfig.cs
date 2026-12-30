@@ -102,6 +102,12 @@ public sealed record UpdateDirectoryConfig
     public DirectoryKind? Kind { get; init; }
 
     /// <summary>
+    /// See [<c>SetDirectoryConfig::link_deletion_grace_days</c>].
+    /// </summary>
+    [JsonPropertyName("link_deletion_grace_days")]
+    public int? LinkDeletionGraceDays { get; init; }
+
+    /// <summary>
     /// See [<c>SetDirectoryConfig::start_tls</c>].
     /// </summary>
     [JsonPropertyName("start_tls")]

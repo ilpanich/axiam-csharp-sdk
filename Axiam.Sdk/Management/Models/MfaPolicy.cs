@@ -17,7 +17,8 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record MfaPolicy
 {
     /// <summary>
-    /// the server's mfa_challenge_lifetime_secs field
+    /// Stored and returned by the settings API, but not read by the server: the deployment's
+    /// <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c> applies.
     /// </summary>
     [JsonPropertyName("mfa_challenge_lifetime_secs")]
     public required long MfaChallengeLifetimeSecs { get; init; }

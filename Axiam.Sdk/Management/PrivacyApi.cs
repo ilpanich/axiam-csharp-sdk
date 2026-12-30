@@ -183,6 +183,36 @@ public sealed class PrivacyApi
     }
 
     /// <summary>
+    /// The client is looked up in the caller's own tenant, so another tenant's client is
+    /// answered exactly like an unknown one. A [<c>ConsoleSignIn</c>], like the grant the
+    /// screen goes on to record.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>GET /api/v1/account/consents/oidc-client</c>.
+    /// </para>
+    /// </remarks>
+    /// <param name="clientId">the optional client id filter, or <c>null</c> to omit it.</param>
+    /// <param name="redirectUri">the optional redirect uri filter, or <c>null</c> to omit
+    ///     it.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<ConsentClientInfo> GetOidcConsentClientAsync(string? clientId = null, string? redirectUri = null, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/account/consents/oidc-client";
+        Dictionary<string, string?> query = new Dictionary<string, string?>(StringComparer.Ordinal) { ["client_id"] = clientId, ["redirect_uri"] = redirectUri };
+        JsonElement? node = await _transport.SendAsync(
+            "privacy.get_oidc_consent_client",
+            HttpMethod.Get,
+            "/api/v1/account/consents/oidc-client",
+            path,
+            query,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<ConsentClientInfo>("privacy.get_oidc_consent_client", node);
+    }
+
+    /// <summary>
     /// What the SPA's consent screen calls when the end user says yes. Everything it accepts is
     /// checked against the registration rather than taken on trust, because a consent record is
     /// the thing UserInfo releases personal data on the strength of: * the scopes must be

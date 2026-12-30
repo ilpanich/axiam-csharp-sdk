@@ -93,6 +93,13 @@ public sealed record DirectoryConfig
     public required DirectoryKind Kind { get; init; }
 
     /// <summary>
+    /// Days the sign-in links of an account are kept after the sync first found its entry gone.
+    /// <c>0</c>: the next full run deletes them. The account is deactivated at once either way.
+    /// </summary>
+    [JsonPropertyName("link_deletion_grace_days")]
+    public int? LinkDeletionGraceDays { get; init; }
+
+    /// <summary>
     /// Upgrade an <c>ldap://</c> connection with StartTLS before any bind.
     /// </summary>
     [JsonPropertyName("start_tls")]

@@ -18,6 +18,14 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record AccountLockReport
 {
     /// <summary>
+    /// The address changes of the seven days before the report, oldest first (#1102), at most
+    /// 50. For the reviewer to read; the unlock takes no address from it. Empty for a report
+    /// filed before schema v148.
+    /// </summary>
+    [JsonPropertyName("address_history")]
+    public IReadOnlyList<AddressChange>? AddressHistory { get; init; }
+
+    /// <summary>
     /// The email change the report is about.
     /// </summary>
     [JsonPropertyName("change_id")]
