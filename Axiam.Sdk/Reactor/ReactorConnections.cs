@@ -116,6 +116,12 @@ public static class ReactorConnections
                 "the broker URI cannot be used: check its user info, host and path", nameof(amqpUri));
         }
 
+        // "amqps:///vhost" parses, and the library would then dial its own default, localhost as guest.
+        if (uri.Host.Length == 0)
+        {
+            throw new ArgumentException("the broker URI names no host", nameof(amqpUri));
+        }
+
         factory.Ssl.Enabled = true;
         // The name the certificate must match. Taken from the URI rather than
         // left to default, because a mismatch here is the failure hostname

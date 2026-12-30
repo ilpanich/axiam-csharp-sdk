@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lacks `serverAuth` (for example `clientAuth` only). It is refused now, as REST and gRPC already did; a
   certificate without any extended key usage is still accepted.
 
+### Security: discovery and broker URIs (contract 1.76)
+
+- A discovery request (`/.well-known/…`) carries no bearer token.
+- A broker URI without a host (`amqps:///vhost`) is refused; it used to dial `localhost` with an empty
+  server name. **Upgrade note:** name the host.
+- No redirect is followed, discovery and JWKS included (now under test).
+
 ### Fixed: the two exports return their content (contract 1.76, §27.8)
 
 - `Privacy.DownloadExportAsync` and `Tenants.ExportAuditAsync` return `byte[]`, the body exactly as the

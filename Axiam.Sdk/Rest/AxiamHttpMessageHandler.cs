@@ -697,7 +697,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // A header the caller put on this one request itself (an RFC 7591 initial access token or
         // an RFC 7592 registration_access_token, §28.12) is left exactly as it is: this branch
         // neither adds nor removes an Authorization header.
+        // §12.1 rule 3 (contract 1.76): nor to a discovery document, which is public.
         string? access = IsOAuth2EndpointPath(request.RequestUri?.AbsolutePath)
+            || request.RequestUri?.OriginalString.Contains("/.well-known/", StringComparison.Ordinal) == true
             ? null
             : overrideAccessToken ?? _staticBearerToken ?? ReadAccessTokenFromCookieJar();
         if (access is not null)
