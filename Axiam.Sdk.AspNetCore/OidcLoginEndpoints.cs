@@ -226,16 +226,21 @@ public static class OidcLoginEndpointExtensions
                         TenantId = RequireTenant(client, options),
                     }, cancellationToken).ConfigureAwait(false);
                 }
-                catch (NetworkError)
+                catch (NetworkError ex)
                 {
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
+                        .LogWarning("the AXIAM OIDC token exchange failed: {Why}", ex.Message);
                     await WriteOidcErrorAsync(context, StatusCodes.Status503ServiceUnavailable, "oidc_unavailable", "the AXIAM token endpoint is unreachable").ConfigureAwait(false);
                     return;
                 }
                 catch (AuthError ex)
                 {
                     // Covers OAuthProtocolError and every §12.4 ID-token reason code too — a
-                    // login that cannot be proven is a failed login.
-                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", ex.Message).ConfigureAwait(false);
+                    // login that cannot be proven is a failed login. The page says only that; which
+                    // check failed is for the log.
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
+                        .LogWarning("the AXIAM OIDC login was refused: {Why}", ex.Message);
+                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "the login could not be completed").ConfigureAwait(false);
                     return;
                 }
 

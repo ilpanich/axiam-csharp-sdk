@@ -389,7 +389,7 @@ public sealed class SsfReceiver
 
         string payload = body.ToJsonString();
         string root = _client.BaseUrl.GetLeftPart(UriPartial.Authority) + _client.BaseUrl.AbsolutePath.TrimEnd('/');
-        var url = new Uri($"{root}/ssf/v1/poll/{Uri.EscapeDataString(streamId)}");
+        var url = new Uri($"{root}/ssf/v1/poll/{Management.ManagementSupport.PathSegment("ssf.poll", "stream_id", streamId)}");
         Sensitive<string> token = await provider(cancellationToken).ConfigureAwait(false);
 
         JsonElement reply = await RetryPolicy.ExecuteAsync(

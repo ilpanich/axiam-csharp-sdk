@@ -178,6 +178,11 @@ public sealed class ManifestApi
     /// Stops at the first failure and does <b>not</b> roll back (&#167;27.6 rule 7):
     /// everything before the failure stands, and everything after it is reported as
     /// <see cref="ApplyStatus.NotAttempted"/>.
+    /// <para>
+    /// A cancelled call restores a role binding it was in the middle of replacing. Closing the client,
+    /// signing out or signing in as somebody else ends that too, and what is left of it is refused
+    /// locally: wait for this call before you close or sign out.
+    /// </para>
     /// </remarks>
     /// <param name="manifest">The tenant description to converge on.</param>
     /// <param name="cancellationToken">Cancels the reconciliation.</param>

@@ -235,7 +235,10 @@ public sealed class OidcLoginEndpointsTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
-        Assert.Contains("invalid_grant", body);
+        // Contract 1.76: the page has a fixed text; what the verifier or the server said is for the log.
+        Assert.Contains("\"message\":\"the login could not be completed\"", body);
+        Assert.DoesNotContain("invalid_grant", body);
+        Assert.DoesNotContain("authorization code", body);
     }
 
     /// <summary>

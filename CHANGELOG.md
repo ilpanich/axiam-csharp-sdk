@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ASP.NET Core guard gives every refused credential one `401` text (a token without a subject and
   a missing `DefaultTenantId` had their own) and logs the reason, never the token.
 
+### Changed: the OIDC login callback's error text
+
+- A failed code exchange or ID-token check answers `401` with "the login could not be completed"
+  instead of the error's message; the message is logged under `Axiam.Sdk.AspNetCore.OidcLogin`.
+- `SsfReceiver.PollAsync` refuses a stream id of `""`, `"."` or `".."` before sending: encoded or
+  not, it would have named another route.
+
 ### Fixed: a directory read-modify-write keeps the grace period
 
 - `DirectoryConfig.ToInput()` did not copy `LinkDeletionGraceDays`, so writing the result back with

@@ -335,6 +335,20 @@ public sealed class SsfReceiverTests : IDisposable
         Assert.Equal(3, _handler.To(JwksPath).Count);
     }
 
+    /// <summary>A stream id that would name another route is refused before the wire (contract 1.76).</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    public async Task APollOfAStreamIdThatWouldNameAnotherRouteSendsNothing(string streamId)
+    {
+        SsfReceiver receiver = Receiver(_ => Task.FromResult(Sensitive<string>.Wrap(Guid.NewGuid().ToString("N"))));
+
+        await Assert.ThrowsAsync<ValidationError>(() => receiver.PollAsync(streamId));
+
+        Assert.Empty(_handler.Requests);
+    }
+
     /// <summary>
     /// &#167;32.8 helper (8): poll sends ack and setErrs exactly as given, returns verified and
     /// refused apart, acknowledges nothing; a second poll with no options sends <c>{}</c>.

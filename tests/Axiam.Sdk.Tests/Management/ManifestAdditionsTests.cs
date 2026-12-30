@@ -591,6 +591,26 @@ public sealed class ManifestAdditionsTests
         Assert.Equal(seeded.ResourceId, fake.Assignments[0].ResourceId);
     }
 
+    /// <summary>Closing ends the pair: what is left of it is refused, and the caller gets the one error.</summary>
+    [Fact]
+    public async Task ClosingDuringAHeldUnassignSendsNothingMore()
+    {
+        var fake = new TenantFake();
+        AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        fake.HoldUnassign = true;
+        using var cancel = new CancellationTokenSource();
+        Task<ApplyReport> apply = client.Management.Manifest.ApplyAsync(manifest, cancel.Token);
+        await fake.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+        client.Dispose();
+        await cancel.CancelAsync();
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
+
+        Assert.Contains("NEITHER", error.Message, StringComparison.Ordinal);
+        Assert.Equal(0, Posts(fake));
+    }
+
     [Theory]
     [InlineData(400)]
     [InlineData(403)]
