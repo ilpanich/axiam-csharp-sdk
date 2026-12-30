@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: a private broker CA no longer accepts a certificate that is not for a server
+
+- With a `brokerCaCertificate`, the AMQP connection accepted a broker certificate whose extended key usage
+  lacks `serverAuth` (for example `clientAuth` only). It is refused now, as REST and gRPC already did; a
+  certificate without any extended key usage is still accepted.
+
 ### Fixed: the two exports return their content (contract 1.76, §27.8)
 
 - `Privacy.DownloadExportAsync` and `Tenants.ExportAuditAsync` return `byte[]`, the body exactly as the
