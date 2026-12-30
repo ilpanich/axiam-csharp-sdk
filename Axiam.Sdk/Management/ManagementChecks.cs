@@ -320,6 +320,7 @@ namespace Axiam.Sdk.Management
                 GroupNestingDepth = config.GroupNestingDepth,
                 JitProvisioning = config.JitProvisioning,
                 Kind = config.Kind,
+                LinkDeletionGraceDays = config.LinkDeletionGraceDays,
                 StartTls = config.StartTls,
                 SyncIntervalSecs = config.SyncIntervalSecs,
                 TrustAnchorsPem = config.TrustAnchorsPem,

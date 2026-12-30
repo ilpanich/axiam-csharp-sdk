@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ASP.NET Core guard gives every refused credential one `401` text (a token without a subject and
   a missing `DefaultTenantId` had their own) and logs the reason, never the token.
 
+### Fixed: a directory read-modify-write keeps the grace period
+
+- `DirectoryConfig.ToInput()` did not copy `LinkDeletionGraceDays`, so writing the result back with
+  `Directory.SetAsync` reset it to the server's default.
+
 ### Fixed: a timed-out management request is a `NetworkError`
 
 - It surfaced as `TaskCanceledException`, as if the caller had cancelled, although §2 maps a timeout
