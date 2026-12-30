@@ -1365,6 +1365,10 @@ def path_param_names(op: dict[str, Any]) -> list[str]:
     return [p["name"] for p in op["path_params"]]
 
 
+# Contract 1.76 (§12.1): operations after which a token the client keeps for the account named by
+# this path parameter is dead, and is dropped.
+ENDS_TOKENS_OF = {"service_accounts.rotate_secret": "sa_id"}
+
 # Path parameters that are not UUIDs but shipped typed `Guid` in a release: retyping them would
 # break callers, so they stay as they are.
 LEGACY_GUID_PATH_PARAMS = frozenset({
@@ -1589,6 +1593,9 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     else:
         lines.append("            " + ("payload," if op["request_schema"] else "null,"))
     lines.append("            cancellationToken).ConfigureAwait(false);")
+    if canonical in ENDS_TOKENS_OF:
+        lines.append("        // §12.1 (contract 1.76): the server has ended every token of this account.")
+        lines.append(f"        _transport.DropTokenOf({arg(ENDS_TOKENS_OF[canonical])});")
 
     if shape == "page":
         model = ret[len("Page<"):-1]

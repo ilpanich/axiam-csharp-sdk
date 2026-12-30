@@ -32,6 +32,7 @@ internal sealed class ManagementTransport
     private readonly Func<Guid?> _resolvedTenantId;
     private readonly Action _throwIfDisposed;
     private readonly Func<double> _jitter;
+    private readonly Action<Guid> _dropTokenOf;
 
     internal ManagementTransport(
         HttpClient http,
@@ -41,7 +42,8 @@ internal sealed class ManagementTransport
         Func<Guid?> resolvedOrgId,
         Func<Guid?> resolvedTenantId,
         Action throwIfDisposed,
-        Func<double> jitter)
+        Func<double> jitter,
+        Action<Guid> dropTokenOf)
     {
         _http = http;
         _options = options;
@@ -51,6 +53,7 @@ internal sealed class ManagementTransport
         _resolvedTenantId = resolvedTenantId;
         _throwIfDisposed = throwIfDisposed;
         _jitter = jitter;
+        _dropTokenOf = dropTokenOf;
     }
 
     /// <summary>The organization UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
@@ -58,6 +61,9 @@ internal sealed class ManagementTransport
 
     /// <summary>The tenant UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
     internal Guid? ResolvedTenantId => _resolvedTenantId();
+
+    /// <summary>Drops the token the client keeps when it belongs to <paramref name="account"/>.</summary>
+    internal void DropTokenOf(Guid account) => _dropTokenOf(account);
 
     /// <summary>
     /// Issues one management request and returns its parsed body.

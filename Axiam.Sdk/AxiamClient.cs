@@ -824,6 +824,21 @@ public sealed partial class AxiamClient : IDisposable
     /// up presenting on the wire.
     /// </para>
     /// </remarks>
+    private void DropTokenOf(Guid account)
+    {
+        // The only service-account token this client keeps is the device credential (§6.1).
+        if (_authHandler.StaticBearerToken is { } held &&
+            JwtClaims.DecodeUnverified(held) is { ValueKind: JsonValueKind.Object } claims &&
+            claims.TryGetProperty("sub", out JsonElement sub) &&
+            sub.ValueKind == JsonValueKind.String &&
+            Guid.TryParse(sub.GetString(), out Guid subject) &&
+            subject == account)
+        {
+            _authHandler.ReleaseStaticBearerToken();
+            OnCredentialChange();
+        }
+    }
+
     private void AdoptSession()
     {
         _authHandler.ReleaseStaticBearerToken();

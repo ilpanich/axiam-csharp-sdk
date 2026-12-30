@@ -1,0 +1,58 @@
+using System.Text;
+using System.Text.Json;
+using Axiam.Sdk.Core;
+using Axiam.Sdk.Options;
+using Axiam.Sdk.Tests.Fixtures;
+using Xunit;
+
+namespace Axiam.Sdk.Tests;
+
+/// <summary>CONTRACT.md &#167;12.1 (contract 1.76): a kept service-account token is dropped when the client
+/// rotates that account's secret.</summary>
+public sealed class Contract176RotateSecretTests
+{
+    private const string Tenant = "11111111-1111-1111-1111-111111111111";
+
+    private static string Token(Guid subject)
+    {
+        static string Part(object value) =>
+            Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(value)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        return $"{Part(new { alg = "none" })}.{Part(new { sub = subject, jti = Guid.NewGuid() })}.unsigned";
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RotatingASecretDropsTheHeldTokenOfThatAccountOnly(bool own)
+    {
+        Guid account = Guid.NewGuid();
+        Guid rotated = own ? account : Guid.NewGuid();
+        string token = Token(account);
+        using var server = new DroppingServer
+        {
+            Responder = r => r.Path == "/api/v1/auth/device"
+                ? new ServerReply(200, JsonSerializer.Serialize(new { access_token = token, token_type = "Bearer", expires_in = 900 }))
+                : r.Path.EndsWith("/rotate-secret", StringComparison.Ordinal)
+                    ? new ServerReply(200, JsonSerializer.Serialize(new { client_id = "sa_x", client_secret = Guid.NewGuid().ToString("N") }))
+                    : new ServerReply(200, "{\"allowed\":true}"),
+        };
+        (byte[] cert, byte[] key) = Contract175ClearCredentialsTests.Identity();
+        using var client = new AxiamClient(server.BaseUri, Tenant, new AxiamClientOptions
+        {
+            BaseUrl = server.BaseUri,
+            TenantId = Tenant,
+            ClientCertificatePem = cert,
+            ClientKeyPem = key,
+        });
+        using AxiamClient device = (await client.AuthenticateDeviceAsync()).Client;
+        AxiamClient view = device.ActingTenant(Guid.NewGuid());
+
+        await view.ServiceAccounts.RotateSecretAsync(rotated);
+        await device.Authz.CheckAccessAsync("read", Guid.NewGuid());
+
+        WireRequest check = server.Requests[^1];
+        Assert.Equal(!own, check.Headers.ContainsKey("authorization"));
+        Assert.Equal(own ? null : token, device.CurrentAccessToken);
+    }
+}

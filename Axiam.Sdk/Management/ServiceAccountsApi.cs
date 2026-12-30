@@ -211,6 +211,8 @@ public sealed class ServiceAccountsApi
             null,
             null,
             cancellationToken).ConfigureAwait(false);
+        // §12.1 (contract 1.76): the server has ended every token of this account.
+        _transport.DropTokenOf(saId);
         return ManagementSupport.Decode<RotateSecretResponse>("service_accounts.rotate_secret", node);
     }
 

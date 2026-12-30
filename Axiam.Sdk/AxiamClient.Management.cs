@@ -44,7 +44,8 @@ public sealed partial class AxiamClient
         () => ResolvedOrgId,
         () => ResolvedTenantId,
         EnsureNotDisposed,
-        Random.Shared.NextDouble);
+        Random.Shared.NextDouble,
+        DropTokenOf);
 
     // ---- CONTRACT.md §27.2/§27.3: the namespace handles, on the client ----
     //
