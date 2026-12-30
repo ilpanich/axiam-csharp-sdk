@@ -217,6 +217,23 @@ public sealed class OidcLoginEndpointsTests
         Assert.Contains("oidc_unavailable", body);
     }
 
+    /// <summary>Anyone can write the callback's query into a link: only an RFC 6749 code is repeated.</summary>
+    [Theory]
+    [InlineData("access_denied", "access_denied")]
+    [InlineData("call+this+number", "the login could not be completed")]
+    public async Task Callback_IdpError_RepeatsOnlyAnRfc6749Code(string error, string message)
+    {
+        var fixture = new JwksFixture();
+        using IHost host = await CreateHostAsync(new FakeOidcServerHandler(fixture), new MemoryOidcStateStore());
+
+        HttpResponseMessage response = await host.GetTestClient().GetAsync(
+            $"/login/axiam/callback?error={error}&error_description=visit+evil.example.test");
+        using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(message, body.RootElement.GetProperty("message").GetString());
+    }
+
     [Fact]
     public async Task Callback_OAuth2ProtocolError_Returns401()
     {
@@ -236,8 +253,7 @@ public sealed class OidcLoginEndpointsTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
         // Contract 1.76: the page has a fixed text; what the verifier or the server said is for the log.
-        Assert.Contains("\"message\":\"the login could not be completed\"", body);
-        Assert.DoesNotContain("invalid_grant", body);
+        Assert.Contains("\"message\":\"invalid_grant\"", body);
         Assert.DoesNotContain("authorization code", body);
     }
 

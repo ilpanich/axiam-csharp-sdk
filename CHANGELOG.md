@@ -28,8 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed: the OIDC login callback's error text
 
-- A failed code exchange or ID-token check answers `401` with "the login could not be completed"
-  instead of the error's message; the message is logged under `Axiam.Sdk.AspNetCore.OidcLogin`.
+- A `401` of the callback says an RFC 6749 error code, or else "the login could not be completed".
+  It no longer repeats the query's `error_description` or an error's message; both are logged under
+  `Axiam.Sdk.AspNetCore.OidcLogin`.
 - `SsfReceiver.PollAsync` refuses a stream id of `""`, `"."` or `".."` before sending: encoded or
   not, it would have named another route.
 
