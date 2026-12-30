@@ -246,6 +246,17 @@ public sealed partial class AxiamClient
     public EmailConfigApi EmailConfig => Management.EmailConfig;
 
     /// <summary>
+    /// The email template (CONTRACT.md &#167;27.18 (f)) operations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Acquiring the handle performs no I/O (&#167;27.2 rule 1). The same handle
+    /// as <c>Management.EmailTemplates</c> (&#167;27.2 rule 4).
+    /// </para>
+    /// </remarks>
+    public EmailTemplatesApi EmailTemplates => Management.EmailTemplates;
+
+    /// <summary>
     /// The directory (CONTRACT.md &#167;30) operations.
     /// </summary>
     /// <remarks>

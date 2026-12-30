@@ -20,10 +20,11 @@ public sealed record AccountLockReport
     /// <summary>
     /// The address changes of the seven days before the report, oldest first (#1102), at most
     /// 50. For the reviewer to read; the unlock takes no address from it. Empty for a report
-    /// filed before schema v148.
+    /// filed before schema v148. -- A response that lacks the member (an older server) reads as
+    /// <c>[]</c>.
     /// </summary>
     [JsonPropertyName("address_history")]
-    public IReadOnlyList<AddressChange>? AddressHistory { get; init; }
+    public IReadOnlyList<AddressChange> AddressHistory { get; init; } = [];
 
     /// <summary>
     /// The email change the report is about.
@@ -133,4 +134,28 @@ public sealed record AccountLockReport
     /// </summary>
     [JsonPropertyName("user_id")]
     public required Guid UserId { get; init; }
+
+    // The compiler's own, but for the personal data.
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("AddressHistory = ").Append("[REDACTED]");
+        builder.Append(", ChangeId = ").Append(ChangeId);
+        builder.Append(", ChangedAt = ").Append(ChangedAt);
+        builder.Append(", CurrentEmail = ").Append("[REDACTED]");
+        builder.Append(", Id = ").Append(Id);
+        builder.Append(", LockIncomplete = ").Append(LockIncomplete);
+        builder.Append(", NewEmail = ").Append("[REDACTED]");
+        builder.Append(", OldEmail = ").Append("[REDACTED]");
+        builder.Append(", Outcome = ").Append(Outcome);
+        builder.Append(", PreviousAddressRestored = ").Append(PreviousAddressRestored);
+        builder.Append(", PreviousStatus = ").Append(PreviousStatus);
+        builder.Append(", ReportedAt = ").Append(ReportedAt);
+        builder.Append(", ResolutionNote = ").Append(ResolutionNote);
+        builder.Append(", ResolvedAt = ").Append(ResolvedAt);
+        builder.Append(", ResolvedBy = ").Append(ResolvedBy);
+        builder.Append(", Status = ").Append(Status);
+        builder.Append(", TenantId = ").Append(TenantId);
+        builder.Append(", UserId = ").Append(UserId);
+        return true;
+    }
 }

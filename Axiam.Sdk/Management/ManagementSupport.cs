@@ -69,6 +69,21 @@ internal static class ManagementSupport
     }
 
     /// <summary>
+    /// A text path parameter as ONE segment: percent-encoded, and refused when encoding cannot keep it one
+    /// (empty, <c>.</c> and <c>..</c> would name another route).
+    /// </summary>
+    internal static string PathSegment(string operation, string name, string value)
+    {
+        if (value is null or "" or "." or "..")
+        {
+            string why = $"'{name}' must not be empty, '.' or '..'";
+            throw new ValidationError($"{operation}: {why}; refused locally", [new FieldError(name, why)]);
+        }
+
+        return Uri.EscapeDataString(value);
+    }
+
+    /// <summary>
     /// The trimmed term, or <c>null</c> when there is nothing to filter on.
     /// </summary>
     /// <remarks>

@@ -36,4 +36,13 @@ public sealed record AddressChange
     /// </summary>
     [JsonPropertyName("old_email")]
     public required string OldEmail { get; init; }
+
+    // The compiler's own, but for the personal data.
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("ChangedAt = ").Append(ChangedAt);
+        builder.Append(", NewEmail = ").Append("[REDACTED]");
+        builder.Append(", OldEmail = ").Append("[REDACTED]");
+        return true;
+    }
 }

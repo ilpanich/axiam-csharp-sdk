@@ -210,6 +210,10 @@ public class OidcDiscoveryTests
 
         Assert.Null(configuration.CodeChallengeMethodsSupported);
         Assert.Null(configuration.TokenEndpointAuthSigningAlgValuesSupported);
+        // Contract 1.76 (§21.5): all four signing-algorithm members can be absent.
+        Assert.Null(configuration.RevocationEndpointAuthSigningAlgValuesSupported);
+        Assert.Null(configuration.IntrospectionEndpointAuthSigningAlgValuesSupported);
+        Assert.Null(configuration.BackchannelAuthenticationRequestSigningAlgValuesSupported);
         // The rest of the document is intact — this is a successful parse, not a salvage.
         Assert.Equal("https://axiam.test", configuration.Issuer);
         Assert.Equal("https://axiam.test/oauth2/token", configuration.TokenEndpoint);

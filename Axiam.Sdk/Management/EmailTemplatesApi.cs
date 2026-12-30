@@ -49,6 +49,19 @@ public sealed class EmailTemplatesApi
         new(_transport, _scope with { OrgId = orgId });
 
     /// <summary>
+    /// Returns a handle addressing <paramref name="tenantId"/> instead of the client's tenant.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A NEW handle: this one is unchanged (&#167;27.4 rule 3).
+    /// </para>
+    /// </remarks>
+    /// <param name="tenantId">the tenant to address.</param>
+    /// <returns>a EmailTemplatesApi scoped to that tenant</returns>
+    public EmailTemplatesApi ForTenant(Guid tenantId) =>
+        new(_transport, _scope with { TenantId = tenantId });
+
+    /// <summary>
     /// Issues <c>GET /api/v1/organizations/{org_id}/email-templates</c>.
     /// </summary>
     /// <param name="cancellationToken">cancels the request.</param>
@@ -74,10 +87,10 @@ public sealed class EmailTemplatesApi
     /// <param name="kind">the kind to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<EmailTemplateView> GetOrgAsync(Guid kind, CancellationToken cancellationToken = default)
+    public async Task<EmailTemplateView> GetOrgAsync(string kind, CancellationToken cancellationToken = default)
     {
         Guid orgId = ManagementSupport.ResolveOrg(_transport, _scope, "email_templates.get_org");
-        string path = $"/api/v1/organizations/{orgId}/email-templates/{kind}";
+        string path = $"/api/v1/organizations/{orgId}/email-templates/{ManagementSupport.PathSegment("email_templates.get_org", "kind", kind)}";
         JsonElement? node = await _transport.SendAsync(
             "email_templates.get_org",
             HttpMethod.Get,
@@ -107,10 +120,10 @@ public sealed class EmailTemplatesApi
     /// <param name="body">the request body.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<EmailTemplateView> SetOrgAsync(Guid kind, SetEmailTemplateRequest body, CancellationToken cancellationToken = default)
+    public async Task<EmailTemplateView> SetOrgAsync(string kind, SetEmailTemplateRequest body, CancellationToken cancellationToken = default)
     {
         Guid orgId = ManagementSupport.ResolveOrg(_transport, _scope, "email_templates.set_org");
-        string path = $"/api/v1/organizations/{orgId}/email-templates/{kind}";
+        string path = $"/api/v1/organizations/{orgId}/email-templates/{ManagementSupport.PathSegment("email_templates.set_org", "kind", kind)}";
         string payload = ManagementSupport.EncodeBody("email_templates.set_org", body);
         JsonElement? node = await _transport.SendAsync(
             "email_templates.set_org",
@@ -135,10 +148,10 @@ public sealed class EmailTemplatesApi
     /// <param name="kind">the kind to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task DeleteOrgAsync(Guid kind, CancellationToken cancellationToken = default)
+    public async Task DeleteOrgAsync(string kind, CancellationToken cancellationToken = default)
     {
         Guid orgId = ManagementSupport.ResolveOrg(_transport, _scope, "email_templates.delete_org");
-        string path = $"/api/v1/organizations/{orgId}/email-templates/{kind}";
+        string path = $"/api/v1/organizations/{orgId}/email-templates/{ManagementSupport.PathSegment("email_templates.delete_org", "kind", kind)}";
         await _transport.SendAsync(
             "email_templates.delete_org",
             HttpMethod.Delete,
@@ -152,11 +165,11 @@ public sealed class EmailTemplatesApi
     /// <summary>
     /// Issues <c>GET /api/v1/tenants/{tenant_id}/email-templates</c>.
     /// </summary>
-    /// <param name="tenantId">the tenant id to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<IReadOnlyList<EmailTemplateView>> ListTenantAsync(Guid tenantId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<EmailTemplateView>> ListTenantAsync(CancellationToken cancellationToken = default)
     {
+        Guid tenantId = ManagementSupport.ResolveTenant(_transport, _scope, "email_templates.list_tenant");
         string path = $"/api/v1/tenants/{tenantId}/email-templates";
         JsonElement? node = await _transport.SendAsync(
             "email_templates.list_tenant",
@@ -172,13 +185,13 @@ public sealed class EmailTemplatesApi
     /// <summary>
     /// Issues <c>GET /api/v1/tenants/{tenant_id}/email-templates/{kind}</c>.
     /// </summary>
-    /// <param name="tenantId">the tenant id to address.</param>
     /// <param name="kind">the kind to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<EmailTemplateView> GetTenantAsync(Guid tenantId, Guid kind, CancellationToken cancellationToken = default)
+    public async Task<EmailTemplateView> GetTenantAsync(string kind, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/tenants/{tenantId}/email-templates/{kind}";
+        Guid tenantId = ManagementSupport.ResolveTenant(_transport, _scope, "email_templates.get_tenant");
+        string path = $"/api/v1/tenants/{tenantId}/email-templates/{ManagementSupport.PathSegment("email_templates.get_tenant", "kind", kind)}";
         JsonElement? node = await _transport.SendAsync(
             "email_templates.get_tenant",
             HttpMethod.Get,
@@ -204,14 +217,14 @@ public sealed class EmailTemplatesApi
     /// the ones that look idempotent.
     /// </para>
     /// </remarks>
-    /// <param name="tenantId">the tenant id to address.</param>
     /// <param name="kind">the kind to address.</param>
     /// <param name="body">the request body.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>the server response</returns>
-    public async Task<EmailTemplateView> SetTenantAsync(Guid tenantId, Guid kind, SetEmailTemplateRequest body, CancellationToken cancellationToken = default)
+    public async Task<EmailTemplateView> SetTenantAsync(string kind, SetEmailTemplateRequest body, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/tenants/{tenantId}/email-templates/{kind}";
+        Guid tenantId = ManagementSupport.ResolveTenant(_transport, _scope, "email_templates.set_tenant");
+        string path = $"/api/v1/tenants/{tenantId}/email-templates/{ManagementSupport.PathSegment("email_templates.set_tenant", "kind", kind)}";
         string payload = ManagementSupport.EncodeBody("email_templates.set_tenant", body);
         JsonElement? node = await _transport.SendAsync(
             "email_templates.set_tenant",
@@ -233,13 +246,13 @@ public sealed class EmailTemplatesApi
     /// the ones that look idempotent.
     /// </para>
     /// </remarks>
-    /// <param name="tenantId">the tenant id to address.</param>
     /// <param name="kind">the kind to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task DeleteTenantAsync(Guid tenantId, Guid kind, CancellationToken cancellationToken = default)
+    public async Task DeleteTenantAsync(string kind, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/tenants/{tenantId}/email-templates/{kind}";
+        Guid tenantId = ManagementSupport.ResolveTenant(_transport, _scope, "email_templates.delete_tenant");
+        string path = $"/api/v1/tenants/{tenantId}/email-templates/{ManagementSupport.PathSegment("email_templates.delete_tenant", "kind", kind)}";
         await _transport.SendAsync(
             "email_templates.delete_tenant",
             HttpMethod.Delete,
