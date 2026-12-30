@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   server sent it. Before, it was thrown away, and the personal export's link works only once.
   **Upgrade note:** the return type changed from `Task` to `Task<byte[]>`; recompile.
 - The download is sent once: no §16 retry, and no silent repeat by the HTTP stack.
+- The request timeout covers the transfer: a large export can need a longer `RequestTimeout`.
 - A broker URI that cannot be used is refused with an `ArgumentException` that repeats neither the URI
   (it can hold a password) nor the parser's message.
 

@@ -658,6 +658,7 @@ Both exports return their content, byte for byte (§27.8):
 byte[] personal = await client.Management.Privacy.DownloadExportAsync(token);
 await File.WriteAllBytesAsync("export.json", personal);
 
+// A large export can need a longer RequestTimeout: it covers the transfer.
 // The audit trail as NDJSON, held in memory; tenants.delete asks for an export made in the last 6 hours.
 byte[] trail = await client.Management.Tenants.ExportAuditAsync(tenantId);
 await File.WriteAllBytesAsync("audit.ndjson", trail);

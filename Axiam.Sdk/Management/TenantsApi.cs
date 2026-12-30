@@ -225,7 +225,8 @@ public sealed class TenantsApi
     /// </para>
     /// <para>
     /// Returns the trail, which holds personal data. The whole trail is held in memory: for a
-    /// very large one, send the request yourself and stream it.
+    /// very large one, send the request yourself and stream it. The request timeout covers the
+    /// transfer, so a large one can need a longer <c>RequestTimeout</c>.
     /// </para>
     /// <para>
     /// Not retried: &#167;27.4 rule 8 makes every write on this surface single-shot, including

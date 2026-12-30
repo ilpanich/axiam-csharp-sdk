@@ -1373,10 +1373,13 @@ ENDS_TOKENS_OF = {"service_accounts.rotate_secret": "sa_id"}
 RAW_BODY_NOTES = {
     "privacy.download_export": (
         "Returns the export, which is personal data. The link works once, so the call is sent once "
-        "and never retried (&#167;16): store the bytes, and request a new export if the answer was lost."),
+        "and never retried (&#167;16): store the bytes, and request a new export if the answer was lost. "
+        "The request timeout covers the transfer, so a large export can need a longer "
+        "<c>RequestTimeout</c>."),
     "tenants.export_audit": (
         "Returns the trail, which holds personal data. The whole trail is held in memory: for a very "
-        "large one, send the request yourself and stream it."),
+        "large one, send the request yourself and stream it. The request timeout covers the transfer, so a "
+        "large one can need a longer <c>RequestTimeout</c>."),
 }
 SENT_ONCE = frozenset({"privacy.download_export"})
 

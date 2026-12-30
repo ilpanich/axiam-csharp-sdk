@@ -24,4 +24,16 @@ public class BrokerUriInErrorsTests
 
         Assert.DoesNotContain(secret, refused.ToString(), StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>The same when the broker cannot be reached: nothing in the failure holds the password.</summary>
+    [Fact]
+    public async Task AnUnreachableBrokerErrorDoesNotHoldThePassword()
+    {
+        string secret = "s" + Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
+        var factory = ReactorConnections.CreateConnectionFactory($"amqps://user:{secret}@127.0.0.1:1");
+
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => factory.CreateConnectionAsync());
+
+        Assert.DoesNotContain(secret, error.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
 }

@@ -172,6 +172,62 @@ public class ExportBytesTests
         Assert.Single(downloads);
     }
 
+    /// <summary>The unspent token is a secret: no failure of the download quotes it or the request URL.</summary>
+    [Theory]
+    [InlineData("refused")]
+    [InlineData("closed")]
+    [InlineData("truncated")]
+    [InlineData("silent")]
+    public async Task NoFailureOfTheDownloadQuotesTheToken(string how)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var held = new List<TcpClient>();
+        Task serving = Task.Run(async () =>
+        {
+            try
+            {
+                TcpClient tcp = await listener.AcceptTcpClientAsync();
+                held.Add(tcp);
+                await ReadHeadAsync(tcp.GetStream());
+                if (how == "truncated")
+                {
+                    await tcp.GetStream().WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\nabc"));
+                }
+
+                if (how != "silent")
+                {
+                    tcp.Dispose();
+                }
+            }
+            catch (Exception ex) when (ex is SocketException or ObjectDisposedException or InvalidOperationException)
+            {
+            }
+        });
+        var address = new Uri($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
+        using AxiamClient client = SignedIn(address, TimeSpan.FromSeconds(1));
+        if (how == "refused")
+        {
+            listener.Stop();
+        }
+
+        string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(20));
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => client.Management.Privacy.DownloadExportAsync(token));
+
+        string shown = error.ToString();
+        foreach (System.Collections.DictionaryEntry entry in error.Data)
+        {
+            shown += $"{entry.Key}={entry.Value}";
+        }
+
+        Assert.DoesNotContain(token, shown, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/account/export", shown, StringComparison.OrdinalIgnoreCase);
+        Assert.IsType<NetworkError>(error);
+        listener.Stop();
+        await serving;
+        held.ForEach(c => c.Dispose());
+    }
+
     private static async Task<string?> ReadHeadAsync(NetworkStream stream)
     {
         var head = new StringBuilder();
@@ -189,13 +245,14 @@ public class ExportBytesTests
         return head.ToString();
     }
 
-    private static AxiamClient SignedIn(Uri address)
+    private static AxiamClient SignedIn(Uri address, TimeSpan? timeout = null)
     {
         var client = new AxiamClient(address, Tenant, new AxiamClientOptions
         {
             BaseUrl = address,
             TenantId = Tenant,
             OrgId = Guid.NewGuid(),
+            RequestTimeout = timeout ?? TimeSpan.FromSeconds(30),
         });
         var jar = (CookieContainer)typeof(AxiamClient)
             .GetField("_cookieContainer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;

@@ -81,7 +81,8 @@ public sealed class PrivacyApi
     /// <para>
     /// Returns the export, which is personal data. The link works once, so the call is sent
     /// once and never retried (&#167;16): store the bytes, and request a new export if the
-    /// answer was lost.
+    /// answer was lost. The request timeout covers the transfer, so a large export can need a
+    /// longer <c>RequestTimeout</c>.
     /// </para>
     /// </remarks>
     /// <param name="token">the token to address.</param>
