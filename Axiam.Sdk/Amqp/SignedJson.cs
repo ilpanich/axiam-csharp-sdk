@@ -172,6 +172,16 @@ internal static class SignedJson
         "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFFF'Z'", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFFFzzz",
     };
 
+    /// <summary>Whether the body's <c>tenant_id</c> is <paramref name="tenantId"/>, compared as UUIDs.</summary>
+    /// <param name="canonical">The verified canonical bytes, which <see cref="DecodesAs"/> accepted.</param>
+    /// <param name="tenantId">The consumer's own tenant.</param>
+    internal static bool NamesTenant(byte[] canonical, string tenantId)
+    {
+        using JsonDocument document = JsonDocument.Parse(canonical, new JsonDocumentOptions { MaxDepth = 64 });
+        return document.RootElement.GetProperty("tenant_id").TryGetGuid(out Guid named) &&
+            Guid.TryParse(tenantId, out Guid configured) && named == configured;
+    }
+
     /// <summary>RFC 3339 with an explicit offset: <c>Z</c> or <c>&#177;hh:mm</c>. A timestamp with no offset is not one.</summary>
     private static bool IsRfc3339(string? text) =>
         text is not null &&

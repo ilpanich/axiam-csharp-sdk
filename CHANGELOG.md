@@ -17,6 +17,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests show that `VerifyLogoutTokenAsync` never allows more than 60 seconds of drift, whatever
   `OidcClockSkewSeconds` says, and uses 60 for zero or a negative value. No behaviour change.
 
+### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
+
+- A correctly signed message whose `tenant_id` is not the consumer's `tenantId`, compared as UUIDs, is
+  nacked without requeue as `malformed`; the handler does not run and the nonce is not recorded
+  (CONTRACT.md §8).
+- **Upgrade note:** `AxiamAmqpConsumer.StartAsync` now throws `ArgumentException` for a `tenantId` that is
+  not a UUID (a tenant slug, for example), before it connects.
+
 ## [1.8.0] - 2026-12-28
 
 ### Fixed: closing releases the refresh guard's cancellation source

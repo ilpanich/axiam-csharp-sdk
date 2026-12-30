@@ -31,7 +31,7 @@ namespace Axiam.Sdk.Amqp;
 /// or it does not parse), <c>unsigned</c> (no <c>hmac_signature</c> member), <c>malformed</c> (a duplicate or folded
 /// member, a signature that is not a trailing 64-hex member, or a layout that is not the configured
 /// <see cref="AmqpEventType"/>'s — before the HMAC is computed), <c>signature</c>, <c>malformed</c> (the verified
-/// bytes do not decode), <c>key_version</c>, <c>stale</c>, <c>replay</c>. The event never contains a signature, a
+/// bytes do not decode, or name another tenant than the consumer's), <c>key_version</c>, <c>stale</c>, <c>replay</c>. The event never contains a signature, a
 /// nonce, a key, the body, or any member read from it.</description></item>
 /// <item><description>Handler returns normally → <c>BasicAckAsync</c>.</description></item>
 /// <item><description>Handler throws <see cref="PoisonMessageException"/> (poison
@@ -69,8 +69,10 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     /// <param name="queue">The queue name to consume from.</param>
     /// <param name="eventType">The ONE signed type this consumer consumes (§8 step 2c, contract 1.69). A body with
     /// any other layout is refused as <c>malformed</c>, before the HMAC. To consume both types, run two consumers.</param>
-    /// <param name="tenantId">The consumer's OWN tenant: the tenant whose subkey <paramref name="signingKey"/> is. It
-    /// is the <c>tenant_id</c> of every discard event; nothing is read from a body for it.</param>
+    /// <param name="tenantId">The consumer's OWN tenant (a UUID): the tenant whose subkey <paramref name="signingKey"/>
+    /// is. It is the <c>tenant_id</c> of every discard event; nothing is read from a body for it. A verified message
+    /// naming another tenant, compared as UUIDs, is discarded as <c>malformed</c> (contract 1.76). A value that is
+    /// not a UUID throws <see cref="ArgumentException"/> before anything is connected.</param>
     /// <param name="signingKey">The per-tenant AMQP HMAC signing secret (§8.1
     /// — obtain from the AXIAM management API; never hardcode).</param>
     /// <param name="handler">Invoked ONLY after HMAC verification AND the NEW-4
@@ -101,6 +103,11 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     {
         logger ??= NullLogger.Instance;
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        if (!Guid.TryParse(tenantId, out _))
+        {
+            throw new ArgumentException("tenantId is not a UUID", nameof(tenantId));
+        }
+
         Hmac.RequireKey(signingKey, nameof(signingKey));
         ArgumentNullException.ThrowIfNull(handler);
 
@@ -264,6 +271,14 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
 
         // (5) the verified canonical bytes decode into the configured type.
         if (!SignedJson.DecodesAs(canonical!, eventType) || !ReplayGuard.TryExtractMetadata(canonical!, out ReplayMetadata metadata))
+        {
+            await DiscardAsync(Reason.Malformed).ConfigureAwait(false);
+            return;
+        }
+
+        // (5) too (contract 1.76): the body names this consumer's tenant. Every holder of the subkey can sign, so
+        // the HMAC does not show it.
+        if (!SignedJson.NamesTenant(canonical!, tenantId))
         {
             await DiscardAsync(Reason.Malformed).ConfigureAwait(false);
             return;

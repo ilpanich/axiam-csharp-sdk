@@ -198,7 +198,7 @@ public sealed class Contract173Tls13FloorTests
             $"amqps://127.0.0.1:{server.Port}/",
             "queue",
             AmqpEventType.AuthzRequest,
-            "tenant",
+            "11111111-1111-1111-1111-111111111111",
             new byte[32],
             (_, _) => Task.CompletedTask));
 

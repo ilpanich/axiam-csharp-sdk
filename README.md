@@ -1680,6 +1680,10 @@ await consumer.StartAsync(amqpUri, "axiam.audit.events",
   configured one, never read from the body) and `reason`, one of `malformed`, `unsigned`, `signature`,
   `key_version`, `stale`, `replay` — the first that applies in §8 rule 4's order. Never a signature, nonce, key or
   body.
+- **The body's tenant (contract 1.76).** A correctly signed message whose `tenant_id` is not the `tenantId` given to
+  `StartAsync`, compared as UUIDs, is discarded as `malformed`: the handler never runs and its nonce is not spent.
+  Every holder of the tenant's subkey can sign, so the signature alone does not show which tenant a message is for.
+  A `tenantId` that is not a UUID is refused with `ArgumentException` before anything is connected.
 - **No body escapes the consumer.** A body starting with a byte-order mark (or any byte but `{`) is refused as
   `malformed`, never stripped; nothing thrown while handling one delivery leaves the delivery loop. The
   `AxiamAuthzRequester` follows the same rule.

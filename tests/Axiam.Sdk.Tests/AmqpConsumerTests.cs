@@ -45,8 +45,15 @@ public class AmqpConsumerTests
     private static readonly string FixturePath =
         Path.Combine(AppContext.BaseDirectory, "Fixtures", "amqp_hmac_vectors.json");
 
-    /// <summary>The configured tenant of every consumer under test: the <c>tenant_id</c> of each discard event.</summary>
-    private const string ConsumerTenant = "99999999-9999-9999-9999-999999999999";
+    /// <summary>The configured tenant of the consumers under test: the one the signed bodies name, which a consumer
+    /// requires (contract 1.76).</summary>
+    private const string ConsumerTenant = "22222222-2222-2222-2222-222222222222";
+
+    /// <summary>The tenant the reference vectors are signed for.</summary>
+    private const string VectorTenant = "11111111-1111-1111-1111-111111111111";
+
+    /// <summary>A consumer of another tenant, for the refusals that come before the body's tenant is read.</summary>
+    private const string OtherTenant = "99999999-9999-9999-9999-999999999999";
 
     private static AsyncEventHandler<BasicDeliverEventArgs> NewHandler(
         IChannel channel,
@@ -55,8 +62,9 @@ public class AmqpConsumerTests
         ILogger logger,
         ReplayGuard guard,
         AmqpEventType type = AmqpEventType.AuthzRequest,
-        TimeProvider? clock = null) =>
-        AxiamAmqpConsumer.CreateReceivedHandler(channel, type, ConsumerTenant, "axiam.queue", key, handler, logger, guard, clock, CancellationToken.None);
+        TimeProvider? clock = null,
+        string tenant = ConsumerTenant) =>
+        AxiamAmqpConsumer.CreateReceivedHandler(channel, type, tenant, "axiam.queue", key, handler, logger, guard, clock, CancellationToken.None);
 
     private sealed record AckNackCall(string Type, ulong DeliveryTag, bool Multiple, bool Requeue);
 
@@ -644,14 +652,14 @@ public class AmqpConsumerTests
         Convert.FromHexString(JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "v2_reference_vectors.json")))!["hkdf"]!["derived_subkey_hex"]!.GetValue<string>());
 
     private static async Task<(bool HandlerRan, byte[]? Seen, List<AckNackCall> Calls, RecordingLogger Logger)> Feed(
-        byte[] key, byte[] body, AmqpEventType type = AmqpEventType.AuthzRequest)
+        byte[] key, byte[] body, AmqpEventType type = AmqpEventType.AuthzRequest, string tenant = ConsumerTenant)
     {
         (Mock<IChannel> channelMock, List<AckNackCall> calls) = FakeChannel();
         var logger = new RecordingLogger();
         bool ran = false;
         byte[]? seen = null;
         AsyncEventHandler<BasicDeliverEventArgs> received = NewHandler(
-            channelMock.Object, key, (b, _) => { ran = true; seen = b; return Task.CompletedTask; }, logger, NewGuard(), type);
+            channelMock.Object, key, (b, _) => { ran = true; seen = b; return Task.CompletedTask; }, logger, NewGuard(), type, tenant: tenant);
         await received(new object(), Delivery(40, body));
         return (ran, seen, calls, logger);
     }
@@ -670,7 +678,7 @@ public class AmqpConsumerTests
         AmqpEventType type = name == "authz_request" ? AmqpEventType.AuthzRequest : AmqpEventType.AuditEvent;
         Assert.True(SignedJson.MatchesLayout(canonical!, type));
 
-        (bool ran, byte[]? seen, List<AckNackCall> calls, _) = await Feed(FixtureSubkey(), wire, type);
+        (bool ran, byte[]? seen, List<AckNackCall> calls, _) = await Feed(FixtureSubkey(), wire, type, VectorTenant);
 
         Assert.True(ran);
         Assert.Equal(wire, seen);
@@ -770,7 +778,7 @@ public class AmqpConsumerTests
         string wire = flipped ? FlipLastSignatureDigit(Wire(vector)) : Wire(vector);
         string signature = FixtureVector(vector)["hmac_signature_hex"]!.GetValue<string>();
 
-        (bool ran, _, List<AckNackCall> calls, RecordingLogger logger) = await Feed(FixtureSubkey(), Encoding.UTF8.GetBytes(wire), configured);
+        (bool ran, _, List<AckNackCall> calls, RecordingLogger logger) = await Feed(FixtureSubkey(), Encoding.UTF8.GetBytes(wire), configured, OtherTenant);
 
         Assert.False(ran, "a body with another signed type's layout is never handed to the application");
         AckNackCall call = Assert.Single(calls);
@@ -780,7 +788,7 @@ public class AmqpConsumerTests
         Assert.Equal("malformed", Field(evt, "reason")); // not "signature": the typed check precedes the HMAC
         Assert.Equal("axiam.authz.request", Field(evt, "exchange"));
         Assert.Equal("authz.request", Field(evt, "routing_key"));
-        Assert.Equal(ConsumerTenant, Field(evt, "tenant_id"));
+        Assert.Equal(OtherTenant, Field(evt, "tenant_id"));
         Assert.Contains("timestamp", evt.Keys);
         AssertNoSecrets(logger, signature, FixtureVector(vector)["message"]!["nonce"]!.GetValue<string>());
     }
@@ -803,7 +811,7 @@ public class AmqpConsumerTests
     [InlineData("audit_event", AmqpEventType.AuditEvent)]
     public async Task EachVectorIsAcceptedByItsOwnTypedConsumer(string vector, AmqpEventType configured)
     {
-        (bool ran, _, List<AckNackCall> calls, RecordingLogger logger) = await Feed(FixtureSubkey(), Encoding.UTF8.GetBytes(Wire(vector)), configured);
+        (bool ran, _, List<AckNackCall> calls, RecordingLogger logger) = await Feed(FixtureSubkey(), Encoding.UTF8.GetBytes(Wire(vector)), configured, VectorTenant);
 
         Assert.True(ran);
         Assert.Equal("ack", Assert.Single(calls).Type);
@@ -820,7 +828,7 @@ public class AmqpConsumerTests
         var logger = new RecordingLogger();
         int handled = 0;
         AsyncEventHandler<BasicDeliverEventArgs> received = NewHandler(
-            channelMock.Object, FixtureSubkey(), (_, _) => { handled++; return Task.CompletedTask; }, logger, NewGuard(), configured);
+            channelMock.Object, FixtureSubkey(), (_, _) => { handled++; return Task.CompletedTask; }, logger, NewGuard(), configured, tenant: VectorTenant);
 
         byte[] good = Encoding.UTF8.GetBytes(Wire(vector));
         byte[] withBom = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(good).ToArray();
@@ -920,11 +928,10 @@ public class AmqpConsumerTests
         Assert.False(Assert.Single(calls).Requeue);
         Dictionary<string, string> evt = Assert.Single(logger.Events);
         Assert.Equal(reason, evt["reason"]);
-        Assert.Equal(ConsumerTenant, evt["tenant_id"]); // never read from the body
+        Assert.Equal(ConsumerTenant, evt["tenant_id"]); // AmqpBodyTenantTests covers a body naming another
         Assert.Equal("axiam.authz.request", evt["exchange"]);
         Assert.Equal("authz.request", evt["routing_key"]);
         Assert.DoesNotContain("55555555-5555-5555-5555-555555555555", logger.Warnings[0]);
-        Assert.DoesNotContain("22222222-2222-2222-2222-222222222222", logger.Warnings[0]); // the body's tenant, not ours
         Assert.Contains("timestamp", evt.Keys);
         Assert.Equal(
             ArrExchangeReasonRoutingKey,
