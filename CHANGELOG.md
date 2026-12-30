@@ -7,11 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: contract 1.76 (CONTRACT.md §34.20)
+
+- `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/` are re-vendored; the
+  §27 layer has 216 operations in 30 namespaces. New: `client.EmailTemplates` (eight operations) and
+  `Privacy.GetOidcConsentClientAsync`. Both need **AXIAM 1.9.0** or later.
+- Optional members `TokensValidAfter`, `AddressHistory`, `LinkDeletionGraceDays` and `Algorithm`.
+  `AccountLockReport.ToString()` and `AddressChange.ToString()` print no address.
+- A test that a JWKS with two keys verifies both and refuses an unlisted one.
+
+### Changed: contract 1.76
+
+- `ServiceAccounts.RotateSecretAsync` drops the device token a handle holds for the rotated account.
+- A cancelled `Manifest.ApplyAsync` restores a role binding only when the unassign may have taken
+  effect, reports a failed restore also when the cancellation hit the unassign, and sends nothing of
+  a rebind that was cancelled before it began (§27.6.1).
+- The ASP.NET Core guard gives every refused credential one `401` text (a token without a subject and
+  a missing `DefaultTenantId` had their own) and logs the reason, never the token.
+
+### Fixed: a timed-out management request is a `NetworkError`
+
+- It surfaced as `TaskCanceledException`, as if the caller had cancelled, although §2 maps a timeout
+  to `NetworkError`. A GET is now retried like other transport failures (§16), and a timed-out half of
+  a role rebind is a failed step instead of a thrown cancellation. **Upgrade note:** code that caught
+  `TaskCanceledException` for a management timeout must catch `NetworkError`.
+
 ### Changed
 
 - Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
   `POST /oauth2/authorize/logout`, AXIAM's own sign-out confirmation, which no SDK operation calls.
-  The SDK's API and `CONTRACT.md` (1.75) are unchanged.
+  That re-vendoring changed neither the SDK's API nor `CONTRACT.md`; contract 1.76 is above.
+
 ### Added: tests for the logout-token clock skew limit
 
 - Tests show that `VerifyLogoutTokenAsync` never allows more than 60 seconds of drift, whatever
