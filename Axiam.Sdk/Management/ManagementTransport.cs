@@ -56,6 +56,9 @@ internal sealed class ManagementTransport
         _dropTokenOf = dropTokenOf;
     }
 
+    /// <summary>The client's per-request deadline.</summary>
+    internal TimeSpan RequestTimeout => _options.RequestTimeout;
+
     /// <summary>The organization UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
     internal Guid? ResolvedOrgId => _resolvedOrgId();
 
@@ -181,6 +184,12 @@ internal sealed class ManagementTransport
         {
             span.End(null, TelemetryOutcome.Failure);
             throw NetworkError.FromException(ex, $"{operation}: request failed");
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Not the caller's cancellation: the client's RequestTimeout ran out (§2: a NetworkError).
+            span.End(null, TelemetryOutcome.Failure);
+            throw NetworkError.FromException(ex, $"{operation}: request timed out");
         }
 
         using (response)

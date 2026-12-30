@@ -1412,53 +1412,60 @@ public sealed class ManifestApi
     /// <c>inherit</c>, same <c>tenant_scope</c> — carried across so an
     /// organization-level account's reach is never silently widened) and throws
     /// <see cref="BindingUpdateFailedException"/> naming whether that restore succeeded.
-    /// If the UNASSIGN itself fails, nothing has changed yet, so it propagates as-is —
-    /// there is nothing to restore.
+    /// A refused or failed unassign propagates as-is: there is nothing to restore.
     /// </summary>
+    /// <remarks>
+    /// Contract 1.76: once the unassign is sent, a cancelled caller does not leave the subject without
+    /// the role. The pair is ended with a restore the cancellation does not reach, each request bounded
+    /// by the request timeout; then the caller gets its cancellation. Closing or signing out refuses what
+    /// is left (the plan's session pin).
+    /// </remarks>
     private async Task RebindAsync(SubjectKind kind, Guid subjectId, RebindSpec rebind, Resolved res, CancellationToken token)
     {
         Guid roleId = res.Roles[rebind.Wanted.Role];
         Guid? newResourceId = rebind.Wanted.Resource is { } r ? res.Resources[r] : null;
+        string binding = $"role {roleId}, subject {subjectId}, resource {rebind.Current.ResourceId?.ToString() ?? "none"}";
 
-        // A cancelled caller does not leave the subject with neither binding: restore with a token of our own
-        // (the client's request timeout still bounds it), then let the cancellation through.
-        Task RestoreAsync() => AssignAsync(
-            kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope,
-            CancellationToken.None);
+        async Task RestoreAsync()
+        {
+            // HttpClient bounds the request; a client configured without a timeout still gets a deadline here.
+            using var deadline = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout));
+            await AssignAsync(
+                kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope,
+                deadline.Token).ConfigureAwait(false);
+        }
 
-        async Task RestoreAfterCancellationAsync(OperationCanceledException cancelled)
+        // The restore of a cancelled pair. A 409 says the subject already holds a binding on that scope.
+        async Task RestoreAfterCancellationAsync()
         {
             try
             {
                 await RestoreAsync().ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+            catch (ConflictError)
+            {
+            }
+            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
             {
                 throw new OperationCanceledException(
-                    "the apply was cancelled during a rebind and the restore FAILED — the subject may hold NEITHER the previous nor the new binding",
+                    $"the apply was cancelled during a rebind and the restore FAILED — the subject may hold NEITHER the previous nor the new binding ({binding})",
                     ex,
-                    cancelled.CancellationToken);
+                    token);
             }
         }
+
+        // Nothing is sent for a caller that has already given up, so there is nothing to restore.
+        token.ThrowIfCancellationRequested();
 
         bool removed;
         try
         {
             removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (token.IsCancellationRequested && MayHaveBeenRemoved(ex))
         {
-            // The server may have carried the unassign out. A refused restore here means it had not.
-            try
-            {
-                await RestoreAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
-            {
-                // Nothing to add to the cancellation.
-            }
-
-            throw;
+            await RestoreAfterCancellationAsync().ConfigureAwait(false);
+            throw new OperationCanceledException("the apply was cancelled during a rebind", ex, token);
         }
 
         try
@@ -1466,9 +1473,9 @@ public sealed class ManifestApi
             await AssignAsync(kind, roleId, subjectId, newResourceId, rebind.Wanted.Inherit, rebind.Current.TenantScope, token)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException cancelled) when (removed)
+        catch (OperationCanceledException) when (removed)
         {
-            await RestoreAfterCancellationAsync(cancelled).ConfigureAwait(false);
+            await RestoreAfterCancellationAsync().ConfigureAwait(false);
             throw;
         }
         catch (Exception ex) when (!removed && ex is AuthError or AuthzError or NetworkError)
@@ -1485,7 +1492,7 @@ public sealed class ManifestApi
                 await RestoreAsync().ConfigureAwait(false);
                 restored = true;
             }
-            catch (Exception ex2) when (ex2 is AuthError or AuthzError or NetworkError)
+            catch (Exception ex2) when (ex2 is AuthError or AuthzError or NetworkError or OperationCanceledException)
             {
                 restored = false;
                 // N6.3: the restore's own error, kept as DATA (not only folded into the
@@ -1499,4 +1506,20 @@ public sealed class ManifestApi
                 restoreError);
         }
     }
+
+    /// <summary>
+    /// Whether a failed unassign leaves it unknown that nothing was removed: no answer, a <c>408</c> or a
+    /// <c>5xx</c>. Every other answer, and a refusal by this client, is definite.
+    /// </summary>
+    private static bool MayHaveBeenRemoved(Exception ex) => ex switch
+    {
+        OperationCanceledException => true,
+        ValidationError => false,
+        NetworkError failed => failed.HttpStatus is null or 408 or >= 500,
+        _ => false,
+    };
+
+    /// <summary>The deadline of a restore beyond the transport's own: none, unless the client has no timeout.</summary>
+    internal static TimeSpan RestoreDeadline(TimeSpan requestTimeout) =>
+        requestTimeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(30) : Timeout.InfiniteTimeSpan;
 }

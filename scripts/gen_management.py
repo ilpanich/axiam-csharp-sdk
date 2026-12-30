@@ -1708,6 +1708,9 @@ def emit_api() -> str:
     lines.append("        _transport = transport;")
     lines.append("    }")
     lines.append("")
+    lines.append("    /// <summary>The client's per-request deadline, for the manifest's restore.</summary>")
+    lines.append("    internal TimeSpan RequestTimeout => _transport.RequestTimeout;")
+    lines.append("")
     for namespace, nsdef in REGISTRY["namespaces"].items():
         type_name = f"{pascal(namespace)}Api"
         summary = escape(nsdef.get("description") or f"The {namespace} operations.")

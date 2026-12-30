@@ -47,12 +47,17 @@ public sealed class ManifestAdditionsTests
     // built around its own single fixed-route handler and cannot host this one).
     // ------------------------------------------------------------------------------
 
-    private static AxiamClient BuildClient(TenantFake fake)
+    private static AxiamClient BuildClient(TenantFake fake, TimeSpan? timeout = null)
     {
         AxiamClient client = AxiamClient.CreateForTesting(
             Base,
             TenantSlug,
-            new AxiamClientOptions { BaseUrl = Base, TenantId = TenantSlug },
+            new AxiamClientOptions
+            {
+                BaseUrl = Base,
+                TenantId = TenantSlug,
+                RequestTimeout = timeout ?? TimeSpan.FromSeconds(30),
+            },
             fake);
         SeedSession(client);
         return client;
@@ -489,6 +494,206 @@ public sealed class ManifestAdditionsTests
         Assert.NotNull(step.Outcome.RestoreError);
         Assert.Contains("resource refuses this assignment", step.Outcome.RestoreError, StringComparison.Ordinal);
         Assert.Empty(fake.Assignments); // neither the old nor the new binding survives
+    }
+
+    private static (ManagementManifest Manifest, Assignment Seeded) Rebind(TenantFake fake, string kind)
+    {
+        Guid oldSite = fake.SeedResource("site-1");
+        Guid role = fake.SeedRole("Concierge", isGlobal: false);
+        ManifestBuilder builder = ManagementManifest.Builder()
+            .Resource("s1", "site-1", "site")
+            .Role("concierge", "Concierge", "Concierge");
+        Guid subject;
+        switch (kind)
+        {
+            case "users":
+                subject = fake.SeedUser("ann");
+                builder.User("ann", "ann", "ann@example.test").AssignRole("ann", "concierge", "s1", inherit: false);
+                break;
+            case "groups":
+                subject = fake.SeedGroup("staff");
+                builder.Group("g", "staff", "staff").GroupRole("g", "concierge", "s1", inherit: false);
+                break;
+            default:
+                subject = fake.SeedServiceAccount("robot");
+                builder.ServiceAccount("sa", "robot").AssignServiceAccountRole("sa", "concierge", "s1", inherit: false);
+                break;
+        }
+
+        var seeded = new Assignment(kind, role, subject, oldSite, true, null);
+        fake.SeedAssignment(seeded);
+        return (builder.Build(), seeded);
+    }
+
+    private static int Posts(TenantFake fake) =>
+        fake.Requests.Count(r => r.Method == "POST" && r.Path.StartsWith("/api/v1/roles/", StringComparison.Ordinal));
+
+    /// <summary>Cancels once the server holds a request; returns the cancellation the caller got.</summary>
+    private static async Task<OperationCanceledException> CancelWhenHeldAsync(
+        AxiamClient client, TenantFake fake, ManagementManifest manifest, CancellationTokenSource cancel)
+    {
+        Task<ApplyReport> apply = client.Management.Manifest.ApplyAsync(manifest, cancel.Token);
+        await fake.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await cancel.CancelAsync();
+        return await Assert.ThrowsAnyAsync<OperationCanceledException>(() => apply);
+    }
+
+    [Theory]
+    [InlineData("users", true)]
+    [InlineData("users", false)]
+    [InlineData("groups", true)]
+    [InlineData("groups", false)]
+    [InlineData("service-accounts", true)]
+    [InlineData("service-accounts", false)]
+    public async Task CancellingWhileARebindIsHeldLeavesThePreviousBinding(string kind, bool duringTheUnassign)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, kind);
+        fake.HoldUnassign = duringTheUnassign;
+        fake.HoldNextAssign = !duringTheUnassign;
+        using var cancel = new CancellationTokenSource();
+
+        OperationCanceledException error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
+
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Equal(seeded, Assert.Single(fake.Assignments));
+    }
+
+    [Fact]
+    public async Task ARestoreThatIsNeverAnsweredReleasesTheCallerAtTheRequestDeadline()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake, TimeSpan.FromSeconds(1));
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        fake.HoldEveryAssign = true;
+        using var cancel = new CancellationTokenSource();
+
+        OperationCanceledException error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
+
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Contains("NEITHER", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACarriedOutAssignWhoseRestoreIsAConflictIsNotReportedAsAFailedRestore()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        fake.HoldAssignAfterCarryingOut = true;
+        using var cancel = new CancellationTokenSource();
+
+        OperationCanceledException error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
+
+        Assert.DoesNotContain("NEITHER", error.Message, StringComparison.Ordinal);
+        Assert.False(Assert.Single(fake.Assignments).Inherit, "the new binding is in place");
+        Assert.Equal(seeded.ResourceId, fake.Assignments[0].ResourceId);
+    }
+
+    [Theory]
+    [InlineData(400)]
+    [InlineData(403)]
+    [InlineData(409)]
+    [InlineData(429)]
+    public async Task ADefiniteRefusalOfTheUnassignIsNotRestoredEvenForACancelledCaller(int status)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        using var cancel = new CancellationTokenSource();
+        fake.CancelThenAnswerUnassign = (cancel, status);
+
+        await Record.ExceptionAsync(() => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assert.Equal(0, Posts(fake));
+        Assert.Equal(seeded, Assert.Single(fake.Assignments));
+    }
+
+    [Theory]
+    [InlineData(408)]
+    [InlineData(503)]
+    public async Task AnUnknownOutcomeOfTheUnassignIsRestoredForACancelledCaller(int status)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        using var cancel = new CancellationTokenSource();
+        fake.CancelThenAnswerUnassign = (cancel, status);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assert.Equal(1, Posts(fake));
+    }
+
+    [Fact]
+    public async Task ACancellationBeforeTheUnassignIsSentSendsNothingOfTheRebind()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        using var cancel = new CancellationTokenSource();
+        fake.CancelOnRolesList = cancel;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assert.DoesNotContain(fake.Requests, r => r.Method == "DELETE");
+        Assert.Equal(0, Posts(fake));
+        Assert.Equal(seeded, Assert.Single(fake.Assignments));
+    }
+
+    [Fact]
+    public async Task AFailedRestoreAfterACancelledUnassignReachesTheCaller()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        fake.HoldUnassign = true;
+        fake.RefuseAllAssigns = true;
+        using var cancel = new CancellationTokenSource();
+
+        OperationCanceledException error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
+
+        Assert.Contains("NEITHER", error.Message, StringComparison.Ordinal);
+        Assert.Contains("resource refuses this assignment", error.InnerException!.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATimedOutHalfOfARebindIsAFailedStepAndOnlyAFailedAssignIsRestored(bool unassign)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake, TimeSpan.FromSeconds(1));
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        fake.HoldUnassign = unassign;
+        fake.HoldNextAssign = !unassign;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
+
+        StepOutcome outcome = report.Steps.Single(s => s.Action.Target == PlanTarget.UserRole).Outcome;
+        Assert.Equal(ApplyStatus.Failed, outcome.Status);
+        Assert.Equal(unassign ? null : true, outcome.RestoreSucceeded);
+        Assert.Equal(unassign ? 0 : 2, Posts(fake));
+    }
+
+    [Fact]
+    public async Task ARefusedRestoreKeepsItsOwnErrorBesideTheAssignError()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, _) = Rebind(fake, "users");
+        fake.RefuseNextAssigns = 1;
+        fake.RefuseRestoreWithForbidden = true;
+
+        ApplyReport report = await client.Management.Manifest.ApplyAsync(manifest);
+
+        StepOutcome outcome = report.Steps.Single(s => s.Action.Target == PlanTarget.UserRole).Outcome;
+        Assert.Contains("resource refuses this assignment", outcome.Message, StringComparison.Ordinal);
+        Assert.Contains("the restore is forbidden", outcome.RestoreError, StringComparison.Ordinal);
+        Assert.DoesNotContain("the restore is forbidden", outcome.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -1333,6 +1538,38 @@ public sealed class ManifestAdditionsTests
         /// <summary>Refuses every unassign.</summary>
         internal bool RefuseUnassign;
 
+        /// <summary>Completes when the server is holding a request it will not answer.</summary>
+        internal readonly TaskCompletionSource Held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Carries the next unassign out and never answers it.</summary>
+        internal bool HoldUnassign;
+
+        /// <summary>Holds the next assign without carrying it out.</summary>
+        internal bool HoldNextAssign;
+
+        /// <summary>Holds every assign: the restore never answers either.</summary>
+        internal bool HoldEveryAssign;
+
+        /// <summary>Carries the next assign out and never answers it.</summary>
+        internal bool HoldAssignAfterCarryingOut;
+
+        /// <summary>Cancels the caller, then answers the unassign with this status, removing nothing.</summary>
+        internal (CancellationTokenSource Cancel, int Status)? CancelThenAnswerUnassign;
+
+        /// <summary>Cancels the caller while the plan reads a subject's roles, and answers normally.</summary>
+        internal CancellationTokenSource? CancelOnRolesList;
+
+        /// <summary>Refuses the second assign (the restore) with a <c>403</c> of its own.</summary>
+        internal bool RefuseRestoreWithForbidden;
+
+        private int _assigns;
+
+        private async Task HoldAsync(CancellationToken cancellationToken)
+        {
+            Held.TrySetResult();
+            await Task.Delay(Timeout.Infinite, cancellationToken).ConfigureAwait(false);
+        }
+
         /// <summary>Every unassign finds the assignment already gone: <c>404</c> (contract 1.75).</summary>
         internal bool UnassignAlreadyGone;
 
@@ -1576,6 +1813,7 @@ public sealed class ManifestAdditionsTests
                     when kindSubj is "users" or "groups" or "service-accounts":
                 {
                     Guid subject = Guid.Parse(subjId);
+                    CancelOnRolesList?.Cancel();
                     var rows = new JsonArray();
                     foreach (Assignment a in Assignments.Where(a => a.Subject == subject && a.Kind == kindSubj))
                     {
@@ -1621,6 +1859,17 @@ public sealed class ManifestAdditionsTests
                         cancellationToken.ThrowIfCancellationRequested();
                     }
 
+                    if (RefuseRestoreWithForbidden && ++_assigns > 1)
+                    {
+                        return Text(403, "the restore is forbidden");
+                    }
+
+                    if (HoldEveryAssign || HoldNextAssign)
+                    {
+                        HoldNextAssign = false;
+                        await HoldAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
                     if (RefuseAllAssigns || RefuseNextAssigns-- > 0 || (resourceId is not null && resourceId == RefuseAssignAt))
                     {
                         return Text(400, "resource refuses this assignment");
@@ -1639,6 +1888,12 @@ public sealed class ManifestAdditionsTests
                         ? ta.Select(t => Guid.Parse(t!.GetValue<string>())).ToList()
                         : null;
                     Assignments.Add(new Assignment(kindAssign, roleId, subject, resourceId, inherit, tenantScope));
+                    if (HoldAssignAfterCarryingOut)
+                    {
+                        HoldAssignAfterCarryingOut = false;
+                        await HoldAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
                     return Empty(204);
                 }
 
@@ -1652,9 +1907,21 @@ public sealed class ManifestAdditionsTests
                         return Text(400, "unassign refused");
                     }
 
+                    if (CancelThenAnswerUnassign is { } answered)
+                    {
+                        answered.Cancel.Cancel();
+                        return Text(answered.Status, "unassign answered");
+                    }
+
                     Guid? resourceId = ParseQueryGuid(query, "resource_id");
                     int before = Assignments.Count;
                     Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);
+                    if (HoldUnassign)
+                    {
+                        HoldUnassign = false;
+                        await HoldAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
                     if (CancelOnUnassign is { } onUnassign)
                     {
                         CancelOnUnassign = null;

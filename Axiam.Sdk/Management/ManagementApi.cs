@@ -35,6 +35,9 @@ public sealed class ManagementApi
         _transport = transport;
     }
 
+    /// <summary>The client's per-request deadline, for the manifest's restore.</summary>
+    internal TimeSpan RequestTimeout => _transport.RequestTimeout;
+
     /// <summary>
     /// The organizations operations.
     /// </summary>
