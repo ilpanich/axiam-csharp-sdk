@@ -46,6 +46,20 @@ public class ReactorConnectionsTests
         Assert.Throws<ArgumentException>(() => ReactorConnections.CreateConnectionFactory(uri));
     }
 
+    /// <summary>A well-known scheme is named in the refusal; anything else could be part of a credential.</summary>
+    [Theory]
+    [InlineData("amqp")]
+    [InlineData("http")]
+    [InlineData("https")]
+    [InlineData("tcp")]
+    public void AWellKnownSchemeIsNamedInTheRefusal(string scheme)
+    {
+        ArgumentException refused = Assert.Throws<ArgumentException>(
+            () => ReactorConnections.RequireAmqps($"{scheme}://broker.internal:5672"));
+
+        Assert.Contains($"got '{scheme}'", refused.Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("https://broker.internal")]
     [InlineData("amqpsomething://broker.internal:5671")]

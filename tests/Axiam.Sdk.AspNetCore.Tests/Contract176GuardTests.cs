@@ -8,10 +8,12 @@ using Axiam.Sdk.Options;
 using Axiam.Sdk.Tests.Fixtures;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Org.BouncyCastle.Crypto.Signers;
 using Xunit;
 
@@ -71,7 +73,7 @@ public sealed class Contract176GuardTests
         return JsonSerializer.Serialize(new { keys = new[] { Key(_first), Key(_second) } });
     }
 
-    private static string Token(JwksFixture signer, string? subject = "user-1")
+    private static string Token(JwksFixture signer, string? subject = "user-1", object? roles = null)
     {
         static string Part(object value) =>
             Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(value)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -80,6 +82,11 @@ public sealed class Contract176GuardTests
         if (subject is not null)
         {
             claims["sub"] = subject;
+        }
+
+        if (roles is not null)
+        {
+            claims["roles"] = roles;
         }
 
         string signed = $"{Part(new { alg = "EdDSA", kid = signer.Kid, typ = "at+jwt" })}.{Part(claims)}";
@@ -121,9 +128,14 @@ public sealed class Contract176GuardTests
             }).StartAsync();
     }
 
-    private static async Task<(HttpStatusCode Status, string Body)> GetAsync(IHost host, string token)
+    private static async Task<(HttpStatusCode Status, string Body)> GetAsync(IHost host, string token, string? tenantHeader = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/me");
+        if (tenantHeader is not null)
+        {
+            request.Headers.Add("X-Tenant-ID", tenantHeader);
+        }
+
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using HttpResponseMessage response = await host.GetTestClient().SendAsync(request);
         return (response.StatusCode, await response.Content.ReadAsStringAsync());
@@ -160,6 +172,64 @@ public sealed class Contract176GuardTests
         Assert.Equal(HttpStatusCode.Unauthorized, status);
         Assert.Equal(Generic, Message(body));
         Assert.NotEmpty(records.Entries);
+    }
+
+    [Theory]
+    [InlineData(Tenant, HttpStatusCode.OK)]
+    [InlineData("another-tenant", HttpStatusCode.Unauthorized)]
+    public async Task TheTenantHeaderMayOnlyNarrowToTheTokensOwnTenant(string header, HttpStatusCode expected)
+    {
+        var records = new Records();
+        using IHost host = await StartAsync(new Jwks(TwoKeys()), records);
+
+        (HttpStatusCode status, string body) = await GetAsync(host, Token(_first), header);
+
+        Assert.Equal(expected, status);
+        if (expected == HttpStatusCode.Unauthorized)
+        {
+            Assert.Equal(Generic, Message(body));
+            Assert.Contains("X-Tenant-ID", Assert.Single(records.Entries).Text, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>A signed token the guard cannot turn into a principal is refused, never let through.</summary>
+    [Fact]
+    public async Task ASignedTokenWithARoleThatIsNoTextIsRefused()
+    {
+        var records = new Records();
+        using IHost host = await StartAsync(new Jwks(TwoKeys()), records);
+
+        (HttpStatusCode status, string body) = await GetAsync(host, Token(_first, roles: new object[] { 7 }));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, status);
+        Assert.Equal(Generic, Message(body));
+        Assert.Contains("InvalidOperationException", Assert.Single(records.Entries).Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>The trace is optional: a host without a logger factory gets the same refusal.</summary>
+    [Fact]
+    public async Task AHostWithoutLoggingGetsTheSameRefusal()
+    {
+        using AxiamClient client = AxiamClient.CreateForTesting(
+            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, new Jwks(TwoKeys()));
+        IOptions<AxiamOptions> options = Microsoft.Extensions.Options.Options.Create(new AxiamOptions
+        {
+            BaseUrl = BaseUrl,
+            DefaultTenantId = Tenant,
+            AcceptAnyTenantAudience = true,
+        });
+        bool passed = false;
+        var guard = new AxiamAuthMiddleware(_ => { passed = true; return Task.CompletedTask; }, options);
+        using ServiceProvider none = new ServiceCollection().BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = none };
+        context.Request.Headers.Authorization = $"Bearer {Token(new JwksFixture())}";
+        context.Response.Body = new MemoryStream();
+
+        await guard.InvokeAsync(context, client, options);
+
+        Assert.False(passed);
+        Assert.Equal(StatusCodes.Status401Unauthorized, context.Response.StatusCode);
+        Assert.Equal(Generic, Message(Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray())));
     }
 
     [Theory]

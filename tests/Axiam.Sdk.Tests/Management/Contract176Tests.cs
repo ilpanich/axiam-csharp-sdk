@@ -17,6 +17,19 @@ public sealed class Contract176Tests : ManagementTestBase
         $$"""{"kind":"{{kind}}","source":"{{source}}","subject":"s","html_body":"h","text_body":"t","placeholders":[],"required_placeholders":[]}""";
 
     [Fact]
+    public async Task TheClientsOwnAccessorReachesTheSameRoute()
+    {
+        Mount("GET", Templates, 200, $"[{View("activation", "tenant")}]");
+
+        IReadOnlyList<EmailTemplateView> direct = await Client.EmailTemplates.ListOrgAsync();
+        IReadOnlyList<EmailTemplateView> aggregated = await Client.Management.EmailTemplates.ListOrgAsync();
+
+        Assert.Equal(TemplateKind.Activation, Assert.Single(direct).Kind);
+        Assert.Equal(TemplateKind.Activation, Assert.Single(aggregated).Kind);
+        Assert.Equal(2, TotalCalls());
+    }
+
+    [Fact]
     public async Task ATemplateKindStaysOnePathSegment()
     {
         await Assert.ThrowsAnyAsync<Exception>(
@@ -30,14 +43,15 @@ public sealed class Contract176Tests : ManagementTestBase
     [InlineData("")]
     [InlineData(".")]
     [InlineData("..")]
-    public async Task AKindThatWouldNameAnotherRouteIsRefusedBeforeTheWire(string kind)
+    [InlineData(null)]
+    public async Task AKindThatWouldNameAnotherRouteIsRefusedBeforeTheWire(string? kind)
     {
         var api = Client.Management.EmailTemplates;
         var body = new SetEmailTemplateRequest { Subject = "s", HtmlBody = "h", TextBody = "t" };
         Func<Task>[] calls =
         [
-            () => api.GetOrgAsync(kind), () => api.SetOrgAsync(kind, body), () => api.DeleteOrgAsync(kind),
-            () => api.GetTenantAsync(kind), () => api.SetTenantAsync(kind, body), () => api.DeleteTenantAsync(kind),
+            () => api.GetOrgAsync(kind!), () => api.SetOrgAsync(kind!, body), () => api.DeleteOrgAsync(kind!),
+            () => api.GetTenantAsync(kind!), () => api.SetTenantAsync(kind!, body), () => api.DeleteTenantAsync(kind!),
         ];
 
         foreach (Func<Task> call in calls)

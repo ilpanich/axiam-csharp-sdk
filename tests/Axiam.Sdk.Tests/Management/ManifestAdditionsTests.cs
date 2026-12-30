@@ -643,6 +643,68 @@ public sealed class ManifestAdditionsTests
         Assert.Contains($"role {seeded.Role}, subject {seeded.Subject}, resource {seeded.ResourceId}", error.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>A client without a request timeout still gets a deadline for a restore.</summary>
+    [Fact]
+    public void ARestoreHasADeadlineExactlyWhenTheClientHasNone()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(30), ManifestApi.RestoreDeadline(Timeout.InfiniteTimeSpan));
+        Assert.Equal(Timeout.InfiniteTimeSpan, ManifestApi.RestoreDeadline(TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>A tenant-wide binding has no resource; the outcome says so instead of leaving a gap.</summary>
+    [Fact]
+    public async Task ACancelledRebindOfATenantWideBindingNamesNoResource()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        Guid role = fake.SeedRole("Auditor", isGlobal: true);
+        Guid user = fake.SeedUser("ann");
+        fake.SeedAssignment(new Assignment("users", role, user, null, false, null));
+        fake.UnassignAlreadyGone = true;
+        using var cancel = new CancellationTokenSource();
+        fake.CancelOnUnassign = cancel;
+        ManagementManifest manifest = ManagementManifest.Builder()
+            .GlobalRole("auditor", "Auditor", "Auditor")
+            .User("ann", "ann", "ann@example.test")
+            .AssignRole("ann", "auditor")
+            .Build();
+
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+
+        Assert.Contains($"role {role}, subject {user}, resource none", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Without a request timeout the unassign of a rebind still has its own deadline (30 s): the caller
+    /// is released, told apart by whether it had given up, and a cancelled one gets its binding back.</summary>
+    [Fact]
+    public async Task AnUnassignNeverAnsweredIsReleasedByItsOwnDeadline()
+    {
+        var waiting = new TenantFake { HoldUnassign = true };
+        var given = new TenantFake { HoldUnassign = true };
+        using AxiamClient first = BuildClient(waiting, Timeout.InfiniteTimeSpan);
+        using AxiamClient second = BuildClient(given, Timeout.InfiniteTimeSpan);
+        (ManagementManifest manifest, Assignment kept) = Rebind(waiting, "users");
+        (ManagementManifest cancelled, Assignment restored) = Rebind(given, "users");
+        using var cancel = new CancellationTokenSource();
+
+        Task<ApplyReport> stillWanted = first.Management.Manifest.ApplyAsync(manifest);
+        Task<ApplyReport> givenUp = second.Management.Manifest.ApplyAsync(cancelled, cancel.Token);
+        await given.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await cancel.CancelAsync();
+
+        ApplyReport report = await stillWanted.WaitAsync(TimeSpan.FromSeconds(90));
+        OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => givenUp.WaitAsync(TimeSpan.FromSeconds(90)));
+
+        AppliedStep step = report.Steps.Single(s => s.Action.Target == PlanTarget.UserRole);
+        Assert.Equal(ApplyStatus.Failed, step.Outcome.Status);
+        Assert.Contains("not answered within the deadline", step.Outcome.Message, StringComparison.Ordinal);
+        Assert.Equal(kept, Assert.Single(waiting.Assignments));
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Equal(restored, Assert.Single(given.Assignments));
+    }
+
     [Fact]
     public async Task ARestoreThatIsNeverAnsweredReleasesTheCallerAtTheRequestDeadline()
     {

@@ -223,6 +223,15 @@ public sealed class OidcLoginEndpointsTests
     /// <summary>Anyone can write the callback's query into a link: only an RFC 6749 code is repeated.</summary>
     [Theory]
     [InlineData("access_denied", "access_denied")]
+    [InlineData("invalid_client", "invalid_client")]
+    [InlineData("invalid_grant", "invalid_grant")]
+    [InlineData("invalid_request", "invalid_request")]
+    [InlineData("invalid_scope", "invalid_scope")]
+    [InlineData("server_error", "server_error")]
+    [InlineData("temporarily_unavailable", "temporarily_unavailable")]
+    [InlineData("unauthorized_client", "unauthorized_client")]
+    [InlineData("unsupported_grant_type", "unsupported_grant_type")]
+    [InlineData("unsupported_response_type", "unsupported_response_type")]
     [InlineData("call+this+number", "the login could not be completed")]
     public async Task Callback_IdpError_RepeatsOnlyAnRfc6749Code(string error, string message)
     {

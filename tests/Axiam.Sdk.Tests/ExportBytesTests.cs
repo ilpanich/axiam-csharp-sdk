@@ -102,6 +102,24 @@ public class ExportBytesTests
             await Assert.ThrowsAsync<NotFoundError>(() => CallAsync(client, personal)));
     }
 
+    /// <summary>A read of bytes that spends nothing follows &#167;16 like any GET. No operation of the registry is
+    /// one today, so the transport is asked directly.</summary>
+    [Fact]
+    public async Task AGetForBytesThatMayBeRepeatedIsRetriedAfterA503()
+    {
+        using var wire = new DroppingServer();
+        wire.Responder = _ => wire.Requests.Count == 1 ? new ServerReply(503, "{}") : new ServerReply(200, "raw, not JSON");
+        using AxiamClient client = SignedIn(wire.BaseUri);
+        var transport = (ManagementTransport)typeof(AxiamClient)
+            .GetProperty("ManagementRequests", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(client)!;
+
+        byte[] body = await transport.SendForBytesAsync(
+            "test.read_bytes", HttpMethod.Get, "/api/v1/bytes", "/api/v1/bytes", null, null, CancellationToken.None);
+
+        Assert.Equal("raw, not JSON", Encoding.UTF8.GetString(body));
+        Assert.Equal(2, wire.Requests.Count);
+    }
+
     /// <summary>The link is spent once the server has answered: a retry would hide the cause behind a 404.</summary>
     [Theory]
     [InlineData(503, 0)]
