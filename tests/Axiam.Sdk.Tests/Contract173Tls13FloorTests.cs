@@ -180,7 +180,7 @@ public sealed class Contract173Tls13FloorTests
     }
 
     /// <summary>
-    /// The &#167;8 consumer takes no custom CA, so only the refusal can be shown against a local server: the TLS 1.2-only
+    /// Without a custom CA only the refusal can be shown against a local server: the TLS 1.2-only
     /// server reports that the client offered no version it supports.
     /// </summary>
     [Fact]

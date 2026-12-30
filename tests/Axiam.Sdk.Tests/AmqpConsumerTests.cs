@@ -963,10 +963,16 @@ public class AmqpConsumerTests
     [Fact]
     public void TheConsumerTakesItsTypeAndTenant_ThereIsNoMatchAnyLayout()
     {
-        System.Reflection.MethodInfo start = typeof(AxiamAmqpConsumer).GetMethod(nameof(AxiamAmqpConsumer.StartAsync))!;
-        string[] names = start.GetParameters().Select(p => p.Name!).ToArray();
-        Assert.Contains("eventType", names);
-        Assert.Contains("tenantId", names);
+        System.Reflection.MethodInfo[] starts = typeof(AxiamAmqpConsumer).GetMethods()
+            .Where(m => m.Name == nameof(AxiamAmqpConsumer.StartAsync)).ToArray();
+        Assert.Equal(2, starts.Length);
+        foreach (System.Reflection.MethodInfo start in starts)
+        {
+            string[] names = start.GetParameters().Select(p => p.Name!).ToArray();
+            Assert.Contains("eventType", names);
+            Assert.Contains("tenantId", names);
+        }
+
         Assert.DoesNotContain(typeof(SignedJson).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic),
             m => m.Name == "MatchesSignedLayout");
     }

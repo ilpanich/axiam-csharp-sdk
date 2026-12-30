@@ -1673,7 +1673,17 @@ and signed-but-readable token decisions on the wire.
 verification-skip parameter under any name (rule 4), and no loopback exception — §8b rules
 1 and 5 carry no host carve-out, and the AXIAM server is TLS-only.
 
-`AxiamAmqpConsumer.StartAsync` enforces the same scheme rule for §8 consumers.
+`AxiamAmqpConsumer.StartAsync` enforces the same scheme rule for §8 consumers, and has an overload that
+takes `brokerCaCertificate` and `clientCertificate` (the settings of `AxiamAuthzRequester.ConnectAsync`):
+
+```csharp
+using X509Certificate2 brokerCa = X509CertificateLoader.LoadCertificateFromFile("/etc/axiam/broker-ca.pem");
+using X509Certificate2 identity = X509Certificate2.CreateFromPemFile("consumer.pem", "consumer.key");
+
+await consumer.StartAsync(
+    amqpUri, "axiam.audit.events", AmqpEventType.AuditEvent, tenantId, signingKey, HandleAsync,
+    logger: null, replaySkew: null, brokerCa, identity);
+```
 
 ### The event consumer is typed, and logs one event per discard (§8, contract 1.69; D-8, D-9, D-10)
 

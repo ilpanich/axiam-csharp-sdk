@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upgrade note:** the `Guid` overloads are obsolete: a call of one now gets compiler warning `CS0618`
   (a build error where warnings are errors). Pass the value as text.
 
+### Added: a private CA and a client certificate for the AMQP consumer (§8b rules 2 and 3)
+
+- `AxiamAmqpConsumer.StartAsync` has an overload that takes `brokerCaCertificate` and `clientCertificate`,
+  as `AxiamAuthzRequester.ConnectAsync` does. Existing calls bind as before.
+
 ### Changed: contract 1.76
 
 - `ServiceAccounts.RotateSecretAsync` drops the device token a handle holds for the rotated account.

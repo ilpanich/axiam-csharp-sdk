@@ -48,7 +48,7 @@ public readonly record struct ReplayMetadata(int KeyVersion, string Nonce, strin
 /// <para>
 /// One <see cref="ReplayGuard"/> instance MUST be shared across every
 /// delivery handled by a given consumer (constructed once per
-/// <see cref="AxiamAmqpConsumer.StartAsync"/> call) — constructing a fresh
+/// <c>AxiamAmqpConsumer.StartAsync</c> call) — constructing a fresh
 /// instance per delivery would make nonce dedup a no-op.
 /// </para>
 public sealed class ReplayGuard
