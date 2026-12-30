@@ -101,13 +101,17 @@ public sealed partial class AxiamClient
 
         JsonElement wire = await ReadJsonAsync(http, cancellationToken).ConfigureAwait(false);
         string lastUsed = ReadString(wire, "last_used_at");
+        string algorithm = ReadString(wire, "algorithm");
         return new WebauthnCredential(
             Guid.Parse(ReadString(wire, "id")),
             ReadString(wire, "credential_id"),
             ReadString(wire, "name"),
             ReadString(wire, "credential_type"),
             ReadString(wire, "created_at"),
-            lastUsed.Length == 0 ? null : lastUsed);
+            lastUsed.Length == 0 ? null : lastUsed)
+        {
+            Algorithm = algorithm.Length == 0 ? null : algorithm,
+        };
     }
 
     /// <summary>

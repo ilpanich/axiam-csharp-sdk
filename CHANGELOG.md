@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/` are re-vendored; the
   §27 layer has 216 operations in 30 namespaces. New: `client.EmailTemplates` (eight operations) and
   `Privacy.GetOidcConsentClientAsync`. Both need **AXIAM 1.9.0** or later.
-- Optional members `TokensValidAfter`, `AddressHistory`, `LinkDeletionGraceDays` and `Algorithm`.
+- Optional members `TokensValidAfter`, `AddressHistory`, `LinkDeletionGraceDays` and `Algorithm` (also on
+  `WebauthnCredential`).
   `AccountLockReport.ToString()` and `AddressChange.ToString()` print no address.
 - A test that a JWKS with two keys verifies both and refuses an unlisted one.
 

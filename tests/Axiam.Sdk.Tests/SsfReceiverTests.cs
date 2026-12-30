@@ -126,6 +126,21 @@ public sealed class SsfReceiverTests : IDisposable
         Assert.Null(array.Txn);
     }
 
+    /// <summary>&#167;12.4 rule 2 (contract 1.76): with two keys listed, either signs a SET and no third does.</summary>
+    [Fact]
+    public async Task EitherOfTwoListedKeysVerifiesASet()
+    {
+        var second = new SigningKey();
+        _handler.Map("GET", JwksPath, _ => CapturingHandler.Json(200, Jwks(_key, second)));
+        SsfReceiver receiver = Receiver();
+
+        await receiver.VerifySetAsync(Set(second, Claims()));
+        await receiver.VerifySetAsync(Set(_key, Claims()));
+        Assert.Single(_handler.To(JwksPath));
+        Assert.Equal(SetFailureReason.InvalidKey, await Refused(receiver, Set(new SigningKey(), Claims())));
+        Assert.InRange(_handler.To(JwksPath).Count(), 1, 2);
+    }
+
     /// <summary>&#167;32.7 step 8 (contract 1.75): <c>iat</c> is bounded on both sides, inclusively.</summary>
     [Fact]
     public async Task IatIsBoundedByTheReplayWindowAndThreeHundredSecondsAhead()
