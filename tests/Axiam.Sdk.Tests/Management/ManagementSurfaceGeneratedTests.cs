@@ -195,8 +195,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     public async Task Users_DeleteMfaMethod()
     {
         string body = "";
-        Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/{ExampleId}", 204, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: ExampleId)));
+        Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/activation", 204, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: "activation")));
     }
 
     /// <summary>Exercises users.reset_mfa.</summary>
@@ -2143,8 +2143,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     public async Task Privacy_DownloadExport()
     {
         string body = "";
-        Mount("GET", $"/api/v1/account/export/{ExampleId}", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.DownloadExportAsync(token: ExampleId)));
+        Mount("GET", $"/api/v1/account/export/activation", 200, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.DownloadExportAsync(token: "activation")));
     }
 
     /// <summary>Exercises privacy.request_delete.</summary>
@@ -2200,8 +2200,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     public async Task Privacy_WithdrawScopeConsent()
     {
         string body = "";
-        Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/{ExampleId}", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: ExampleId)));
+        Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/activation", 200, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: "activation")));
     }
 
     /// <summary>Exercises platform.health.</summary>

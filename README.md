@@ -647,6 +647,10 @@ Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an option
 `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
 `{"current_password": ...}` only when given.
 
+Three identifiers are text, not UUIDs (contract 1.76): `Users.DeleteMfaMethodAsync` takes `"totp"` or a
+credential's id, `Privacy.WithdrawScopeConsentAsync` a client id that may be a URL, and
+`Privacy.DownloadExportAsync` the export token. Their `Guid` overloads are obsolete.
+
 ### Step-up, the choice of proof and link offers (contract 1.75)
 
 The operations above are unchanged; these are added.

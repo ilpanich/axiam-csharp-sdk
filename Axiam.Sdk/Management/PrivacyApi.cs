@@ -82,9 +82,9 @@ public sealed class PrivacyApi
     /// <param name="token">the token to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task DownloadExportAsync(Guid token, CancellationToken cancellationToken = default)
+    public async Task DownloadExportAsync(string token, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/account/export/{token}";
+        string path = $"/api/v1/account/export/{ManagementSupport.PathSegment("privacy.download_export", "token", token)}";
         await _transport.SendAsync(
             "privacy.download_export",
             HttpMethod.Get,
@@ -94,6 +94,16 @@ public sealed class PrivacyApi
             null,
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// DownloadExportAsync for an identifier that is a UUID.
+    /// </summary>
+    /// <param name="token">the token to address.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    [Obsolete("DownloadExportAsync(Guid) cannot name every value: use the overload that takes text", error: false)]
+    public Task DownloadExportAsync(Guid token, CancellationToken cancellationToken = default) =>
+        DownloadExportAsync(token.ToString(), cancellationToken);
 
     /// <summary>
     /// Initiates Art. 17 erasure: immediately disables the account, revokes all sessions,
@@ -284,9 +294,9 @@ public sealed class PrivacyApi
     /// <param name="clientId">the client id to address.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task WithdrawScopeConsentAsync(Guid clientId, CancellationToken cancellationToken = default)
+    public async Task WithdrawScopeConsentAsync(string clientId, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/account/consents/oidc-scopes/{clientId}";
+        string path = $"/api/v1/account/consents/oidc-scopes/{ManagementSupport.PathSegment("privacy.withdraw_scope_consent", "client_id", clientId)}";
         await _transport.SendAsync(
             "privacy.withdraw_scope_consent",
             HttpMethod.Delete,
@@ -296,4 +306,14 @@ public sealed class PrivacyApi
             null,
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// WithdrawScopeConsentAsync for an identifier that is a UUID.
+    /// </summary>
+    /// <param name="clientId">the client id to address.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    [Obsolete("WithdrawScopeConsentAsync(Guid) cannot name every value: use the overload that takes text", error: false)]
+    public Task WithdrawScopeConsentAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        WithdrawScopeConsentAsync(clientId.ToString(), cancellationToken);
 }

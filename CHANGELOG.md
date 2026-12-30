@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AccountLockReport.ToString()` and `AddressChange.ToString()` print no address.
 - A test that a JWKS with two keys verifies both and refuses an unlisted one.
 
+### Fixed: three identifiers are text (contract 1.76, §27.1 rule 2)
+
+- `Users.DeleteMfaMethodAsync`, `Privacy.WithdrawScopeConsentAsync` and `Privacy.DownloadExportAsync` have
+  an overload that takes `string`, so `totp`, a URL client id and an export token can be sent.
+- **Upgrade note:** the `Guid` overloads are obsolete: a call of one now gets compiler warning `CS0618`
+  (a build error where warnings are errors). Pass the value as text.
+
 ### Changed: contract 1.76
 
 - `ServiceAccounts.RotateSecretAsync` drops the device token a handle holds for the rotated account.

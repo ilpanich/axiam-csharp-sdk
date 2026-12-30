@@ -1369,8 +1369,8 @@ def path_param_names(op: dict[str, Any]) -> list[str]:
 # this path parameter is dead, and is dropped.
 ENDS_TOKENS_OF = {"service_accounts.rotate_secret": "sa_id"}
 
-# Path parameters that are not UUIDs but shipped typed `Guid` in a release: retyping them would
-# break callers, so they stay as they are.
+# Path parameters that are text but shipped typed `Guid` in a release: the `Guid` signature stays
+# beside the text one, obsolete (contract 1.76). Nothing is to be added: the types come from the spec.
 LEGACY_GUID_PATH_PARAMS = frozenset({
     ("users.delete_mfa_method", "method_id"),
     ("privacy.download_export", "token"),
@@ -1380,12 +1380,10 @@ LEGACY_GUID_PATH_PARAMS = frozenset({
 
 def string_path_params(namespace: str, op: dict[str, Any]) -> set[str]:
     """The path params passed as text: the spec does not say they are UUIDs (contract 1.76,
-    §27.18 (f): an email template's ``{kind}``)."""
+    §27.1 rule 2, and §27.18 (f): an email template's ``{kind}``)."""
     entry = SPEC["paths"][op["path"]][op["method"].lower()]
-    canonical = f"{namespace}.{op_name_of(namespace, op)}"
     return {p["name"] for p in entry.get("parameters", [])
-            if p["in"] == "path" and p["schema"].get("format") != "uuid"
-            and (canonical, p["name"]) not in LEGACY_GUID_PATH_PARAMS}
+            if p["in"] == "path" and p["schema"].get("format") != "uuid"}
 
 
 def implicit_params(namespace: str, op: dict[str, Any]) -> set[str]:
@@ -1606,6 +1604,18 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     elif shape == "one":
         lines.append(f'        return ManagementSupport.Decode<{ret}>("{canonical}", node);')
     lines.append("    }")
+
+    legacy = {arg(name) for key, name in LEGACY_GUID_PATH_PARAMS if key == canonical}
+    if legacy:
+        old = ", ".join(f'{"Guid" if p["name"] in legacy else p["type"]} {p["name"]}{p["default"]}'
+                        for p in params)
+        call = ", ".join(p["name"] + (".ToString()" if p["name"] in legacy else "") for p in params)
+        lines.append("")
+        lines.extend(xmldoc(f"{method_name}Async for an identifier that is a UUID.", "    ", tags))
+        lines.append(f'    [Obsolete("{method_name}Async(Guid) cannot name every value: '
+                     'use the overload that takes text", error: false)]')
+        lines.append(f"    public {declared} {method_name}Async({old}) =>")
+        lines.append(f"        {method_name}Async({call});")
 
     if op["paginated"]:
         lead = [p for p in params if p["name"] not in ("page", "cancellationToken")]

@@ -244,9 +244,9 @@ public sealed class UsersApi
     ///     client.</param>
     /// <param name="cancellationToken">cancels the request.</param>
     /// <returns>a task that completes when the server has answered</returns>
-    public async Task DeleteMfaMethodAsync(Guid userId, Guid methodId, Sensitive<string>? currentPassword = null, CancellationToken cancellationToken = default)
+    public async Task DeleteMfaMethodAsync(Guid userId, string methodId, Sensitive<string>? currentPassword = null, CancellationToken cancellationToken = default)
     {
-        string path = $"/api/v1/users/{userId}/mfa-methods/{methodId}";
+        string path = $"/api/v1/users/{userId}/mfa-methods/{ManagementSupport.PathSegment("users.delete_mfa_method", "method_id", methodId)}";
         await _transport.SendAsync(
             "users.delete_mfa_method",
             HttpMethod.Delete,
@@ -256,6 +256,21 @@ public sealed class UsersApi
             ManagementSupport.EncodeStepUp("users.delete_mfa_method", currentPassword),
             cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// DeleteMfaMethodAsync for an identifier that is a UUID.
+    /// </summary>
+    /// <param name="userId">the user id to address.</param>
+    /// <param name="methodId">the method id to address.</param>
+    /// <param name="currentPassword">the caller's current password (step-up), or <c>null</c> to
+    ///     send no body. Required by the server when the caller acts on their OWN account; an
+    ///     administrator acting on another user omits it. Redacted from every rendering of this
+    ///     client.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    [Obsolete("DeleteMfaMethodAsync(Guid) cannot name every value: use the overload that takes text", error: false)]
+    public Task DeleteMfaMethodAsync(Guid userId, Guid methodId, Sensitive<string>? currentPassword = null, CancellationToken cancellationToken = default) =>
+        DeleteMfaMethodAsync(userId, methodId.ToString(), currentPassword, cancellationToken);
 
     /// <summary>
     /// Reset MFA for a user — evicts **every** factor: the WebAuthn credentials as well as the
