@@ -35,22 +35,19 @@ public class RefreshGuardSingleFlightTests
         int callCount = 0;
         TokenPair produced = FreshTokenPair(sequence: 1);
 
-        var guard = new RefreshGuard(async ct =>
+        var response = new TaskCompletionSource<TokenPair>();
+        var guard = new RefreshGuard(_ =>
         {
             Interlocked.Increment(ref callCount);
-            // Small delay widens the concurrency window so all 5 callers genuinely
-            // queue up on the gate before the first refresh resolves.
-            await Task.Delay(50, ct);
-            return produced;
+            return response.Task;
         });
 
-        // ToArray() forces synchronous invocation of RefreshIfNeededAsync for all 5
-        // callers before any of them observes the delegate's Task.Delay yielding —
-        // this is what genuinely exercises the SemaphoreSlim queuing behavior rather
-        // than 5 fully sequential calls.
+        // The refresh is held until all five have been started, however long that takes: one that
+        // settled in between would rightly give a later caller a refresh of its own (6d).
         Task<TokenPair>[] tasks = Enumerable.Range(0, 5)
             .Select(_ => guard.RefreshIfNeededAsync())
             .ToArray();
+        response.SetResult(produced);
 
         TokenPair[] results = await Task.WhenAll(tasks);
 
