@@ -34,6 +34,9 @@ internal sealed class ManagementTransport
     private readonly Func<double> _jitter;
     private readonly Action<Guid> _dropTokenOf;
 
+    /// <summary>The client's gate for manifest runs.</summary>
+    internal SemaphoreSlim ManifestGate { get; }
+
     internal ManagementTransport(
         HttpClient http,
         AxiamClientOptions options,
@@ -43,7 +46,8 @@ internal sealed class ManagementTransport
         Func<Guid?> resolvedTenantId,
         Action throwIfDisposed,
         Func<double> jitter,
-        Action<Guid> dropTokenOf)
+        Action<Guid> dropTokenOf,
+        SemaphoreSlim manifestGate)
     {
         _http = http;
         _options = options;
@@ -54,6 +58,7 @@ internal sealed class ManagementTransport
         _throwIfDisposed = throwIfDisposed;
         _jitter = jitter;
         _dropTokenOf = dropTokenOf;
+        ManifestGate = manifestGate;
     }
 
     /// <summary>The client's per-request deadline.</summary>

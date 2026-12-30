@@ -1721,6 +1721,8 @@ def emit_api() -> str:
     lines.append("    /// <summary>The client's per-request deadline, for the manifest's restore.</summary>")
     lines.append("    internal TimeSpan RequestTimeout => _transport.RequestTimeout;")
     lines.append("")
+    lines.append("    internal SemaphoreSlim ManifestGate => _transport.ManifestGate;")
+    lines.append("")
     for namespace, nsdef in REGISTRY["namespaces"].items():
         type_name = f"{pascal(namespace)}Api"
         summary = escape(nsdef.get("description") or f"The {namespace} operations.")

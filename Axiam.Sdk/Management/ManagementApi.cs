@@ -38,6 +38,8 @@ public sealed class ManagementApi
     /// <summary>The client's per-request deadline, for the manifest's restore.</summary>
     internal TimeSpan RequestTimeout => _transport.RequestTimeout;
 
+    internal SemaphoreSlim ManifestGate => _transport.ManifestGate;
+
     /// <summary>
     /// The organizations operations.
     /// </summary>

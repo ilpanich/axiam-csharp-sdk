@@ -231,7 +231,7 @@ public static class OidcLoginEndpointExtensions
                 catch (NetworkError ex)
                 {
                     context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
-                        .LogWarning("the AXIAM OIDC token exchange failed: {Why}", ex.Message);
+                        .LogWarning("the AXIAM OIDC token exchange failed: {Why}", Printable(ex.Message));
                     await WriteOidcErrorAsync(context, StatusCodes.Status503ServiceUnavailable, "oidc_unavailable", "the AXIAM token endpoint is unreachable").ConfigureAwait(false);
                     return;
                 }
@@ -241,7 +241,7 @@ public static class OidcLoginEndpointExtensions
                     // login that cannot be proven is a failed login. The page says only that; which
                     // check failed is for the log.
                     context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
-                        .LogWarning("the AXIAM OIDC login was refused: {Why}", ex.Message);
+                        .LogWarning("the AXIAM OIDC login was refused: {Why}", Printable(ex.Message));
                     await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", PublicFailure((ex as OAuthProtocolError)?.Error)).ConfigureAwait(false);
                     return;
                 }

@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a rebind that was cancelled before it began (§27.6.1).
 - A cancellation no longer aborts an unassign that was sent: the restore overtook it on the server,
   was answered `409`, and the subject lost the role. The answer is waited for first.
+- `Manifest.PlanAsync` and `Manifest.ApplyAsync` of one client run one at a time. A second apply beside
+  an abandoned one (`WaitAsync`) read the gap of a rebind and created the binding without its
+  `tenant_scope`.
+- A cancelled rebind that found nothing to restore says that the subject may hold no binding.
+- The OIDC login callback logs a failed exchange without control characters.
+- `RotateSecretAsync` compares and drops the device token under the sign-in guard.
 - The ASP.NET Core guard gives every refused credential one `401` text (a token without a subject and
   a missing `DefaultTenantId` had their own) and logs the reason, never the token.
 

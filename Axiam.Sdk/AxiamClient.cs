@@ -510,6 +510,7 @@ public sealed partial class AxiamClient : IDisposable
         _jwksVerifier = source._jwksVerifier;
         _telemetry = source._telemetry;
         _session = source._session; // shared: one login result, one gate, for every handle
+        _manifestGate = source._manifestGate;
         _transportOverride = source._transportOverride;
         _actingTenant = actingTenant;
         _ownsResources = false;
@@ -791,6 +792,29 @@ public sealed partial class AxiamClient : IDisposable
     }
 
     /// <summary>
+    /// Contract 1.76, &#167;12.1: the server ended every token of this account, so the one this handle keeps
+    /// for it is dropped. Compared and released in one step, under the guard a sign-in commits under: a
+    /// sign-in cannot replace the credential in between.
+    /// </summary>
+    private void DropTokenOf(Guid account)
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            // The only service-account token this client keeps is the device credential (§6.1).
+            if (_authHandler.StaticBearerToken is { } held &&
+                JwtClaims.DecodeUnverified(held) is { ValueKind: JsonValueKind.Object } claims &&
+                claims.TryGetProperty("sub", out JsonElement sub) &&
+                sub.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(sub.GetString(), out Guid subject) &&
+                subject == account)
+            {
+                _authHandler.ReleaseStaticBearerToken();
+                OnCredentialChange();
+            }
+        }
+    }
+
+    /// <summary>
     /// CONTRACT.md &#167;6.1 rule 11 / N4.4 (C-12, contract 1.52 draft) — "held until
     /// replaced": releases this handle's device credential (if any), so it falls back to
     /// the cookie jar exactly like a handle that was never device-credentialed. The rest of what
@@ -824,21 +848,6 @@ public sealed partial class AxiamClient : IDisposable
     /// up presenting on the wire.
     /// </para>
     /// </remarks>
-    private void DropTokenOf(Guid account)
-    {
-        // The only service-account token this client keeps is the device credential (§6.1).
-        if (_authHandler.StaticBearerToken is { } held &&
-            JwtClaims.DecodeUnverified(held) is { ValueKind: JsonValueKind.Object } claims &&
-            claims.TryGetProperty("sub", out JsonElement sub) &&
-            sub.ValueKind == JsonValueKind.String &&
-            Guid.TryParse(sub.GetString(), out Guid subject) &&
-            subject == account)
-        {
-            _authHandler.ReleaseStaticBearerToken();
-            OnCredentialChange();
-        }
-    }
-
     private void AdoptSession()
     {
         _authHandler.ReleaseStaticBearerToken();

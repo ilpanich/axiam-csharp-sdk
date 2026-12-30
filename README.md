@@ -2711,6 +2711,9 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   `PlanAsync` and look before applying again. Several resources for one role need AXIAM 1.8.0
   or later; an older one answers `409`. AXIAM's own `404` on an unassign (`error` is
   `not_found`) means the assignment is already gone: `ApplyAsync` counts it as removed and goes on.
+  After a rebind whose assign and restore both failed, run `PlanAsync` and look before applying again.
+  `PlanAsync` and `ApplyAsync` of one client wait for each other (the wait ends with your token), so an
+  abandoned call is not overlapped; another client or process is not held back.
   Any other `404`, a gateway's for example, fails the step. A direct `Roles.UnassignFrom*Async` call
   still throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the

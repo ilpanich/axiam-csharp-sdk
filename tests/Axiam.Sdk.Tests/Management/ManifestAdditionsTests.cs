@@ -585,6 +585,64 @@ public sealed class ManifestAdditionsTests
         Assert.Equal(seeded, Assert.Single(fake.Assignments));
     }
 
+    /// <summary>§27.6.1 "Two runs on one client": an abandoned apply is not overlapped.</summary>
+    [Fact]
+    public async Task APlanOrApplyWaitsForTheOneThatIsRunning()
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        fake.Assignments[0] = seeded with { TenantScope = new[] { TenantId } };
+        fake.HoldUnassignAfterRemoving = true;
+
+        Task<ApplyReport> first = client.Management.Manifest.ApplyAsync(manifest);
+        await fake.Held.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await Assert.ThrowsAsync<TimeoutException>(() => first.WaitAsync(TimeSpan.FromMilliseconds(50)));
+        int sent = fake.Requests.Count;
+
+        using var cancel = new CancellationTokenSource();
+        Task<ManagementPlan> plan = client.Management.Manifest.PlanAsync(manifest, cancel.Token);
+        Task<ApplyReport> second = client.Management.Manifest.ApplyAsync(manifest);
+        await Task.Delay(TimeSpan.FromMilliseconds(300));
+        Assert.Equal(sent, fake.Requests.Count);
+        await cancel.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plan.WaitAsync(TimeSpan.FromSeconds(30)));
+
+        fake.ReleaseUnassign.SetResult();
+        Assert.True((await first).IsComplete);
+        Assert.True((await second.WaitAsync(TimeSpan.FromSeconds(30))).IsComplete);
+        Assert.Equal(new[] { TenantId }, Assert.Single(fake.Assignments).TenantScope);
+    }
+
+    /// <summary>A cancelled pair whose unassign found nothing says that the subject may hold nothing.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACancelledRebindAfterA404SaysThatNeitherBindingIsHeld(bool duringTheAssign)
+    {
+        var fake = new TenantFake();
+        using AxiamClient client = BuildClient(fake);
+        (ManagementManifest manifest, Assignment seeded) = Rebind(fake, "users");
+        fake.UnassignAlreadyGone = true;
+        using var cancel = new CancellationTokenSource();
+        OperationCanceledException error;
+        if (duringTheAssign)
+        {
+            fake.HoldNextAssign = true;
+            error = await CancelWhenHeldAsync(client, fake, manifest, cancel);
+        }
+        else
+        {
+            fake.CancelOnUnassign = cancel;
+            error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => client.Management.Manifest.ApplyAsync(manifest, cancel.Token));
+        }
+
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Contains("NEITHER", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"role {seeded.Role}, subject {seeded.Subject}, resource {seeded.ResourceId}", error.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ARestoreThatIsNeverAnsweredReleasesTheCallerAtTheRequestDeadline()
     {
@@ -1591,6 +1649,9 @@ public sealed class ManifestAdditionsTests
         /// <summary>Holds the next unassign until <see cref="ReleaseUnassign"/> completes.</summary>
         internal bool HoldUnassign;
 
+        /// <summary>The same, with the removal already visible to reads.</summary>
+        internal bool HoldUnassignAfterRemoving;
+
         internal readonly TaskCompletionSource ReleaseUnassign = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Holds the next assign without carrying it out.</summary>
@@ -1973,6 +2034,13 @@ public sealed class ManifestAdditionsTests
                     }
 
                     Assignments.RemoveAll(a => a.Role == roleId && a.Subject == subject && a.ResourceId == resourceId);
+                    if (HoldUnassignAfterRemoving)
+                    {
+                        HoldUnassignAfterRemoving = false;
+                        Held.TrySetResult();
+                        await ReleaseUnassign.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
 
                     if (CancelOnUnassign is { } onUnassign)
                     {

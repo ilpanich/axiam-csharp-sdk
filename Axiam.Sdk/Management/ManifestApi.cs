@@ -164,11 +164,20 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
-        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
-        Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
-        RequireUnambiguousServiceAccountNames(manifest, snapshot);
-        List<Step> steps = Derive(manifest, snapshot, new Resolved());
-        return new ManagementPlan(steps.Select(s => s.Action).ToList());
+        SemaphoreSlim gate = _api.ManifestGate;
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
+            Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
+            RequireUnambiguousServiceAccountNames(manifest, snapshot);
+            List<Step> steps = Derive(manifest, snapshot, new Resolved());
+            return new ManagementPlan(steps.Select(s => s.Action).ToList());
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>
@@ -183,6 +192,10 @@ public sealed class ManifestApi
     /// signing out or signing in as somebody else ends that too, and what is left of it is refused
     /// locally: wait for this call before you close or sign out.
     /// </para>
+    /// <para>
+    /// <see cref="PlanAsync"/> and <see cref="ApplyAsync"/> of one client run one at a time: a call waits
+    /// for the running one, and its token cancels the wait. Another client or process is not held back.
+    /// </para>
     /// </remarks>
     /// <param name="manifest">The tenant description to converge on.</param>
     /// <param name="cancellationToken">Cancels the reconciliation.</param>
@@ -191,13 +204,24 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
-        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
-        var resolved = new Resolved();
-        Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
-        RequireUnambiguousServiceAccountNames(manifest, snapshot);
-        List<Step> steps = Derive(manifest, snapshot, resolved);
-        RequirePasswords(steps);
-        return await ExecuteAsync(steps, resolved, cancellationToken).ConfigureAwait(false);
+        // Held over the reads too: a plan made while another run is between an unassign and its assign
+        // would create the binding anew, without its tenant_scope.
+        SemaphoreSlim gate = _api.ManifestGate;
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
+            var resolved = new Resolved();
+            Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
+            RequireUnambiguousServiceAccountNames(manifest, snapshot);
+            List<Step> steps = Derive(manifest, snapshot, resolved);
+            RequirePasswords(steps);
+            return await ExecuteAsync(steps, resolved, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private async Task<Snapshot> ReadAsync(ManagementManifest manifest, CancellationToken token)
@@ -1490,14 +1514,20 @@ public sealed class ManifestApi
             }
         }
 
+        OperationCanceledException NothingToRestore(Exception? inner) => new(
+            $"the apply was cancelled during a rebind and the subject may hold NEITHER the previous nor the new binding ({binding})",
+            inner,
+            token);
+
         if (token.IsCancellationRequested)
         {
             // Answered: restore what was removed. After a 404 there is nothing to restore.
-            if (removed)
+            if (!removed)
             {
-                await RestoreAfterCancellationAsync().ConfigureAwait(false);
+                throw NothingToRestore(null);
             }
 
+            await RestoreAfterCancellationAsync().ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
         }
 
@@ -1510,6 +1540,10 @@ public sealed class ManifestApi
         {
             await RestoreAfterCancellationAsync().ConfigureAwait(false);
             throw;
+        }
+        catch (OperationCanceledException ex) when (token.IsCancellationRequested)
+        {
+            throw NothingToRestore(ex);
         }
         catch (Exception ex) when (!removed && ex is AuthError or AuthzError or NetworkError)
         {

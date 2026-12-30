@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using Axiam.Sdk.Core;
@@ -54,5 +55,36 @@ public sealed class Contract176RotateSecretTests
         WireRequest check = server.Requests[^1];
         Assert.Equal(!own, check.Headers.ContainsKey("authorization"));
         Assert.Equal(own ? null : token, device.CurrentAccessToken);
+    }
+
+    /// <summary>The comparison and the release are one step under the guard a sign-in commits under.</summary>
+    [Fact]
+    public void TheDroppedTokenIsComparedAndReleasedUnderTheSignInGuard()
+    {
+        var account = Guid.NewGuid();
+        using var client = new AxiamClient(new Uri("https://iam.example.test"), Tenant, new AxiamClientOptions
+        {
+            BaseUrl = new Uri("https://iam.example.test"),
+            TenantId = Tenant,
+        });
+        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+        object handler = typeof(AxiamClient).GetField("_authHandler", Private)!.GetValue(client)!;
+        FieldInfo bearer = handler.GetType().GetField("_staticBearerToken", Private)!;
+        string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{{\"sub\":\"{account}\"}}")).TrimEnd('=')
+            .Replace('+', '-').Replace('/', '_');
+        bearer.SetValue(handler, $"e30.{payload}.{Guid.NewGuid():N}");
+        var guard = (Auth.RefreshGuard)typeof(AxiamClient).GetField("_refreshGuard", Private)!.GetValue(client)!;
+        MethodInfo drop = typeof(AxiamClient).GetMethod("DropTokenOf", Private)!;
+
+        var dropping = new Thread(() => drop.Invoke(client, new object[] { account }));
+        lock (guard.CommitGate)
+        {
+            dropping.Start();
+            Assert.False(dropping.Join(TimeSpan.FromMilliseconds(300)), "it waits for the guard");
+            Assert.NotNull(bearer.GetValue(handler));
+        }
+
+        Assert.True(dropping.Join(TimeSpan.FromSeconds(30)));
+        Assert.Null(bearer.GetValue(handler));
     }
 }
