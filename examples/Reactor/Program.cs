@@ -88,13 +88,8 @@ public static class Program
         Sensitive<byte[]> subkey = Sensitive<byte[]>.Wrap(
             Convert.FromHexString(Required("AXIAM_AMQP_SUBKEY_HEX")));
 
-        var factory = new ConnectionFactory
-        {
-            Uri = new Uri(amqpUri),
-            AutomaticRecoveryEnabled = true,
-            // Sequential dispatch: this handler is not written to be re-entrant.
-            ConsumerDispatchConcurrency = 1,
-        };
+        // Recovery on, sequential dispatch, TLS 1.3, and no refusal that repeats the URI with its password.
+        ConnectionFactory factory = ReactorConnections.CreateConnectionFactory(amqpUri);
 
         using var stopping = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>

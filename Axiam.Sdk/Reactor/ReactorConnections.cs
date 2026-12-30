@@ -94,16 +94,27 @@ public static class ReactorConnections
                 nameof(clientCertificate));
         }
 
-        var uri = new Uri(amqpUri);
         var factory = new ConnectionFactory
         {
-            Uri = uri,
             AutomaticRecoveryEnabled = true,
             TopologyRecoveryEnabled = true,
             // Sequential dispatch, matching AxiamAmqpConsumer: a reactor handler
             // is not assumed to be re-entrant.
             ConsumerDispatchConcurrency = 1,
         };
+
+        Uri uri;
+        try
+        {
+            uri = new Uri(amqpUri);
+            factory.Uri = uri;
+        }
+        catch (Exception ex) when (ex is ArgumentException or UriFormatException)
+        {
+            // Not chained: the parser's message quotes the URI, and with it the password.
+            throw new ArgumentException(
+                "the broker URI cannot be used: check its user info, host and path", nameof(amqpUri));
+        }
 
         factory.Ssl.Enabled = true;
         // The name the certificate must match. Taken from the URI rather than
@@ -153,16 +164,19 @@ public static class ReactorConnections
         if (!Uri.TryCreate(amqpUri?.Trim(), UriKind.Absolute, out Uri? uri))
         {
             throw new ArgumentException(
-                $"the reactor broker URI is not a valid absolute URI: '{amqpUri}'. " +
+                // Never the URI itself: it can hold a password.
+                "the broker URI is not a valid absolute URI. " +
                 "CONTRACT.md §8b requires an amqps:// URL.",
                 nameof(amqpUri));
         }
 
         if (!uri.Scheme.Equals("amqps", StringComparison.OrdinalIgnoreCase))
         {
+            // Only a known scheme is named: in "user:password@host" the "scheme" is the user.
+            string got = uri.Scheme is "amqp" or "http" or "https" or "tcp" ? $"'{uri.Scheme}'" : "another scheme";
             throw new ArgumentException(
-                $"a reactor MUST connect over amqps:// (CONTRACT.md §8b rules 1 and 5) — got " +
-                $"'{uri.Scheme}'. A reactor's reply is an instruction to allow, deny or rewrite a " +
+                "a reactor MUST connect over amqps:// (CONTRACT.md §8b rules 1 and 5) — got " +
+                $"{got}. A reactor's reply is an instruction to allow, deny or rewrite a " +
                 "token; HMAC signing gives it authenticity, not confidentiality. There is no " +
                 "plaintext fallback and no verification-skip switch — supply the broker's CA if " +
                 "its certificate is not publicly issued.",
