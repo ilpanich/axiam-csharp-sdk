@@ -9,6 +9,8 @@ using Axiam.Sdk;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.AspNetCore.Mcp;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Axiam.Sdk.AspNetCore;
@@ -94,6 +96,10 @@ public sealed class AxiamAuthMiddleware
     private const string CsrfHeaderName = "X-CSRF-Token";
     private const string TenantHeaderName = "X-Tenant-ID";
     private const string BearerPrefix = "Bearer ";
+    private const string LoggerCategory = "Axiam.Sdk.AspNetCore.AxiamAuthMiddleware";
+
+    // Every refused credential gets this text: which check failed is for the log, not for the caller.
+    private const string InvalidTokenMessage = "invalid or expired token";
     private static readonly HashSet<string> SafeMethods = new(StringComparer.OrdinalIgnoreCase) { "GET", "HEAD", "OPTIONS" };
 
     private readonly RequestDelegate _next;
@@ -175,7 +181,8 @@ public sealed class AxiamAuthMiddleware
         if (string.IsNullOrWhiteSpace(tenantId))
         {
             // No configured tenant to compare against — §10.1 rule 4 fails closed.
-            await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "no tenant available", challengeFor401).ConfigureAwait(false);
+            Log(context, LogLevel.Error, "no DefaultTenantId is configured, so every request is refused");
+            await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", InvalidTokenMessage, challengeFor401).ConfigureAwait(false);
             return;
         }
 
@@ -237,7 +244,11 @@ public sealed class AxiamAuthMiddleware
                 .ConfigureAwait(false);
             if (claims is null)
             {
-                await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "invalid or expired token", challengeFor401).ConfigureAwait(false);
+                bool keys = client.JwksVerifier.LastRefreshFailed;
+                Log(context, keys ? LogLevel.Warning : LogLevel.Debug, keys
+                    ? "refused a token; the last fetch of the signing keys (JWKS) failed"
+                    : "refused a token: it did not verify");
+                await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", InvalidTokenMessage, challengeFor401).ConfigureAwait(false);
                 return;
             }
 
@@ -252,7 +263,8 @@ public sealed class AxiamAuthMiddleware
                     : null;
                 if (requestedTenant != claimedTenant)
                 {
-                    await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "invalid or expired token", challengeFor401).ConfigureAwait(false);
+                    Log(context, LogLevel.Debug, "refused a token: the X-Tenant-ID header names another tenant");
+                    await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", InvalidTokenMessage, challengeFor401).ConfigureAwait(false);
                     return;
                 }
             }
@@ -260,7 +272,8 @@ public sealed class AxiamAuthMiddleware
             string? userId = claims.Value.TryGetProperty("sub", out JsonElement subEl) ? subEl.GetString() : null;
             if (string.IsNullOrEmpty(userId))
             {
-                await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "token missing subject claim", challengeFor401).ConfigureAwait(false);
+                Log(context, LogLevel.Debug, "refused a token: it has no subject");
+                await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", InvalidTokenMessage, challengeFor401).ConfigureAwait(false);
                 return;
             }
 
@@ -289,12 +302,15 @@ public sealed class AxiamAuthMiddleware
             // in this class).
             context.User = new ClaimsPrincipal(identity);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // The type only: a message could quote what the caller sent.
+            Log(context, LogLevel.Warning, $"refused a token: verification failed with {ex.GetType().Name}");
+
             // Fail-closed on any unexpected error (Java filter lines 106-111
             // precedent) — never let an unexpected exception fall through to an
             // authenticated principal or an unhandled 500.
-            await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", "invalid or expired token", challengeFor401).ConfigureAwait(false);
+            await WriteErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", InvalidTokenMessage, challengeFor401).ConfigureAwait(false);
             return;
         }
 
@@ -338,6 +354,11 @@ public sealed class AxiamAuthMiddleware
         byte[] cookieBytes = Encoding.UTF8.GetBytes(cookie);
         return headerBytes.Length == cookieBytes.Length && CryptographicOperations.FixedTimeEquals(headerBytes, cookieBytes);
     }
+
+    // Never the token or any part of it.
+    private static void Log(HttpContext context, LogLevel level, string what) =>
+        context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger(LoggerCategory)
+            .Log(level, "AXIAM guard: {What}", what);
 
     private static Task WriteErrorAsync(HttpContext context, int statusCode, string error, string message, string? wwwAuthenticate = null)
     {

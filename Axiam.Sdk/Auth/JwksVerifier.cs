@@ -1057,6 +1057,9 @@ public sealed class JwksVerifier
         }
     }
 
+    /// <summary>Whether the last JWKS refresh failed, so a refusal may be for lack of keys (for a guard's log).</summary>
+    internal bool LastRefreshFailed => Interlocked.Read(ref _lastFailedRefreshTicks) != -1;
+
     /// <summary>Test seam: completes when no refresh is in flight.</summary>
     internal Task IdleAsync()
     {
