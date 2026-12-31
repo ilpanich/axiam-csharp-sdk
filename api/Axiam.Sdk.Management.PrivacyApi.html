@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_Management_PrivacyApi.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.PrivacyApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.9.0/apiSpec/new?filename=Axiam_Sdk_Management_PrivacyApi.md&amp;value=---%0Auid%3A%20Axiam.Sdk.Management.PrivacyApi%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_Management_PrivacyApi" data-uid="Axiam.Sdk.Management.PrivacyApi" class="text-break">
     <span dir="auto">Class PrivacyApi</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L25"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,7 +167,7 @@ A view over the client that created it, not a connection: constructing one perfo
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_CancelDeleteAsync_System_String_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.CancelDeleteAsync(System.String,System.Threading.CancellationToken)">
     <span dir="auto">CancelDeleteAsync(string?, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L145"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L165"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p><strong>Public endpoint</strong> (token-authenticated; listed in <code>PUBLIC_PATHS</code>). Validates the
@@ -208,6 +208,9 @@ same token is rejected (single-use).</p>
   <div class="markdown level1 remarks"><p>
 Issues <code>GET /api/v1/auth/account/delete/cancel</code>.
 </p>
+<p>
+Needs no session: it is sent without one (§27.4 rule 1).
+</p>
 </div>
 
 
@@ -217,20 +220,16 @@ Issues <code>GET /api/v1/auth/account/delete/cancel</code>.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">DownloadExportAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L111"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Single-use download of the GDPR export blob (D-13). Looks up the job by SHA-256(token),
-verifies it is ready and not expired/used, decrypts the blob, marks it as downloaded,
-and deletes the record. Requires authentication (self or admin with <code>gdpr:export</code>).
-A [<code>ConsoleSignIn</code>], like the request (S-3b): a token AXIAM minted for an OAuth2
-client is refused <code>403</code> before the token is looked up, so a relying party cannot
-spend the person's download link.</p>
+  <div class="markdown level1 summary"><p>DownloadExportAsync for an identifier that is a UUID.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task DownloadExportAsync(Guid token, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">[Obsolete(&quot;DownloadExportAsync(Guid) cannot name every value: use the overload that takes text&quot;, false)]
+public Task&lt;byte[]&gt; DownloadExportAsync(Guid token, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -245,8 +244,8 @@ spend the person's download link.</p>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
-    <dd><p>a task that completes when the server has answered</p>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>[]&gt;</dt>
+    <dd><p>the body exactly as the server sent it</p>
 </dd>
   </dl>
 
@@ -256,9 +255,115 @@ spend the person's download link.</p>
 
 
 
-  <h4 class="section" id="Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_System_Guid_System_Threading_CancellationToken__remarks">Remarks</h4>
+
+
+
+
+  <a id="Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_" data-uid="Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_System_String_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">DownloadExportAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L91"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Single-use download of the GDPR export blob (D-13). Looks up the job by SHA-256(token),
+verifies it is ready and not expired/used, decrypts the blob, marks it as downloaded,
+and deletes the record. Requires authentication (self or admin with <code>gdpr:export</code>).
+A [<code>ConsoleSignIn</code>], like the request (S-3b): a token AXIAM minted for an OAuth2
+client is refused <code>403</code> before the token is looked up, so a relying party cannot
+spend the person's download link.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;byte[]&gt; DownloadExportAsync(string token, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>token</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the token to address.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>[]&gt;</dt>
+    <dd><p>the body exactly as the server sent it</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_System_String_System_Threading_CancellationToken__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
 Issues <code>GET /api/v1/account/export/{token}</code>.
+</p>
+<p>
+Returns the export, which is personal data. The link works once, so the call is sent
+once and never retried (§16): store the bytes, and request a new export if the
+answer was lost. The request timeout covers the transfer, so a large export can need a
+longer <code>RequestTimeout</code>.
+</p>
+</div>
+
+
+
+
+  <a id="Axiam_Sdk_Management_PrivacyApi_GetOidcConsentClientAsync_" data-uid="Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_PrivacyApi_GetOidcConsentClientAsync_System_String_System_String_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync(System.String,System.String,System.Threading.CancellationToken)">
+    <span dir="auto">GetOidcConsentClientAsync(string?, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L221"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The client is looked up in the caller's own tenant, so another tenant's client is
+answered exactly like an unknown one. A [<code>ConsoleSignIn</code>], like the grant the
+screen goes on to record.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;ConsentClientInfo&gt; GetOidcConsentClientAsync(string? clientId = null, string? redirectUri = null, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>clientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the optional client id filter, or <code>null</code> to omit it.</p>
+</dd>
+    <dt><code>redirectUri</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the optional redirect uri filter, or <code>null</code> to omit
+it.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Axiam.Sdk.Management.Models.ConsentClientInfo.html">ConsentClientInfo</a>&gt;</dt>
+    <dd><p>the server response</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_PrivacyApi_GetOidcConsentClientAsync_System_String_System_String_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Issues <code>GET /api/v1/account/consents/oidc-client</code>.
 </p>
 </div>
 
@@ -269,7 +374,7 @@ Issues <code>GET /api/v1/account/export/{token}</code>.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_GrantScopeConsentAsync_Axiam_Sdk_Management_Models_GrantScopeConsent_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.GrantScopeConsentAsync(Axiam.Sdk.Management.Models.GrantScopeConsent,System.Threading.CancellationToken)">
     <span dir="auto">GrantScopeConsentAsync(GrantScopeConsent, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L216"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L267"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>What the SPA's consent screen calls when the end user says yes. Everything it accepts is
@@ -336,7 +441,7 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_ListConsentsAsync_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.ListConsentsAsync(System.Threading.CancellationToken)">
     <span dir="auto">ListConsentsAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L171"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L192"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Art. 7(1) says a controller must be able to demonstrate that consent was given; Art.
@@ -382,7 +487,7 @@ Issues <code>GET /api/v1/account/consents</code>.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_RequestDeleteAsync_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.RequestDeleteAsync(System.Threading.CancellationToken)">
     <span dir="auto">RequestDeleteAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L118"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L135"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initiates Art. 17 erasure: immediately disables the account, revokes all sessions,
@@ -436,7 +541,7 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_RequestExportAsync_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.RequestExportAsync(System.Threading.CancellationToken)">
     <span dir="auto">RequestExportAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enqueues an async GDPR Art. 15 data-export job. Returns immediately with <code>{&quot;queued&quot;:
@@ -490,27 +595,16 @@ the ones that look idempotent.
 
   <h3 id="Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_System_Guid_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.Guid,System.Threading.CancellationToken)">
     <span dir="auto">WithdrawScopeConsentAsync(Guid, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk/Management/PrivacyApi.cs/#L257"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L327"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Art. 7(3): as easy to withdraw as to give. One call, no grace period, no confirmation
-step, and it takes effect on the <strong>next UserInfo call with the token the relying party
-already holds</strong> — not on the next token. That is the property T8.4 asserts, and it is
-why the release gate re-reads the record on every call rather than trusting the one
-taken at authorization. Withdraws every scope set consented to for this relying party,
-not one of them: a subject saying &quot;stop giving my address to this app&quot; does not mean
-&quot;stop giving it under the two-scope record but carry on under the one-scope one&quot;.
-Answers <code>200</code> whether or not anything was there, and says how many records went. A
-subject who withdraws twice is not told off, and an attacker who guesses
-<code>client_id</code>s learns nothing from the status code — though they would have to be the
-subject to ask at all. A [<code>ConsoleSignIn</code>], like the grant: withdrawing is the
-person's own act too, and a relying party holding one of its user's tokens must not be
-able to strip a consent the user gave another client (T-447, S-3).</p>
+  <div class="markdown level1 summary"><p>WithdrawScopeConsentAsync for an identifier that is a UUID.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task WithdrawScopeConsentAsync(Guid clientId, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">[Obsolete(&quot;WithdrawScopeConsentAsync(Guid) cannot name every value: use the overload that takes text&quot;, false)]
+public Task WithdrawScopeConsentAsync(Guid clientId, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -536,7 +630,61 @@ able to strip a consent the user gave another client (T-447, S-3).</p>
 
 
 
-  <h4 class="section" id="Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_System_Guid_System_Threading_CancellationToken__remarks">Remarks</h4>
+
+
+
+
+  <a id="Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_" data-uid="Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync*" data-overload></a>
+
+  <h3 id="Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_System_String_System_Threading_CancellationToken_" data-uid="Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.String,System.Threading.CancellationToken)">
+    <span dir="auto">WithdrawScopeConsentAsync(string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk/Management/PrivacyApi.cs/#L308"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Art. 7(3): as easy to withdraw as to give. One call, no grace period, no confirmation
+step, and it takes effect on the <strong>next UserInfo call with the token the relying party
+already holds</strong> — not on the next token. That is the property T8.4 asserts, and it is
+why the release gate re-reads the record on every call rather than trusting the one
+taken at authorization. Withdraws every scope set consented to for this relying party,
+not one of them: a subject saying &quot;stop giving my address to this app&quot; does not mean
+&quot;stop giving it under the two-scope record but carry on under the one-scope one&quot;.
+Answers <code>200</code> whether or not anything was there, and says how many records went. A
+subject who withdraws twice is not told off, and an attacker who guesses
+<code>client_id</code>s learns nothing from the status code — though they would have to be the
+subject to ask at all. A [<code>ConsoleSignIn</code>], like the grant: withdrawing is the
+person's own act too, and a relying party holding one of its user's tokens must not be
+able to strip a consent the user gave another client (T-447, S-3).</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task WithdrawScopeConsentAsync(string clientId, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>clientId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>the client id to address.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>cancels the request.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>a task that completes when the server has answered</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_System_String_System_Threading_CancellationToken__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
 Issues <code>DELETE /api/v1/account/consents/oidc-scopes/{client_id}</code>.
 </p>

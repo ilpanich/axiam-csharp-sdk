@@ -233,7 +233,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Amqp.AxiamAmqpConsumer",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.yml\" sourcestartlinenumber=\"1\">AMQP event consumer: verify-before-handler HMAC gate plus the\n<code>sdks/CONTRACT.md</code> §8 ack/nack matrix, built on <code>RabbitMQ.Client</code>\n7.x's async consumer API with automatic connection/topology recovery\nenabled (D-11).</p>\n<p>\n<xref href=\"Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String%2cSystem.String%2cAxiam.Sdk.Amqp.AmqpEventType%2cSystem.String%2cSystem.Byte%5b%5d%2cSystem.Func%7bSystem.Byte%5b%5d%2cSystem.Threading.CancellationToken%2cSystem.Threading.Tasks.Task%7d%2cMicrosoft.Extensions.Logging.ILogger%2cSystem.Nullable%7bSystem.TimeSpan%7d%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> NEVER hands an unverified delivery to the\ncaller-supplied handler — <xref href=\"Axiam.Sdk.Amqp.Hmac.Verify(System.Byte%5b%5d%2cSystem.Byte%5b%5d)\" data-throw-if-not-resolved=\"false\"></xref> runs first, and the\nhandler call site is structurally unreachable until it returns\n<code>true</code>. The handler is handed the very bytes\nthe HMAC covered (the delivery body, signature member included), never a re-serialization of them. The remaining outcomes follow the exact §8 decision matrix:\n</p>\n<ul><li>Every discard — <code>nack(requeue: false)</code>, the handler never invoked — is logged as ONE\nwarning-level security event carrying exactly <code>timestamp</code>, <code>exchange</code>, <code>routing_key</code>,\n<code>tenant_id</code> (the consumer's OWN configured tenant, never one read from the body) and <code>reason</code>, the first\nthat applies in the order of §8 rule 4: <code>malformed</code> (not one JSON object: the first byte is not <code>{</code>,\nor it does not parse), <code>unsigned</code> (no <code>hmac_signature</code> member), <code>malformed</code> (a duplicate or folded\nmember, a signature that is not a trailing 64-hex member, or a layout that is not the configured\n<xref href=\"Axiam.Sdk.Amqp.AmqpEventType\" data-throw-if-not-resolved=\"false\"></xref>'s — before the HMAC is computed), <code>signature</code>, <code>malformed</code> (the verified\nbytes do not decode), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a\nnonce, a key, the body, or any member read from it.</li><li>Handler returns normally → <code>BasicAckAsync</code>.</li><li>Handler throws <xref href=\"Axiam.Sdk.Amqp.PoisonMessageException\" data-throw-if-not-resolved=\"false\"></xref> (poison\nmessage) → <code>BasicNackAsync(requeue: false)</code>.</li><li>Handler throws any other exception (transient/retryable)\n→ <code>BasicNackAsync(requeue: true)</code>, and the nonce is released so that the redelivery is not read as a\nreplay.</li></ul>\n<p>\nNo body escapes the consumer (§8 step 2, contract 1.69): whatever the bytes — empty, not UTF-8, a byte-order mark,\ndeeply nested, truncated, of another type — nothing is thrown out of the delivery loop and the next delivery is\nhandled.\n</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.yml\" sourcestartlinenumber=\"1\">AMQP event consumer: verify-before-handler HMAC gate plus the\n<code>sdks/CONTRACT.md</code> §8 ack/nack matrix, built on <code>RabbitMQ.Client</code>\n7.x's async consumer API with automatic connection/topology recovery\nenabled (D-11).</p>\n<p>\n<code>StartAsync</code> NEVER hands an unverified delivery to the\ncaller-supplied handler — <xref href=\"Axiam.Sdk.Amqp.Hmac.Verify(System.Byte%5b%5d%2cSystem.Byte%5b%5d)\" data-throw-if-not-resolved=\"false\"></xref> runs first, and the\nhandler call site is structurally unreachable until it returns\n<code>true</code>. The handler is handed the very bytes\nthe HMAC covered (the delivery body, signature member included), never a re-serialization of them. The remaining outcomes follow the exact §8 decision matrix:\n</p>\n<ul><li>Every discard — <code>nack(requeue: false)</code>, the handler never invoked — is logged as ONE\nwarning-level security event carrying exactly <code>timestamp</code>, <code>exchange</code>, <code>routing_key</code>,\n<code>tenant_id</code> (the consumer's OWN configured tenant, never one read from the body) and <code>reason</code>, the first\nthat applies in the order of §8 rule 4: <code>malformed</code> (not one JSON object: the first byte is not <code>{</code>,\nor it does not parse), <code>unsigned</code> (no <code>hmac_signature</code> member), <code>malformed</code> (a duplicate or folded\nmember, a signature that is not a trailing 64-hex member, or a layout that is not the configured\n<xref href=\"Axiam.Sdk.Amqp.AmqpEventType\" data-throw-if-not-resolved=\"false\"></xref>'s — before the HMAC is computed), <code>signature</code>, <code>malformed</code> (the verified\nbytes do not decode, or name another tenant than the consumer's), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a\nnonce, a key, the body, or any member read from it.</li><li>Handler returns normally → <code>BasicAckAsync</code>.</li><li>Handler throws <xref href=\"Axiam.Sdk.Amqp.PoisonMessageException\" data-throw-if-not-resolved=\"false\"></xref> (poison\nmessage) → <code>BasicNackAsync(requeue: false)</code>.</li><li>Handler throws any other exception (transient/retryable)\n→ <code>BasicNackAsync(requeue: true)</code>, and the nonce is released so that the redelivery is not read as a\nreplay.</li></ul>\n<p>\nNo body escapes the consumer (§8 step 2, contract 1.69): whatever the bytes — empty, not UTF-8, a byte-order mark,\ndeeply nested, truncated, of another type — nothing is thrown out of the delivery loop and the next delivery is\nhandled.\n</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2211,6 +2211,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.EmailTemplatesApi.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.EmailTemplatesApi.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.EmailTemplatesApi",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.EmailTemplatesApi.yml\" sourcestartlinenumber=\"1\">The email_templates management operations.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Management.FederationApi.yml",
       "output": {
         ".html": {
@@ -2305,7 +2319,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.ManagementApi",
-      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 207 operations across 29 namespaces.</p>\n"
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.ManagementApi.yml\" sourcestartlinenumber=\"1\">The CONTRACT.md §27 management API: 216 operations across 30 namespaces.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2631,6 +2645,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.AddressChange.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.AddressChange.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.AddressChange",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.AddressChange.yml\" sourcestartlinenumber=\"1\">One address change, as copied onto a report when it was filed (#1102). Taken from the\nemail-change notices, which are recorded only for a change away from a <strong sourcefile=\"api/Axiam.Sdk.Management.Models.AddressChange.yml\" sourcestartlinenumber=\"2\">verified</strong> address:\nevery <code>old_email</code> here was verified, and a change away from an unverified address is\nnot listed.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Management.Models.ApiProviderConfig.yml",
       "output": {
         ".html": {
@@ -2950,6 +2978,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.ComplianceReportEntry",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.ComplianceReportEntry.yml\" sourcestartlinenumber=\"1\">One credential's compliance outcome (D9).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.ConsentClientInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.ConsentClientInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.ConsentClientInfo",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.ConsentClientInfo.yml\" sourcestartlinenumber=\"1\">What a consent screen may show about a client.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3398,6 +3440,20 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.EmailConfigOverride",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.EmailConfigOverride.yml\" sourcestartlinenumber=\"1\">Partial tenant overrides for email configuration. <code>None</code> = inherit from org baseline.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.EmailTemplateView.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.EmailTemplateView.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.EmailTemplateView",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.EmailTemplateView.yml\" sourcestartlinenumber=\"1\">The effective mail template of one kind, at one level.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -5095,6 +5151,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.SetEmailTemplateRequest",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.yml\" sourcestartlinenumber=\"1\">The texts of a replacement template.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Axiam.Sdk.Management.Models.SetMtlsTrustAnchor.yml",
       "output": {
         ".html": {
@@ -5358,6 +5428,34 @@
       "IsMRef": true,
       "Title": "Axiam.Sdk.Management.Models.SubjectAltName",
       "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.SubjectAltName.yml\" sourcestartlinenumber=\"1\">A name to put in a <code>Server</code> certificate's <code>subjectAltName</code>. Stated explicitly in\nthe request, never read from a CSR: a CSR asking for a <code>subjectAltName</code> extension is\nstill refused. URI and e-mail names are not offered — nothing in AXIAM consumes them yet.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.TemplateKind.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.TemplateKind.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.TemplateKind",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.TemplateKind.yml\" sourcestartlinenumber=\"1\">Which email template this is.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Axiam.Sdk.Management.Models.TemplateSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Axiam.Sdk.Management.Models.TemplateSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Axiam.Sdk.Management.Models.TemplateSource",
+      "Summary": "<p sourcefile=\"api/Axiam.Sdk.Management.Models.TemplateSource.yml\" sourcestartlinenumber=\"1\">Where the effective texts of a kind come from.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -7981,11 +8079,11 @@
       "type": "Toc",
       "source_relative_path": "api/toc.yml",
       "output": {
-        ".html": {
-          "relative_path": "api/toc.html"
-        },
         ".json": {
           "relative_path": "api/toc.json"
+        },
+        ".html": {
+          "relative_path": "api/toc.html"
         }
       },
       "version": ""
@@ -8004,11 +8102,11 @@
       "type": "Toc",
       "source_relative_path": "toc.yml",
       "output": {
-        ".html": {
-          "relative_path": "toc.html"
-        },
         ".json": {
           "relative_path": "toc.json"
+        },
+        ".html": {
+          "relative_path": "toc.html"
         }
       },
       "version": ""

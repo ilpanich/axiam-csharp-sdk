@@ -885,6 +885,15 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Amqp.AxiamAmqpConsumer.DisposeAsync
   nameWithType: AxiamAmqpConsumer.DisposeAsync
+- uid: Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String,System.String,Axiam.Sdk.Amqp.AmqpEventType,System.String,System.Byte[],System.Func{System.Byte[],System.Threading.CancellationToken,System.Threading.Tasks.Task},Microsoft.Extensions.Logging.ILogger,System.Nullable{System.TimeSpan},System.Security.Cryptography.X509Certificates.X509Certificate2,System.Security.Cryptography.X509Certificates.X509Certificate2,System.Threading.CancellationToken)
+  name: StartAsync(string, string, AmqpEventType, string, byte[], Func<byte[], CancellationToken, Task>, ILogger?, TimeSpan?, X509Certificate2?, X509Certificate2?, CancellationToken)
+  href: api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.html#Axiam_Sdk_Amqp_AxiamAmqpConsumer_StartAsync_System_String_System_String_Axiam_Sdk_Amqp_AmqpEventType_System_String_System_Byte___System_Func_System_Byte___System_Threading_CancellationToken_System_Threading_Tasks_Task__Microsoft_Extensions_Logging_ILogger_System_Nullable_System_TimeSpan__System_Security_Cryptography_X509Certificates_X509Certificate2_System_Security_Cryptography_X509Certificates_X509Certificate2_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String,System.String,Axiam.Sdk.Amqp.AmqpEventType,System.String,System.Byte[],System.Func{System.Byte[],System.Threading.CancellationToken,System.Threading.Tasks.Task},Microsoft.Extensions.Logging.ILogger,System.Nullable{System.TimeSpan},System.Security.Cryptography.X509Certificates.X509Certificate2,System.Security.Cryptography.X509Certificates.X509Certificate2,System.Threading.CancellationToken)
+  name.vb: StartAsync(String, String, AmqpEventType, String, Byte(), Func(Of Byte(), CancellationToken, Task), ILogger, TimeSpan?, X509Certificate2, X509Certificate2, CancellationToken)
+  fullName: Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(string, string, Axiam.Sdk.Amqp.AmqpEventType, string, byte[], System.Func<byte[], System.Threading.CancellationToken, System.Threading.Tasks.Task>, Microsoft.Extensions.Logging.ILogger?, System.TimeSpan?, System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Security.Cryptography.X509Certificates.X509Certificate2?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(String, String, Axiam.Sdk.Amqp.AmqpEventType, String, Byte(), System.Func(Of Byte(), System.Threading.CancellationToken, System.Threading.Tasks.Task), Microsoft.Extensions.Logging.ILogger, System.TimeSpan?, System.Security.Cryptography.X509Certificates.X509Certificate2, System.Security.Cryptography.X509Certificates.X509Certificate2, System.Threading.CancellationToken)
+  nameWithType: AxiamAmqpConsumer.StartAsync(string, string, AmqpEventType, string, byte[], Func<byte[], CancellationToken, Task>, ILogger?, TimeSpan?, X509Certificate2?, X509Certificate2?, CancellationToken)
+  nameWithType.vb: AxiamAmqpConsumer.StartAsync(String, String, AmqpEventType, String, Byte(), Func(Of Byte(), CancellationToken, Task), ILogger, TimeSpan?, X509Certificate2, X509Certificate2, CancellationToken)
 - uid: Axiam.Sdk.Amqp.AxiamAmqpConsumer.StartAsync(System.String,System.String,Axiam.Sdk.Amqp.AmqpEventType,System.String,System.Byte[],System.Func{System.Byte[],System.Threading.CancellationToken,System.Threading.Tasks.Task},Microsoft.Extensions.Logging.ILogger,System.Nullable{System.TimeSpan},System.Threading.CancellationToken)
   name: StartAsync(string, string, AmqpEventType, string, byte[], Func<byte[], CancellationToken, Task>, ILogger?, TimeSpan?, CancellationToken)
   href: api/Axiam.Sdk.Amqp.AxiamAmqpConsumer.html#Axiam_Sdk_Amqp_AxiamAmqpConsumer_StartAsync_System_String_System_String_Axiam_Sdk_Amqp_AmqpEventType_System_String_System_Byte___System_Func_System_Byte___System_Threading_CancellationToken_System_Threading_Tasks_Task__Microsoft_Extensions_Logging_ILogger_System_Nullable_System_TimeSpan__System_Threading_CancellationToken_
@@ -8143,6 +8152,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.AxiamClient.EmailConfig
   nameWithType: AxiamClient.EmailConfig
+- uid: Axiam.Sdk.AxiamClient.EmailTemplates
+  name: EmailTemplates
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_EmailTemplates
+  commentId: P:Axiam.Sdk.AxiamClient.EmailTemplates
+  fullName: Axiam.Sdk.AxiamClient.EmailTemplates
+  nameWithType: AxiamClient.EmailTemplates
+- uid: Axiam.Sdk.AxiamClient.EmailTemplates*
+  name: EmailTemplates
+  href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_EmailTemplates_
+  commentId: Overload:Axiam.Sdk.AxiamClient.EmailTemplates
+  isSpec: "True"
+  fullName: Axiam.Sdk.AxiamClient.EmailTemplates
+  nameWithType: AxiamClient.EmailTemplates
 - uid: Axiam.Sdk.AxiamClient.Federation
   name: Federation
   href: api/Axiam.Sdk.AxiamClient.html#Axiam_Sdk_AxiamClient_Federation
@@ -12605,6 +12627,160 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.EmailConfigApi.TestTenantAsync
   nameWithType: EmailConfigApi.TestTenantAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi
+  name: EmailTemplatesApi
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html
+  commentId: T:Axiam.Sdk.Management.EmailTemplatesApi
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi
+  nameWithType: EmailTemplatesApi
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync(System.String,System.Threading.CancellationToken)
+  name: DeleteOrgAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_DeleteOrgAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync(System.String,System.Threading.CancellationToken)
+  name.vb: DeleteOrgAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync(String, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.DeleteOrgAsync(string, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.DeleteOrgAsync(String, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync*
+  name: DeleteOrgAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_DeleteOrgAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.DeleteOrgAsync
+  nameWithType: EmailTemplatesApi.DeleteOrgAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync(System.String,System.Threading.CancellationToken)
+  name: DeleteTenantAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_DeleteTenantAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync(System.String,System.Threading.CancellationToken)
+  name.vb: DeleteTenantAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync(String, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.DeleteTenantAsync(string, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.DeleteTenantAsync(String, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync*
+  name: DeleteTenantAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_DeleteTenantAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.DeleteTenantAsync
+  nameWithType: EmailTemplatesApi.DeleteTenantAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ForTenant(System.Guid)
+  name: ForTenant(Guid)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ForTenant_System_Guid_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.ForTenant(System.Guid)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ForTenant(System.Guid)
+  nameWithType: EmailTemplatesApi.ForTenant(Guid)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ForTenant*
+  name: ForTenant
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ForTenant_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.ForTenant
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ForTenant
+  nameWithType: EmailTemplatesApi.ForTenant
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync(System.String,System.Threading.CancellationToken)
+  name: GetOrgAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_GetOrgAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync(System.String,System.Threading.CancellationToken)
+  name.vb: GetOrgAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync(String, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.GetOrgAsync(string, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.GetOrgAsync(String, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync*
+  name: GetOrgAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_GetOrgAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.GetOrgAsync
+  nameWithType: EmailTemplatesApi.GetOrgAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync(System.String,System.Threading.CancellationToken)
+  name: GetTenantAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_GetTenantAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync(System.String,System.Threading.CancellationToken)
+  name.vb: GetTenantAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync(String, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.GetTenantAsync(string, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.GetTenantAsync(String, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync*
+  name: GetTenantAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_GetTenantAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.GetTenantAsync
+  nameWithType: EmailTemplatesApi.GetTenantAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.InOrg(System.Guid)
+  name: InOrg(Guid)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_InOrg_System_Guid_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.InOrg(System.Guid)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.InOrg(System.Guid)
+  nameWithType: EmailTemplatesApi.InOrg(Guid)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.InOrg*
+  name: InOrg
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_InOrg_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.InOrg
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.InOrg
+  nameWithType: EmailTemplatesApi.InOrg
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync(System.Threading.CancellationToken)
+  name: ListOrgAsync(CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ListOrgAsync_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync(System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync(System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.ListOrgAsync(CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync*
+  name: ListOrgAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ListOrgAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ListOrgAsync
+  nameWithType: EmailTemplatesApi.ListOrgAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync(System.Threading.CancellationToken)
+  name: ListTenantAsync(CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ListTenantAsync_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync(System.Threading.CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync(System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.ListTenantAsync(CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync*
+  name: ListTenantAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_ListTenantAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.ListTenantAsync
+  nameWithType: EmailTemplatesApi.ListTenantAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync(System.String,Axiam.Sdk.Management.Models.SetEmailTemplateRequest,System.Threading.CancellationToken)
+  name: SetOrgAsync(string, SetEmailTemplateRequest, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_SetOrgAsync_System_String_Axiam_Sdk_Management_Models_SetEmailTemplateRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync(System.String,Axiam.Sdk.Management.Models.SetEmailTemplateRequest,System.Threading.CancellationToken)
+  name.vb: SetOrgAsync(String, SetEmailTemplateRequest, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync(string, Axiam.Sdk.Management.Models.SetEmailTemplateRequest, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync(String, Axiam.Sdk.Management.Models.SetEmailTemplateRequest, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.SetOrgAsync(string, SetEmailTemplateRequest, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.SetOrgAsync(String, SetEmailTemplateRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync*
+  name: SetOrgAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_SetOrgAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.SetOrgAsync
+  nameWithType: EmailTemplatesApi.SetOrgAsync
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync(System.String,Axiam.Sdk.Management.Models.SetEmailTemplateRequest,System.Threading.CancellationToken)
+  name: SetTenantAsync(string, SetEmailTemplateRequest, CancellationToken)
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_SetTenantAsync_System_String_Axiam_Sdk_Management_Models_SetEmailTemplateRequest_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync(System.String,Axiam.Sdk.Management.Models.SetEmailTemplateRequest,System.Threading.CancellationToken)
+  name.vb: SetTenantAsync(String, SetEmailTemplateRequest, CancellationToken)
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync(string, Axiam.Sdk.Management.Models.SetEmailTemplateRequest, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync(String, Axiam.Sdk.Management.Models.SetEmailTemplateRequest, System.Threading.CancellationToken)
+  nameWithType: EmailTemplatesApi.SetTenantAsync(string, SetEmailTemplateRequest, CancellationToken)
+  nameWithType.vb: EmailTemplatesApi.SetTenantAsync(String, SetEmailTemplateRequest, CancellationToken)
+- uid: Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync*
+  name: SetTenantAsync
+  href: api/Axiam.Sdk.Management.EmailTemplatesApi.html#Axiam_Sdk_Management_EmailTemplatesApi_SetTenantAsync_
+  commentId: Overload:Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.EmailTemplatesApi.SetTenantAsync
+  nameWithType: EmailTemplatesApi.SetTenantAsync
 - uid: Axiam.Sdk.Management.FederationApi
   name: FederationApi
   href: api/Axiam.Sdk.Management.FederationApi.html
@@ -13340,6 +13516,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.ManagementApi.EmailConfig
   nameWithType: ManagementApi.EmailConfig
+- uid: Axiam.Sdk.Management.ManagementApi.EmailTemplates
+  name: EmailTemplates
+  href: api/Axiam.Sdk.Management.ManagementApi.html#Axiam_Sdk_Management_ManagementApi_EmailTemplates
+  commentId: P:Axiam.Sdk.Management.ManagementApi.EmailTemplates
+  fullName: Axiam.Sdk.Management.ManagementApi.EmailTemplates
+  nameWithType: ManagementApi.EmailTemplates
+- uid: Axiam.Sdk.Management.ManagementApi.EmailTemplates*
+  name: EmailTemplates
+  href: api/Axiam.Sdk.Management.ManagementApi.html#Axiam_Sdk_Management_ManagementApi_EmailTemplates_
+  commentId: Overload:Axiam.Sdk.Management.ManagementApi.EmailTemplates
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.ManagementApi.EmailTemplates
+  nameWithType: ManagementApi.EmailTemplates
 - uid: Axiam.Sdk.Management.ManagementApi.Federation
   name: Federation
   href: api/Axiam.Sdk.Management.ManagementApi.html#Axiam_Sdk_Management_ManagementApi_Federation
@@ -15251,6 +15440,19 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.AccountLockReport
   fullName: Axiam.Sdk.Management.Models.AccountLockReport
   nameWithType: AccountLockReport
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory
+  name: AddressHistory
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_AddressHistory
+  commentId: P:Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory
+  nameWithType: AccountLockReport.AddressHistory
+- uid: Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory*
+  name: AddressHistory
+  href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_AddressHistory_
+  commentId: Overload:Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AccountLockReport.AddressHistory
+  nameWithType: AccountLockReport.AddressHistory
 - uid: Axiam.Sdk.Management.Models.AccountLockReport.ChangeId
   name: ChangeId
   href: api/Axiam.Sdk.Management.Models.AccountLockReport.html#Axiam_Sdk_Management_Models_AccountLockReport_ChangeId
@@ -15622,6 +15824,51 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.AddServiceAccountMemberRequest.ServiceAccountId
   nameWithType: AddServiceAccountMemberRequest.ServiceAccountId
+- uid: Axiam.Sdk.Management.Models.AddressChange
+  name: AddressChange
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html
+  commentId: T:Axiam.Sdk.Management.Models.AddressChange
+  fullName: Axiam.Sdk.Management.Models.AddressChange
+  nameWithType: AddressChange
+- uid: Axiam.Sdk.Management.Models.AddressChange.ChangedAt
+  name: ChangedAt
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_ChangedAt
+  commentId: P:Axiam.Sdk.Management.Models.AddressChange.ChangedAt
+  fullName: Axiam.Sdk.Management.Models.AddressChange.ChangedAt
+  nameWithType: AddressChange.ChangedAt
+- uid: Axiam.Sdk.Management.Models.AddressChange.ChangedAt*
+  name: ChangedAt
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_ChangedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.AddressChange.ChangedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AddressChange.ChangedAt
+  nameWithType: AddressChange.ChangedAt
+- uid: Axiam.Sdk.Management.Models.AddressChange.NewEmail
+  name: NewEmail
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_NewEmail
+  commentId: P:Axiam.Sdk.Management.Models.AddressChange.NewEmail
+  fullName: Axiam.Sdk.Management.Models.AddressChange.NewEmail
+  nameWithType: AddressChange.NewEmail
+- uid: Axiam.Sdk.Management.Models.AddressChange.NewEmail*
+  name: NewEmail
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_NewEmail_
+  commentId: Overload:Axiam.Sdk.Management.Models.AddressChange.NewEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AddressChange.NewEmail
+  nameWithType: AddressChange.NewEmail
+- uid: Axiam.Sdk.Management.Models.AddressChange.OldEmail
+  name: OldEmail
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_OldEmail
+  commentId: P:Axiam.Sdk.Management.Models.AddressChange.OldEmail
+  fullName: Axiam.Sdk.Management.Models.AddressChange.OldEmail
+  nameWithType: AddressChange.OldEmail
+- uid: Axiam.Sdk.Management.Models.AddressChange.OldEmail*
+  name: OldEmail
+  href: api/Axiam.Sdk.Management.Models.AddressChange.html#Axiam_Sdk_Management_Models_AddressChange_OldEmail_
+  commentId: Overload:Axiam.Sdk.Management.Models.AddressChange.OldEmail
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.AddressChange.OldEmail
+  nameWithType: AddressChange.OldEmail
 - uid: Axiam.Sdk.Management.Models.ApiProviderConfig
   name: ApiProviderConfig
   href: api/Axiam.Sdk.Management.Models.ApiProviderConfig.html
@@ -17008,6 +17255,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.ComplianceReportEntry.Aaguid
   nameWithType: ComplianceReportEntry.Aaguid
+- uid: Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm
+  name: Algorithm
+  href: api/Axiam.Sdk.Management.Models.ComplianceReportEntry.html#Axiam_Sdk_Management_Models_ComplianceReportEntry_Algorithm
+  commentId: P:Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm
+  fullName: Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm
+  nameWithType: ComplianceReportEntry.Algorithm
+- uid: Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm*
+  name: Algorithm
+  href: api/Axiam.Sdk.Management.Models.ComplianceReportEntry.html#Axiam_Sdk_Management_Models_ComplianceReportEntry_Algorithm_
+  commentId: Overload:Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ComplianceReportEntry.Algorithm
+  nameWithType: ComplianceReportEntry.Algorithm
 - uid: Axiam.Sdk.Management.Models.ComplianceReportEntry.AuthenticatorName
   name: AuthenticatorName
   href: api/Axiam.Sdk.Management.Models.ComplianceReportEntry.html#Axiam_Sdk_Management_Models_ComplianceReportEntry_AuthenticatorName
@@ -17086,6 +17346,64 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.ComplianceReportEntry.UserId
   nameWithType: ComplianceReportEntry.UserId
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo
+  name: ConsentClientInfo
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html
+  commentId: T:Axiam.Sdk.Management.Models.ConsentClientInfo
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo
+  nameWithType: ConsentClientInfo
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId
+  name: ClientId
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_ClientId
+  commentId: P:Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId
+  nameWithType: ConsentClientInfo.ClientId
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId*
+  name: ClientId
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_ClientId_
+  commentId: Overload:Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.ClientId
+  nameWithType: ConsentClientInfo.ClientId
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.Name
+  name: Name
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_Name
+  commentId: P:Axiam.Sdk.Management.Models.ConsentClientInfo.Name
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.Name
+  nameWithType: ConsentClientInfo.Name
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.Name*
+  name: Name
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_Name_
+  commentId: Overload:Axiam.Sdk.Management.Models.ConsentClientInfo.Name
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.Name
+  nameWithType: ConsentClientInfo.Name
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins
+  name: RedirectOrigins
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_RedirectOrigins
+  commentId: P:Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins
+  nameWithType: ConsentClientInfo.RedirectOrigins
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins*
+  name: RedirectOrigins
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_RedirectOrigins_
+  commentId: Overload:Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.RedirectOrigins
+  nameWithType: ConsentClientInfo.RedirectOrigins
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.Verified
+  name: Verified
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_Verified
+  commentId: P:Axiam.Sdk.Management.Models.ConsentClientInfo.Verified
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.Verified
+  nameWithType: ConsentClientInfo.Verified
+- uid: Axiam.Sdk.Management.Models.ConsentClientInfo.Verified*
+  name: Verified
+  href: api/Axiam.Sdk.Management.Models.ConsentClientInfo.html#Axiam_Sdk_Management_Models_ConsentClientInfo_Verified_
+  commentId: Overload:Axiam.Sdk.Management.Models.ConsentClientInfo.Verified
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ConsentClientInfo.Verified
+  nameWithType: ConsentClientInfo.Verified
 - uid: Axiam.Sdk.Management.Models.ConsentView
   name: ConsentView
   href: api/Axiam.Sdk.Management.Models.ConsentView.html
@@ -19333,6 +19651,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.DirectoryConfig.Kind
   nameWithType: DirectoryConfig.Kind
+- uid: Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.DirectoryConfig.html#Axiam_Sdk_Management_Models_DirectoryConfig_LinkDeletionGraceDays
+  commentId: P:Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays
+  fullName: Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays
+  nameWithType: DirectoryConfig.LinkDeletionGraceDays
+- uid: Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays*
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.DirectoryConfig.html#Axiam_Sdk_Management_Models_DirectoryConfig_LinkDeletionGraceDays_
+  commentId: Overload:Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.DirectoryConfig.LinkDeletionGraceDays
+  nameWithType: DirectoryConfig.LinkDeletionGraceDays
 - uid: Axiam.Sdk.Management.Models.DirectoryConfig.StartTls
   name: StartTls
   href: api/Axiam.Sdk.Management.Models.DirectoryConfig.html#Axiam_Sdk_Management_Models_DirectoryConfig_StartTls
@@ -19810,6 +20141,116 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.EmailConfigOverride.ReplyTo
   nameWithType: EmailConfigOverride.ReplyTo
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView
+  name: EmailTemplateView
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html
+  commentId: T:Axiam.Sdk.Management.Models.EmailTemplateView
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView
+  nameWithType: EmailTemplateView
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody
+  name: HtmlBody
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_HtmlBody
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody
+  nameWithType: EmailTemplateView.HtmlBody
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody*
+  name: HtmlBody
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_HtmlBody_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.HtmlBody
+  nameWithType: EmailTemplateView.HtmlBody
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Kind
+  name: Kind
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Kind
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.Kind
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Kind
+  nameWithType: EmailTemplateView.Kind
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Kind*
+  name: Kind
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Kind_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.Kind
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Kind
+  nameWithType: EmailTemplateView.Kind
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders
+  name: Placeholders
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Placeholders
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders
+  nameWithType: EmailTemplateView.Placeholders
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders*
+  name: Placeholders
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Placeholders_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Placeholders
+  nameWithType: EmailTemplateView.Placeholders
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders
+  name: RequiredPlaceholders
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_RequiredPlaceholders
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders
+  nameWithType: EmailTemplateView.RequiredPlaceholders
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders*
+  name: RequiredPlaceholders
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_RequiredPlaceholders_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.RequiredPlaceholders
+  nameWithType: EmailTemplateView.RequiredPlaceholders
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Source
+  name: Source
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Source
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.Source
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Source
+  nameWithType: EmailTemplateView.Source
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Source*
+  name: Source
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Source_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.Source
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Source
+  nameWithType: EmailTemplateView.Source
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Subject
+  name: Subject
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Subject
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.Subject
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Subject
+  nameWithType: EmailTemplateView.Subject
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.Subject*
+  name: Subject
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_Subject_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.Subject
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.Subject
+  nameWithType: EmailTemplateView.Subject
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.TextBody
+  name: TextBody
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_TextBody
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.TextBody
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.TextBody
+  nameWithType: EmailTemplateView.TextBody
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.TextBody*
+  name: TextBody
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_TextBody_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.TextBody
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.TextBody
+  nameWithType: EmailTemplateView.TextBody
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt
+  name: UpdatedAt
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_UpdatedAt
+  commentId: P:Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt
+  nameWithType: EmailTemplateView.UpdatedAt
+- uid: Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt*
+  name: UpdatedAt
+  href: api/Axiam.Sdk.Management.Models.EmailTemplateView.html#Axiam_Sdk_Management_Models_EmailTemplateView_UpdatedAt_
+  commentId: Overload:Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.EmailTemplateView.UpdatedAt
+  nameWithType: EmailTemplateView.UpdatedAt
 - uid: Axiam.Sdk.Management.Models.EmailTestResult
   name: EmailTestResult
   href: api/Axiam.Sdk.Management.Models.EmailTestResult.html
@@ -21843,6 +22284,19 @@ references:
   commentId: T:Axiam.Sdk.Management.Models.MfaMethodResponse
   fullName: Axiam.Sdk.Management.Models.MfaMethodResponse
   nameWithType: MfaMethodResponse
+- uid: Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm
+  name: Algorithm
+  href: api/Axiam.Sdk.Management.Models.MfaMethodResponse.html#Axiam_Sdk_Management_Models_MfaMethodResponse_Algorithm
+  commentId: P:Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm
+  fullName: Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm
+  nameWithType: MfaMethodResponse.Algorithm
+- uid: Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm*
+  name: Algorithm
+  href: api/Axiam.Sdk.Management.Models.MfaMethodResponse.html#Axiam_Sdk_Management_Models_MfaMethodResponse_Algorithm_
+  commentId: Overload:Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.MfaMethodResponse.Algorithm
+  nameWithType: MfaMethodResponse.Algorithm
 - uid: Axiam.Sdk.Management.Models.MfaMethodResponse.CreatedAt
   name: CreatedAt
   href: api/Axiam.Sdk.Management.Models.MfaMethodResponse.html#Axiam_Sdk_Management_Models_MfaMethodResponse_CreatedAt
@@ -28317,6 +28771,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.ServiceAccountResponse.TenantId
   nameWithType: ServiceAccountResponse.TenantId
+- uid: Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter
+  name: TokensValidAfter
+  href: api/Axiam.Sdk.Management.Models.ServiceAccountResponse.html#Axiam_Sdk_Management_Models_ServiceAccountResponse_TokensValidAfter
+  commentId: P:Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter
+  fullName: Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter
+  nameWithType: ServiceAccountResponse.TokensValidAfter
+- uid: Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter*
+  name: TokensValidAfter
+  href: api/Axiam.Sdk.Management.Models.ServiceAccountResponse.html#Axiam_Sdk_Management_Models_ServiceAccountResponse_TokensValidAfter_
+  commentId: Overload:Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.ServiceAccountResponse.TokensValidAfter
+  nameWithType: ServiceAccountResponse.TokensValidAfter
 - uid: Axiam.Sdk.Management.Models.ServiceAccountResponse.UpdatedAt
   name: UpdatedAt
   href: api/Axiam.Sdk.Management.Models.ServiceAccountResponse.html#Axiam_Sdk_Management_Models_ServiceAccountResponse_UpdatedAt
@@ -28628,6 +29095,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.SetDirectoryConfig.Kind
   nameWithType: SetDirectoryConfig.Kind
+- uid: Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.SetDirectoryConfig.html#Axiam_Sdk_Management_Models_SetDirectoryConfig_LinkDeletionGraceDays
+  commentId: P:Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays
+  fullName: Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays
+  nameWithType: SetDirectoryConfig.LinkDeletionGraceDays
+- uid: Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays*
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.SetDirectoryConfig.html#Axiam_Sdk_Management_Models_SetDirectoryConfig_LinkDeletionGraceDays_
+  commentId: Overload:Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.SetDirectoryConfig.LinkDeletionGraceDays
+  nameWithType: SetDirectoryConfig.LinkDeletionGraceDays
 - uid: Axiam.Sdk.Management.Models.SetDirectoryConfig.StartTls
   name: StartTls
   href: api/Axiam.Sdk.Management.Models.SetDirectoryConfig.html#Axiam_Sdk_Management_Models_SetDirectoryConfig_StartTls
@@ -28706,6 +29186,51 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.SetDirectoryConfig.UserFilter
   nameWithType: SetDirectoryConfig.UserFilter
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest
+  name: SetEmailTemplateRequest
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html
+  commentId: T:Axiam.Sdk.Management.Models.SetEmailTemplateRequest
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest
+  nameWithType: SetEmailTemplateRequest
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody
+  name: HtmlBody
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_HtmlBody
+  commentId: P:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody
+  nameWithType: SetEmailTemplateRequest.HtmlBody
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody*
+  name: HtmlBody
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_HtmlBody_
+  commentId: Overload:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.HtmlBody
+  nameWithType: SetEmailTemplateRequest.HtmlBody
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject
+  name: Subject
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_Subject
+  commentId: P:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject
+  nameWithType: SetEmailTemplateRequest.Subject
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject*
+  name: Subject
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_Subject_
+  commentId: Overload:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.Subject
+  nameWithType: SetEmailTemplateRequest.Subject
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody
+  name: TextBody
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_TextBody
+  commentId: P:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody
+  nameWithType: SetEmailTemplateRequest.TextBody
+- uid: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody*
+  name: TextBody
+  href: api/Axiam.Sdk.Management.Models.SetEmailTemplateRequest.html#Axiam_Sdk_Management_Models_SetEmailTemplateRequest_TextBody_
+  commentId: Overload:Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.SetEmailTemplateRequest.TextBody
+  nameWithType: SetEmailTemplateRequest.TextBody
 - uid: Axiam.Sdk.Management.Models.SetMtlsTrustAnchor
   name: SetMtlsTrustAnchor
   href: api/Axiam.Sdk.Management.Models.SetMtlsTrustAnchor.html
@@ -30328,6 +30853,120 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.SubjectAltName.IpArm.Value
   nameWithType: SubjectAltName.IpArm.Value
+- uid: Axiam.Sdk.Management.Models.TemplateKind
+  name: TemplateKind
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html
+  commentId: T:Axiam.Sdk.Management.Models.TemplateKind
+  fullName: Axiam.Sdk.Management.Models.TemplateKind
+  nameWithType: TemplateKind
+- uid: Axiam.Sdk.Management.Models.TemplateKind.Activation
+  name: Activation
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_Activation
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.Activation
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.Activation
+  nameWithType: TemplateKind.Activation
+- uid: Axiam.Sdk.Management.Models.TemplateKind.AdminNotification
+  name: AdminNotification
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_AdminNotification
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.AdminNotification
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.AdminNotification
+  nameWithType: TemplateKind.AdminNotification
+- uid: Axiam.Sdk.Management.Models.TemplateKind.CibaApproval
+  name: CibaApproval
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_CibaApproval
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.CibaApproval
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.CibaApproval
+  nameWithType: TemplateKind.CibaApproval
+- uid: Axiam.Sdk.Management.Models.TemplateKind.DeletionScheduled
+  name: DeletionScheduled
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_DeletionScheduled
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.DeletionScheduled
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.DeletionScheduled
+  nameWithType: TemplateKind.DeletionScheduled
+- uid: Axiam.Sdk.Management.Models.TemplateKind.EmailChangeNotice
+  name: EmailChangeNotice
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_EmailChangeNotice
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.EmailChangeNotice
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.EmailChangeNotice
+  nameWithType: TemplateKind.EmailChangeNotice
+- uid: Axiam.Sdk.Management.Models.TemplateKind.ExportReady
+  name: ExportReady
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_ExportReady
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.ExportReady
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.ExportReady
+  nameWithType: TemplateKind.ExportReady
+- uid: Axiam.Sdk.Management.Models.TemplateKind.FederationLinkInvitation
+  name: FederationLinkInvitation
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_FederationLinkInvitation
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.FederationLinkInvitation
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.FederationLinkInvitation
+  nameWithType: TemplateKind.FederationLinkInvitation
+- uid: Axiam.Sdk.Management.Models.TemplateKind.FederationLinked
+  name: FederationLinked
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_FederationLinked
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.FederationLinked
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.FederationLinked
+  nameWithType: TemplateKind.FederationLinked
+- uid: Axiam.Sdk.Management.Models.TemplateKind.FederationUnlinked
+  name: FederationUnlinked
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_FederationUnlinked
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.FederationUnlinked
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.FederationUnlinked
+  nameWithType: TemplateKind.FederationUnlinked
+- uid: Axiam.Sdk.Management.Models.TemplateKind.MfaSetupReminder
+  name: MfaSetupReminder
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_MfaSetupReminder
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.MfaSetupReminder
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.MfaSetupReminder
+  nameWithType: TemplateKind.MfaSetupReminder
+- uid: Axiam.Sdk.Management.Models.TemplateKind.PasswordChanged
+  name: PasswordChanged
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_PasswordChanged
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.PasswordChanged
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.PasswordChanged
+  nameWithType: TemplateKind.PasswordChanged
+- uid: Axiam.Sdk.Management.Models.TemplateKind.PasswordReset
+  name: PasswordReset
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_PasswordReset
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.PasswordReset
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.PasswordReset
+  nameWithType: TemplateKind.PasswordReset
+- uid: Axiam.Sdk.Management.Models.TemplateKind.Unknown
+  name: Unknown
+  href: api/Axiam.Sdk.Management.Models.TemplateKind.html#Axiam_Sdk_Management_Models_TemplateKind_Unknown
+  commentId: F:Axiam.Sdk.Management.Models.TemplateKind.Unknown
+  fullName: Axiam.Sdk.Management.Models.TemplateKind.Unknown
+  nameWithType: TemplateKind.Unknown
+- uid: Axiam.Sdk.Management.Models.TemplateSource
+  name: TemplateSource
+  href: api/Axiam.Sdk.Management.Models.TemplateSource.html
+  commentId: T:Axiam.Sdk.Management.Models.TemplateSource
+  fullName: Axiam.Sdk.Management.Models.TemplateSource
+  nameWithType: TemplateSource
+- uid: Axiam.Sdk.Management.Models.TemplateSource.Builtin
+  name: Builtin
+  href: api/Axiam.Sdk.Management.Models.TemplateSource.html#Axiam_Sdk_Management_Models_TemplateSource_Builtin
+  commentId: F:Axiam.Sdk.Management.Models.TemplateSource.Builtin
+  fullName: Axiam.Sdk.Management.Models.TemplateSource.Builtin
+  nameWithType: TemplateSource.Builtin
+- uid: Axiam.Sdk.Management.Models.TemplateSource.Organization
+  name: Organization
+  href: api/Axiam.Sdk.Management.Models.TemplateSource.html#Axiam_Sdk_Management_Models_TemplateSource_Organization
+  commentId: F:Axiam.Sdk.Management.Models.TemplateSource.Organization
+  fullName: Axiam.Sdk.Management.Models.TemplateSource.Organization
+  nameWithType: TemplateSource.Organization
+- uid: Axiam.Sdk.Management.Models.TemplateSource.Tenant
+  name: Tenant
+  href: api/Axiam.Sdk.Management.Models.TemplateSource.html#Axiam_Sdk_Management_Models_TemplateSource_Tenant
+  commentId: F:Axiam.Sdk.Management.Models.TemplateSource.Tenant
+  fullName: Axiam.Sdk.Management.Models.TemplateSource.Tenant
+  nameWithType: TemplateSource.Tenant
+- uid: Axiam.Sdk.Management.Models.TemplateSource.Unknown
+  name: Unknown
+  href: api/Axiam.Sdk.Management.Models.TemplateSource.html#Axiam_Sdk_Management_Models_TemplateSource_Unknown
+  commentId: F:Axiam.Sdk.Management.Models.TemplateSource.Unknown
+  fullName: Axiam.Sdk.Management.Models.TemplateSource.Unknown
+  nameWithType: TemplateSource.Unknown
 - uid: Axiam.Sdk.Management.Models.Tenant
   name: Tenant
   href: api/Axiam.Sdk.Management.Models.Tenant.html
@@ -31525,6 +32164,19 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.Kind
   nameWithType: UpdateDirectoryConfig.Kind
+- uid: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.UpdateDirectoryConfig.html#Axiam_Sdk_Management_Models_UpdateDirectoryConfig_LinkDeletionGraceDays
+  commentId: P:Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays
+  fullName: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays
+  nameWithType: UpdateDirectoryConfig.LinkDeletionGraceDays
+- uid: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays*
+  name: LinkDeletionGraceDays
+  href: api/Axiam.Sdk.Management.Models.UpdateDirectoryConfig.html#Axiam_Sdk_Management_Models_UpdateDirectoryConfig_LinkDeletionGraceDays_
+  commentId: Overload:Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.LinkDeletionGraceDays
+  nameWithType: UpdateDirectoryConfig.LinkDeletionGraceDays
 - uid: Axiam.Sdk.Management.Models.UpdateDirectoryConfig.StartTls
   name: StartTls
   href: api/Axiam.Sdk.Management.Models.UpdateDirectoryConfig.html#Axiam_Sdk_Management_Models_UpdateDirectoryConfig_StartTls
@@ -34972,6 +35624,15 @@ references:
   commentId: M:Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.Guid,System.Threading.CancellationToken)
   fullName: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.Guid, System.Threading.CancellationToken)
   nameWithType: PrivacyApi.DownloadExportAsync(Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.String,System.Threading.CancellationToken)
+  name: DownloadExportAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(System.String,System.Threading.CancellationToken)
+  name.vb: DownloadExportAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync(String, System.Threading.CancellationToken)
+  nameWithType: PrivacyApi.DownloadExportAsync(string, CancellationToken)
+  nameWithType.vb: PrivacyApi.DownloadExportAsync(String, CancellationToken)
 - uid: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync*
   name: DownloadExportAsync
   href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_DownloadExportAsync_
@@ -34979,6 +35640,22 @@ references:
   isSpec: "True"
   fullName: Axiam.Sdk.Management.PrivacyApi.DownloadExportAsync
   nameWithType: PrivacyApi.DownloadExportAsync
+- uid: Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync(System.String,System.String,System.Threading.CancellationToken)
+  name: GetOidcConsentClientAsync(string?, string?, CancellationToken)
+  href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_GetOidcConsentClientAsync_System_String_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync(System.String,System.String,System.Threading.CancellationToken)
+  name.vb: GetOidcConsentClientAsync(String, String, CancellationToken)
+  fullName: Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync(string?, string?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync(String, String, System.Threading.CancellationToken)
+  nameWithType: PrivacyApi.GetOidcConsentClientAsync(string?, string?, CancellationToken)
+  nameWithType.vb: PrivacyApi.GetOidcConsentClientAsync(String, String, CancellationToken)
+- uid: Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync*
+  name: GetOidcConsentClientAsync
+  href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_GetOidcConsentClientAsync_
+  commentId: Overload:Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync
+  isSpec: "True"
+  fullName: Axiam.Sdk.Management.PrivacyApi.GetOidcConsentClientAsync
+  nameWithType: PrivacyApi.GetOidcConsentClientAsync
 - uid: Axiam.Sdk.Management.PrivacyApi.GrantScopeConsentAsync(Axiam.Sdk.Management.Models.GrantScopeConsent,System.Threading.CancellationToken)
   name: GrantScopeConsentAsync(GrantScopeConsent, CancellationToken)
   href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_GrantScopeConsentAsync_Axiam_Sdk_Management_Models_GrantScopeConsent_System_Threading_CancellationToken_
@@ -35037,6 +35714,15 @@ references:
   commentId: M:Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.Guid,System.Threading.CancellationToken)
   fullName: Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.Guid, System.Threading.CancellationToken)
   nameWithType: PrivacyApi.WithdrawScopeConsentAsync(Guid, CancellationToken)
+- uid: Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.String,System.Threading.CancellationToken)
+  name: WithdrawScopeConsentAsync(string, CancellationToken)
+  href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(System.String,System.Threading.CancellationToken)
+  name.vb: WithdrawScopeConsentAsync(String, CancellationToken)
+  fullName: Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync(String, System.Threading.CancellationToken)
+  nameWithType: PrivacyApi.WithdrawScopeConsentAsync(string, CancellationToken)
+  nameWithType.vb: PrivacyApi.WithdrawScopeConsentAsync(String, CancellationToken)
 - uid: Axiam.Sdk.Management.PrivacyApi.WithdrawScopeConsentAsync*
   name: WithdrawScopeConsentAsync
   href: api/Axiam.Sdk.Management.PrivacyApi.html#Axiam_Sdk_Management_PrivacyApi_WithdrawScopeConsentAsync_
@@ -36721,6 +37407,15 @@ references:
   fullName.vb: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, System.Guid, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
   nameWithType: UsersApi.DeleteMfaMethodAsync(Guid, Guid, Sensitive<string>?, CancellationToken)
   nameWithType.vb: UsersApi.DeleteMfaMethodAsync(Guid, Guid, Sensitive(Of String)?, CancellationToken)
+- uid: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name: DeleteMfaMethodAsync(Guid, string, Sensitive<string>?, CancellationToken)
+  href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_System_Guid_System_String_System_Nullable_Axiam_Sdk_Core_Sensitive_System_String___System_Threading_CancellationToken_
+  commentId: M:Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid,System.String,System.Nullable{Axiam.Sdk.Core.Sensitive{System.String}},System.Threading.CancellationToken)
+  name.vb: DeleteMfaMethodAsync(Guid, String, Sensitive(Of String)?, CancellationToken)
+  fullName: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, string, Axiam.Sdk.Core.Sensitive<string>?, System.Threading.CancellationToken)
+  fullName.vb: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync(System.Guid, String, Axiam.Sdk.Core.Sensitive(Of String)?, System.Threading.CancellationToken)
+  nameWithType: UsersApi.DeleteMfaMethodAsync(Guid, string, Sensitive<string>?, CancellationToken)
+  nameWithType.vb: UsersApi.DeleteMfaMethodAsync(Guid, String, Sensitive(Of String)?, CancellationToken)
 - uid: Axiam.Sdk.Management.UsersApi.DeleteMfaMethodAsync*
   name: DeleteMfaMethodAsync
   href: api/Axiam.Sdk.Management.UsersApi.html#Axiam_Sdk_Management_UsersApi_DeleteMfaMethodAsync_
@@ -40751,6 +41446,19 @@ references:
   fullName.vb: Axiam.Sdk.Webauthn.WebauthnCredential.New
   nameWithType: WebauthnCredential.WebauthnCredential
   nameWithType.vb: WebauthnCredential.New
+- uid: Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm
+  name: Algorithm
+  href: api/Axiam.Sdk.Webauthn.WebauthnCredential.html#Axiam_Sdk_Webauthn_WebauthnCredential_Algorithm
+  commentId: P:Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm
+  fullName: Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm
+  nameWithType: WebauthnCredential.Algorithm
+- uid: Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm*
+  name: Algorithm
+  href: api/Axiam.Sdk.Webauthn.WebauthnCredential.html#Axiam_Sdk_Webauthn_WebauthnCredential_Algorithm_
+  commentId: Overload:Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm
+  isSpec: "True"
+  fullName: Axiam.Sdk.Webauthn.WebauthnCredential.Algorithm
+  nameWithType: WebauthnCredential.Algorithm
 - uid: Axiam.Sdk.Webauthn.WebauthnCredential.CreatedAt
   name: CreatedAt
   href: api/Axiam.Sdk.Webauthn.WebauthnCredential.html#Axiam_Sdk_Webauthn_WebauthnCredential_CreatedAt

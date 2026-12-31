@@ -113,7 +113,7 @@ responses&quot;, contract 1.68).</p>
 7.x's async consumer API with automatic connection/topology recovery
 enabled (D-11).</p>
 <p>
-<a class="xref" href="Axiam.Sdk.Amqp.AxiamAmqpConsumer.html#Axiam_Sdk_Amqp_AxiamAmqpConsumer_StartAsync_System_String_System_String_Axiam_Sdk_Amqp_AmqpEventType_System_String_System_Byte___System_Func_System_Byte___System_Threading_CancellationToken_System_Threading_Tasks_Task__Microsoft_Extensions_Logging_ILogger_System_Nullable_System_TimeSpan__System_Threading_CancellationToken_">StartAsync(string, string, AmqpEventType, string, byte[], Func&lt;byte[], CancellationToken, Task&gt;, ILogger?, TimeSpan?, CancellationToken)</a> NEVER hands an unverified delivery to the
+<code>StartAsync</code> NEVER hands an unverified delivery to the
 caller-supplied handler — <a class="xref" href="Axiam.Sdk.Amqp.Hmac.html#Axiam_Sdk_Amqp_Hmac_Verify_System_Byte___System_Byte___">Verify(byte[], byte[])</a> runs first, and the
 handler call site is structurally unreachable until it returns
 <code>true</code>. The handler is handed the very bytes
@@ -126,7 +126,7 @@ that applies in the order of §8 rule 4: <code>malformed</code> (not one JSON ob
 or it does not parse), <code>unsigned</code> (no <code>hmac_signature</code> member), <code>malformed</code> (a duplicate or folded
 member, a signature that is not a trailing 64-hex member, or a layout that is not the configured
 <a class="xref" href="Axiam.Sdk.Amqp.AmqpEventType.html">AmqpEventType</a>'s — before the HMAC is computed), <code>signature</code>, <code>malformed</code> (the verified
-bytes do not decode), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a
+bytes do not decode, or name another tenant than the consumer's), <code>key_version</code>, <code>stale</code>, <code>replay</code>. The event never contains a signature, a
 nonce, a key, the body, or any member read from it.</li><li>Handler returns normally → <code>BasicAckAsync</code>.</li><li>Handler throws <a class="xref" href="Axiam.Sdk.Amqp.PoisonMessageException.html">PoisonMessageException</a> (poison
 message) → <code>BasicNackAsync(requeue: false)</code>.</li><li>Handler throws any other exception (transient/retryable)
 → <code>BasicNackAsync(requeue: true)</code>, and the nonce is released so that the redelivery is not read as a

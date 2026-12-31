@@ -16,7 +16,7 @@
       <meta name="docfx:rel" content="../">
       
       
-      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.8.0/apiSpec/new?filename=Axiam_Sdk_AspNetCore_OidcLoginEndpointExtensions.md&amp;value=---%0Auid%3A%20Axiam.Sdk.AspNetCore.OidcLoginEndpointExtensions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="docfx:docurl" content="https://github.com/ilpanich/axiam-csharp-sdk/new/v1.9.0/apiSpec/new?filename=Axiam_Sdk_AspNetCore_OidcLoginEndpointExtensions.md&amp;value=---%0Auid%3A%20Axiam.Sdk.AspNetCore.OidcLoginEndpointExtensions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
@@ -96,7 +96,7 @@
 
   <h1 id="Axiam_Sdk_AspNetCore_OidcLoginEndpointExtensions" data-uid="Axiam.Sdk.AspNetCore.OidcLoginEndpointExtensions" class="text-break">
     <span dir="auto">Class OidcLoginEndpointExtensions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs/#L99"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -183,7 +183,7 @@ operations store nothing themselves).</p>
 
   <h3 id="Axiam_Sdk_AspNetCore_OidcLoginEndpointExtensions_MapAxiamOidcLogin_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_System_String_System_String_System_Action_Axiam_Sdk_AspNetCore_AxiamOidcLoginOptions__" data-uid="Axiam.Sdk.AspNetCore.OidcLoginEndpointExtensions.MapAxiamOidcLogin(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder,System.String,System.String,System.Action{Axiam.Sdk.AspNetCore.AxiamOidcLoginOptions})">
     <span dir="auto">MapAxiamOidcLogin(IEndpointRouteBuilder, string, string, Action&lt;AxiamOidcLoginOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.8.0/Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs/#L125"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/ilpanich/axiam-csharp-sdk/blob/v1.9.0/Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs/#L125"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the &quot;Login with AXIAM&quot; login-redirect (<code class="paramref">loginPath</code>) and
@@ -222,7 +222,7 @@ callback (<code class="paramref">callbackPath</code>) minimal-API endpoints.</p>
   <h4 class="section" id="Axiam_Sdk_AspNetCore_OidcLoginEndpointExtensions_MapAxiamOidcLogin_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_System_String_System_String_System_Action_Axiam_Sdk_AspNetCore_AxiamOidcLoginOptions___remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>Failure mapping (a login-glue convention, not itself contract-specified — CONTRACT.md
 §12 T1 reference judgment call 19): <code>400 invalid_request</code> for a malformed
-callback; <code>401 authentication_failed</code> for an IdP error, an unknown/expired/
+callback; <code>401 authentication_failed</code>, whose message is an RFC 6749 error code or a fixed text, for an IdP error, an unknown/expired/
 already-used login state, an ID-token failure, or an OAuth2 protocol error;
 <code>503 oidc_unavailable</code> for a network failure reaching AXIAM (or any failure
 starting the flow). An optional <code>?return_to=</code> query parameter on the login
