@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-31
+
 ### Fixed: health, readiness and the cancel link need no session (contract 1.76, §27.4)
 
 - `Platform.HealthAsync`, `Platform.ReadyAsync` and `Privacy.CancelDeleteAsync` were refused with `AuthError`
@@ -101,11 +103,77 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a role rebind is a failed step instead of a thrown cancellation. **Upgrade note:** code that caught
   `TaskCanceledException` for a management timeout must catch `NetworkError`.
 
+### Added
+
+- A private CA and a client certificate for the consumer
+
+- The registered credential carries its algorithm; two-key JWKS tests
+
+- The hand-checked parts of contract 1.76
+
 ### Changed
 
 - Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
   `POST /oauth2/authorize/logout`, AXIAM's own sign-out confirmation, which no SDK operation calls.
   That re-vendoring changed neither the SDK's API nor `CONTRACT.md`; contract 1.76 is above.
+
+- Cover the refusal, retry and deadline paths of contract 1.76
+
+- Hold the shared refresh until all five callers have started
+
+- A large export can need a longer timeout
+
+- re-vendor CONTRACT.md
+
+- The sign-out question of AXIAM 1.9.0, with the logout URL in the PAR example
+
+- Contract 1.76 in the README and CHANGELOG
+
+- re-vendor contract 1.76 and regenerate the management surface
+
+- Cover the logout-token clock skew limit
+
+- re-vendor openapi.json and management-registry.json
+
+### Fixed
+
+- The answer to an anonymous call is not adopted
+
+- Health, ready and cancel_delete need no session
+
+- A sign-in with an unreadable 200 body succeeds again
+
+- cancel_delete is sent once; no parser exception from a 200
+
+- No bearer to discovery, no broker URI without a host
+
+- A private broker CA requires a server certificate
+
+- The two exports return their content
+
+- No broker URI in an error
+
+- One manifest run per client at a time, and the review's corrections
+
+- Do not abort a sent unassign when the apply is cancelled
+
+- Take the three text identifiers as text
+
+- Repeat only an RFC 6749 error code from the login callback
+
+- Fixed text on a refused OIDC callback; refuse an SSF stream id that names another route
+
+- Carry link_deletion_grace_days in the read-modify-write copy
+
+- One generic 401 text, and a log record for a refused token
+
+- A cancelled or timed-out rebind follows contract 1.76 §27.6.1
+
+- Drop the held token when its account's secret is rotated
+
+- Keep a nonce through the last instant its message is accepted
+
+- Refuse a signed body that names another tenant
 
 ### Added: tests for the logout-token clock skew limit
 
