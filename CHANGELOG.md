@@ -7,11 +7,123 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: health, readiness and the cancel link need no session (contract 1.76, §27.4)
+
+- `Platform.HealthAsync`, `Platform.ReadyAsync` and `Privacy.CancelDeleteAsync` were refused with `AuthError`
+  without a session, so the owner of an account marked for deletion could not cancel it. They are sent now,
+  a `401` to them starts no refresh, and nothing in their answer is stored.
+- A sign-in answered `200` with a session and a body that is not JSON succeeds again.
+
+### Security: a private broker CA no longer accepts a certificate that is not for a server
+
+- With a `brokerCaCertificate`, the AMQP connection accepted a broker certificate whose extended key usage
+  lacks `serverAuth` (for example `clientAuth` only). It is refused now, as REST and gRPC already did; a
+  certificate without any extended key usage is still accepted.
+
+### Fixed: the cancel link and the reset context (contract 1.76)
+
+- `Privacy.CancelDeleteAsync` spends a single-use token and is sent once: no §16 retry, no silent repeat.
+- A `200` that is not JSON is a `NetworkError`, not a `JsonException`.
+
+### Security: discovery and broker URIs (contract 1.76)
+
+- A discovery request (`/.well-known/…`) carries no bearer token.
+- A broker URI without a host (`amqps:///vhost`) is refused; it used to dial `localhost` with an empty
+  server name. **Upgrade note:** name the host.
+- No redirect is followed, discovery and JWKS included (now under test).
+
+### Fixed: the two exports return their content (contract 1.76, §27.8)
+
+- `Privacy.DownloadExportAsync` and `Tenants.ExportAuditAsync` return `byte[]`, the body exactly as the
+  server sent it. Before, it was thrown away, and the personal export's link works only once.
+  **Upgrade note:** the return type changed from `Task` to `Task<byte[]>`; recompile.
+- The download is sent once: no §16 retry, and no silent repeat by the HTTP stack.
+- The request timeout covers the transfer: a large export can need a longer `RequestTimeout`.
+- A broker URI that cannot be used is refused with an `ArgumentException` that repeats neither the URI
+  (it can hold a password) nor the parser's message.
+
+### Added: contract 1.76 (CONTRACT.md §34.20)
+
+- `CONTRACT.md` (1.76), `openapi.json`, `management-registry.json` and `proto/` are re-vendored; the
+  §27 layer has 216 operations in 30 namespaces. New: `client.EmailTemplates` (eight operations) and
+  `Privacy.GetOidcConsentClientAsync`. Both need **AXIAM 1.9.0** or later.
+- Optional members `TokensValidAfter`, `AddressHistory`, `LinkDeletionGraceDays` and `Algorithm` (also on
+  `WebauthnCredential`).
+  `AccountLockReport.ToString()` and `AddressChange.ToString()` print no address.
+- A test that a JWKS with two keys verifies both and refuses an unlisted one.
+
+### Fixed: three identifiers are text (contract 1.76, §27.1 rule 2)
+
+- `Users.DeleteMfaMethodAsync`, `Privacy.WithdrawScopeConsentAsync` and `Privacy.DownloadExportAsync` have
+  an overload that takes `string`, so `totp`, a URL client id and an export token can be sent.
+- **Upgrade note:** the `Guid` overloads are obsolete: a call of one now gets compiler warning `CS0618`
+  (a build error where warnings are errors). Pass the value as text.
+
+### Added: a private CA and a client certificate for the AMQP consumer (§8b rules 2 and 3)
+
+- `AxiamAmqpConsumer.StartAsync` has an overload that takes `brokerCaCertificate` and `clientCertificate`,
+  as `AxiamAuthzRequester.ConnectAsync` does. Existing calls bind as before.
+
+### Changed: contract 1.76
+
+- `ServiceAccounts.RotateSecretAsync` drops the device token a handle holds for the rotated account.
+- A cancelled `Manifest.ApplyAsync` restores a role binding only when the unassign may have taken
+  effect, reports a failed restore also when the cancellation hit the unassign, and sends nothing of
+  a rebind that was cancelled before it began (§27.6.1).
+- A cancellation no longer aborts an unassign that was sent: the restore overtook it on the server,
+  was answered `409`, and the subject lost the role. The answer is waited for first.
+- `Manifest.PlanAsync` and `Manifest.ApplyAsync` of one client run one at a time. A second apply beside
+  an abandoned one (`WaitAsync`) read the gap of a rebind and created the binding without its
+  `tenant_scope`.
+- A cancelled rebind that found nothing to restore says that the subject may hold no binding.
+- The OIDC login callback logs a failed exchange without control characters.
+- `RotateSecretAsync` compares and drops the device token under the sign-in guard.
+- The ASP.NET Core guard gives every refused credential one `401` text (a token without a subject and
+  a missing `DefaultTenantId` had their own) and logs the reason, never the token.
+
+### Changed: the OIDC login callback's error text
+
+- A `401` of the callback says an RFC 6749 error code, or else "the login could not be completed".
+  It no longer repeats the query's `error_description` or an error's message; both are logged under
+  `Axiam.Sdk.AspNetCore.OidcLogin`.
+- `SsfReceiver.PollAsync` refuses a stream id of `""`, `"."` or `".."` before sending: encoded or
+  not, it would have named another route.
+
+### Fixed: a directory read-modify-write keeps the grace period
+
+- `DirectoryConfig.ToInput()` did not copy `LinkDeletionGraceDays`, so writing the result back with
+  `Directory.SetAsync` reset it to the server's default.
+
+### Fixed: a timed-out management request is a `NetworkError`
+
+- It surfaced as `TaskCanceledException`, as if the caller had cancelled, although §2 maps a timeout
+  to `NetworkError`. A GET is now retried like other transport failures (§16), and a timed-out half of
+  a role rebind is a failed step instead of a thrown cancellation. **Upgrade note:** code that caught
+  `TaskCanceledException` for a management timeout must catch `NetworkError`.
+
 ### Changed
 
 - Re-vendored `openapi.json` and `management-registry.json`. The spec gains the browser-only
   `POST /oauth2/authorize/logout`, AXIAM's own sign-out confirmation, which no SDK operation calls.
-  The SDK's API and `CONTRACT.md` (1.75) are unchanged.
+  That re-vendoring changed neither the SDK's API nor `CONTRACT.md`; contract 1.76 is above.
+
+### Added: tests for the logout-token clock skew limit
+
+- Tests show that `VerifyLogoutTokenAsync` never allows more than 60 seconds of drift, whatever
+  `OidcClockSkewSeconds` says, and uses 60 for zero or a negative value. No behaviour change.
+
+### Fixed: the AMQP event consumer refuses a body of another tenant (contract 1.76)
+
+- A correctly signed message whose `tenant_id` is not the consumer's `tenantId`, compared as UUIDs, is
+  nacked without requeue as `malformed`; the handler does not run and the nonce is not recorded
+  (CONTRACT.md §8).
+- **Upgrade note:** `AxiamAmqpConsumer.StartAsync` now throws `ArgumentException` for a `tenantId` that is
+  not a UUID (a tenant slug, for example), before it connects.
+
+### Fixed: a nonce is kept through the last instant its message is accepted
+
+- `ReplayGuard` dropped it exactly there, so a replay at that instant was accepted. It now keeps it
+  one second longer, as the other SDKs do.
 
 ## [1.8.0] - 2026-12-28
 

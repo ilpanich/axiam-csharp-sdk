@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Axiam.Sdk;
 using Axiam.Sdk.Amqp;
 using Axiam.Sdk.Auth.Oidc;
@@ -112,11 +113,19 @@ try
     // The consumer is typed (§8 step 2c): one signed type per consumer, and the tenant whose subkey it holds,
     // which is the tenant_id of every discard event. Consume both types with two consumers.
     string amqpTenantId = Environment.GetEnvironmentVariable("AXIAM_TENANT_ID") ?? "00000000-0000-0000-0000-000000000000";
+    // §8b rules 2 and 3: a privately issued broker certificate and mutual TLS. Unset means the OS trust store
+    // and no client certificate.
+    string? caFile = Environment.GetEnvironmentVariable("AXIAM_AMQP_CA_FILE");
+    string? certFile = Environment.GetEnvironmentVariable("AXIAM_AMQP_CLIENT_CERT_FILE");
+    string? keyFile = Environment.GetEnvironmentVariable("AXIAM_AMQP_CLIENT_KEY_FILE");
+    using X509Certificate2? brokerCa = caFile is null ? null : X509CertificateLoader.LoadCertificateFromFile(caFile);
+    using X509Certificate2? identity = certFile is null ? null : X509Certificate2.CreateFromPemFile(certFile, keyFile);
+
     await amqpConsumer.StartAsync(amqpUri, "axiam.audit.events", AmqpEventType.AuditEvent, amqpTenantId, signingKey, async (body, ct) =>
     {
         Console.WriteLine($"Verified AMQP event received ({body.Length} bytes).");
         await Task.CompletedTask;
-    });
+    }, logger: null, replaySkew: null, brokerCa, identity);
 
     Console.WriteLine("AMQP consumer registered — press Ctrl+C to exit.");
     await Task.Delay(Timeout.Infinite);

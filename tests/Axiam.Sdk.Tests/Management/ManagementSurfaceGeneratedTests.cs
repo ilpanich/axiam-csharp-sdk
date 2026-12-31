@@ -122,9 +122,10 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Tenants_ExportAudit()
     {
-        string body = "";
+        string body = "{\"name\":\"Zoë\"}\n";
         Mount("POST", $"/api/v1/organizations/{OrgId}/tenants/{ExampleId}/audit-export", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId)));
+        var result = await Client.Management.Tenants.ExportAuditAsync(tenantId: ExampleId);
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(body), result);
     }
 
     /// <summary>Exercises users.list.</summary>
@@ -195,8 +196,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     public async Task Users_DeleteMfaMethod()
     {
         string body = "";
-        Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/{ExampleId}", 204, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: ExampleId)));
+        Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/activation", 204, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Users.DeleteMfaMethodAsync(userId: ExampleId, methodId: "activation")));
     }
 
     /// <summary>Exercises users.reset_mfa.</summary>
@@ -1420,6 +1421,86 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         AssertDecodedEveryField(result, body);
     }
 
+    /// <summary>Exercises email_templates.list_org.</summary>
+    [Fact]
+    public async Task EmailTemplates_ListOrg()
+    {
+        string body = "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]";
+        Mount("GET", $"/api/v1/organizations/{OrgId}/email-templates", 200, body);
+        var result = await Client.Management.EmailTemplates.ListOrgAsync();
+        string item = JsonDocument.Parse(body).RootElement[0].GetRawText();
+        AssertDecodedEveryField(result[0], item);
+    }
+
+    /// <summary>Exercises email_templates.get_org.</summary>
+    [Fact]
+    public async Task EmailTemplates_GetOrg()
+    {
+        string body = "{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}";
+        Mount("GET", $"/api/v1/organizations/{OrgId}/email-templates/activation", 200, body);
+        var result = await Client.Management.EmailTemplates.GetOrgAsync(kind: "activation");
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises email_templates.set_org.</summary>
+    [Fact]
+    public async Task EmailTemplates_SetOrg()
+    {
+        string body = "{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}";
+        Mount("PUT", $"/api/v1/organizations/{OrgId}/email-templates/activation", 200, body);
+        var result = await Client.Management.EmailTemplates.SetOrgAsync(kind: "activation", body: new SetEmailTemplateRequest { HtmlBody = "example", Subject = "example", TextBody = "example" });
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises email_templates.delete_org.</summary>
+    [Fact]
+    public async Task EmailTemplates_DeleteOrg()
+    {
+        string body = "";
+        Mount("DELETE", $"/api/v1/organizations/{OrgId}/email-templates/activation", 204, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.EmailTemplates.DeleteOrgAsync(kind: "activation")));
+    }
+
+    /// <summary>Exercises email_templates.list_tenant.</summary>
+    [Fact]
+    public async Task EmailTemplates_ListTenant()
+    {
+        string body = "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]";
+        Mount("GET", $"/api/v1/tenants/{TenantId}/email-templates", 200, body);
+        var result = await Client.Management.EmailTemplates.ListTenantAsync();
+        string item = JsonDocument.Parse(body).RootElement[0].GetRawText();
+        AssertDecodedEveryField(result[0], item);
+    }
+
+    /// <summary>Exercises email_templates.get_tenant.</summary>
+    [Fact]
+    public async Task EmailTemplates_GetTenant()
+    {
+        string body = "{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}";
+        Mount("GET", $"/api/v1/tenants/{TenantId}/email-templates/activation", 200, body);
+        var result = await Client.Management.EmailTemplates.GetTenantAsync(kind: "activation");
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises email_templates.set_tenant.</summary>
+    [Fact]
+    public async Task EmailTemplates_SetTenant()
+    {
+        string body = "{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}";
+        Mount("PUT", $"/api/v1/tenants/{TenantId}/email-templates/activation", 200, body);
+        var result = await Client.Management.EmailTemplates.SetTenantAsync(kind: "activation", body: new SetEmailTemplateRequest { HtmlBody = "example", Subject = "example", TextBody = "example" });
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises email_templates.delete_tenant.</summary>
+    [Fact]
+    public async Task EmailTemplates_DeleteTenant()
+    {
+        string body = "";
+        Mount("DELETE", $"/api/v1/tenants/{TenantId}/email-templates/activation", 204, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.EmailTemplates.DeleteTenantAsync(kind: "activation")));
+    }
+
     /// <summary>Exercises directory.get.</summary>
     [Fact]
     public async Task Directory_Get()
@@ -2062,9 +2143,10 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Privacy_DownloadExport()
     {
-        string body = "";
-        Mount("GET", $"/api/v1/account/export/{ExampleId}", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.DownloadExportAsync(token: ExampleId)));
+        string body = "{\"name\":\"Zoë\"}\n";
+        Mount("GET", $"/api/v1/account/export/activation", 200, body);
+        var result = await Client.Management.Privacy.DownloadExportAsync(token: "activation");
+        Assert.Equal(System.Text.Encoding.UTF8.GetBytes(body), result);
     }
 
     /// <summary>Exercises privacy.request_delete.</summary>
@@ -2096,6 +2178,16 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         AssertDecodedEveryField(result[0], item);
     }
 
+    /// <summary>Exercises privacy.get_oidc_consent_client.</summary>
+    [Fact]
+    public async Task Privacy_GetOidcConsentClient()
+    {
+        string body = "{\"client_id\": \"example\", \"name\": \"example\", \"redirect_origins\": [], \"verified\": true}";
+        Mount("GET", $"/api/v1/account/consents/oidc-client", 200, body);
+        var result = await Client.Management.Privacy.GetOidcConsentClientAsync(clientId: null, redirectUri: null);
+        AssertDecodedEveryField(result, body);
+    }
+
     /// <summary>Exercises privacy.grant_scope_consent.</summary>
     [Fact]
     public async Task Privacy_GrantScopeConsent()
@@ -2110,8 +2202,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     public async Task Privacy_WithdrawScopeConsent()
     {
         string body = "";
-        Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/{ExampleId}", 200, body);
-        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: ExampleId)));
+        Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/activation", 200, body);
+        Assert.Null(await Record.ExceptionAsync(() => Client.Management.Privacy.WithdrawScopeConsentAsync(clientId: "activation")));
     }
 
     /// <summary>Exercises platform.health.</summary>
@@ -2230,6 +2322,38 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         var handle = Client.Management.EmailConfig;
         await handle.ForTenant(OverrideId).GetTenantAsync();
         await handle.GetTenantAsync();
+        Assert.Equal(1, scoped.Calls);
+        Assert.Equal(1, inherited.Calls);
+    }
+
+    /// <summary>
+    /// &#167;27.4 rule 3: email_templates.InOrg(...) reaches the named scope, and leaves the
+    /// handle it came from alone.
+    /// </summary>
+    [Fact]
+    public async Task EmailTemplates_InOrg_ChangesThePath()
+    {
+        var scoped = Mount("GET", $"/api/v1/organizations/{OverrideId}/email-templates", 200, "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]");
+        var inherited = Mount("GET", $"/api/v1/organizations/{OrgId}/email-templates", 200, "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]");
+        var handle = Client.Management.EmailTemplates;
+        await handle.InOrg(OverrideId).ListOrgAsync();
+        await handle.ListOrgAsync();
+        Assert.Equal(1, scoped.Calls);
+        Assert.Equal(1, inherited.Calls);
+    }
+
+    /// <summary>
+    /// &#167;27.4 rule 3: email_templates.ForTenant(...) reaches the named scope, and leaves
+    /// the handle it came from alone.
+    /// </summary>
+    [Fact]
+    public async Task EmailTemplates_ForTenant_ChangesThePath()
+    {
+        var scoped = Mount("GET", $"/api/v1/tenants/{OverrideId}/email-templates", 200, "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]");
+        var inherited = Mount("GET", $"/api/v1/tenants/{TenantId}/email-templates", 200, "[{\"html_body\": \"example\", \"kind\": \"activation\", \"placeholders\": [], \"required_placeholders\": [], \"source\": \"tenant\", \"subject\": \"example\", \"text_body\": \"example\"}]");
+        var handle = Client.Management.EmailTemplates;
+        await handle.ForTenant(OverrideId).ListTenantAsync();
+        await handle.ListTenantAsync();
         Assert.Equal(1, scoped.Calls);
         Assert.Equal(1, inherited.Calls);
     }
@@ -2375,6 +2499,14 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "email_config.set_tenant",
             "email_config.test_org",
             "email_config.test_tenant",
+            "email_templates.delete_org",
+            "email_templates.delete_tenant",
+            "email_templates.get_org",
+            "email_templates.get_tenant",
+            "email_templates.list_org",
+            "email_templates.list_tenant",
+            "email_templates.set_org",
+            "email_templates.set_tenant",
             "federation.create_config",
             "federation.delete_config",
             "federation.delete_link",
@@ -2441,6 +2573,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "platform.ready",
             "privacy.cancel_delete",
             "privacy.download_export",
+            "privacy.get_oidc_consent_client",
             "privacy.grant_scope_consent",
             "privacy.list_consents",
             "privacy.request_delete",
@@ -2552,7 +2685,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "webhooks.list",
             "webhooks.update",
         };
-        Assert.Equal(207, exercised.Length);
+        Assert.Equal(216, exercised.Length);
         Assert.Equal(ExpectedSurface(), exercised);
     }
 }

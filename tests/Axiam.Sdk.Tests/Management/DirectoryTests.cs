@@ -230,6 +230,17 @@ public sealed class DirectoryTests : ManagementTestBase
         Assert.Equal("objectGUID", body.UserAttributeMap!.ExternalId);
     }
 
+    /// <summary>Contract 1.76 &#167;30.8: a read-modify-write keeps the grace period, zero included.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(14)]
+    public void AReadModifyWriteKeepsTheGracePeriod(int days)
+    {
+        DirectoryConfig config = ManagementSupport.Decode<DirectoryConfig>("test", JsonElement.Parse(ConfigBody()))
+            with { LinkDeletionGraceDays = days };
+        Assert.Equal(days, config.ToInput().LinkDeletionGraceDays);
+    }
+
     /// <summary>JsonNullable's three states, as a value.</summary>
     [Fact]
     public void JsonNullableKeepsItsThreeStatesApart()

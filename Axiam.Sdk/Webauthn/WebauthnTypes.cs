@@ -59,7 +59,15 @@ public sealed record WebauthnCredential(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("credential_type")] string CredentialType,
     [property: JsonPropertyName("created_at")] string CreatedAt,
-    [property: JsonPropertyName("last_used_at")] string? LastUsedAt = null);
+    [property: JsonPropertyName("last_used_at")] string? LastUsedAt = null)
+{
+    /// <summary>
+    /// The signature algorithm, by name (<c>ES256</c>, <c>EdDSA</c>, <c>RS256</c>, …; an open set), or
+    /// <c>null</c> when the server does not say (contract 1.76).
+    /// </summary>
+    [JsonPropertyName("algorithm")]
+    public string? Algorithm { get; init; }
+}
 
 /// <summary>
 /// A completed authentication ceremony (CONTRACT.md &#167;24.3).

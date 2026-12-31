@@ -37,6 +37,7 @@ using var client = new AxiamClient(baseUrl, tenantSlug, options);
 
 await LoginWithForcedEnrolmentAsync(client);
 await EnrolVoluntarilyAsync(client);
+await ResendMyVerificationMailAsync(client);
 await VerifyAnEmailAddressAsync(client, tenantId);
 await ResetAPasswordAsync(client, tenantId);
 
@@ -125,6 +126,10 @@ static async Task ResendMyVerificationMailAsync(AxiamClient client)
     {
         // Also the 429 case: §2 maps a rate limit to NetworkError.
         Console.WriteLine("  daily resend limit reached, or no reachable server");
+    }
+    catch (AuthError)
+    {
+        Console.WriteLine("  not signed in");
     }
     // Note what is NOT here: a fallback to ResendVerificationAsync on either of those.
     // It would turn both back into a normal return and rebuild the bug, with an extra

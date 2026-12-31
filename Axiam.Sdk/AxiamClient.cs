@@ -510,6 +510,7 @@ public sealed partial class AxiamClient : IDisposable
         _jwksVerifier = source._jwksVerifier;
         _telemetry = source._telemetry;
         _session = source._session; // shared: one login result, one gate, for every handle
+        _manifestGate = source._manifestGate;
         _transportOverride = source._transportOverride;
         _actingTenant = actingTenant;
         _ownsResources = false;
@@ -788,6 +789,29 @@ public sealed partial class AxiamClient : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         OnCredentialChange();
         return _refreshGuard.SupersedeAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Contract 1.76, &#167;12.1: the server ended every token of this account, so the one this handle keeps
+    /// for it is dropped. Compared and released in one step, under the guard a sign-in commits under: a
+    /// sign-in cannot replace the credential in between.
+    /// </summary>
+    private void DropTokenOf(Guid account)
+    {
+        lock (_refreshGuard.CommitGate)
+        {
+            // The only service-account token this client keeps is the device credential (§6.1).
+            if (_authHandler.StaticBearerToken is { } held &&
+                JwtClaims.DecodeUnverified(held) is { ValueKind: JsonValueKind.Object } claims &&
+                claims.TryGetProperty("sub", out JsonElement sub) &&
+                sub.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(sub.GetString(), out Guid subject) &&
+                subject == account)
+            {
+                _authHandler.ReleaseStaticBearerToken();
+                OnCredentialChange();
+            }
+        }
     }
 
     /// <summary>
@@ -1611,7 +1635,7 @@ public sealed partial class AxiamClient : IDisposable
         {
             wire = await ReadJsonAsync(response, cancellationToken).ConfigureAwait(false);
         }
-        catch (JsonException)
+        catch (NetworkError)
         {
             // The login already succeeded; the scope is not worth failing it over.
             return (false, null);
@@ -1750,8 +1774,16 @@ public sealed partial class AxiamClient : IDisposable
         Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using (stream.ConfigureAwait(false))
         {
-            using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return doc.RootElement.Clone();
+            try
+            {
+                using JsonDocument doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return doc.RootElement.Clone();
+            }
+            catch (JsonException ex)
+            {
+                // §2: the parser's own exception does not leave the SDK.
+                throw NetworkError.FromException(ex, $"the HTTP {(int)response.StatusCode} response is not JSON");
+            }
         }
     }
 

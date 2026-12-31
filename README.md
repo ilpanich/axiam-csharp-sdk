@@ -24,6 +24,10 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
+This SDK conforms to **contract 1.76** (§34.20): the management surface of 216 operations in 30
+namespaces, with the `email_templates` namespace and `Privacy.GetOidcConsentClientAsync`, which need
+**AXIAM 1.9.0** or later (see [What contract 1.76 changes](#what-contract-176-changes)).
+
 This SDK conforms to **contract 1.75** (see the changelog for what it adds: a logout succeeds only on
 `204`, the webhook header rules, `ClientIp` on a token exchange,
 `Oauth2Clients.RevokeRegistrationTokenAsync` and managed provider links).
@@ -38,8 +42,8 @@ and ticket grant, contract 1.10, the §22 reactor runtime, contract 1.19, the §
 login path, contract 1.26, the §24 WebAuthn relying-party layer, the §25 account-lifecycle
 operations and §26 Pushed Authorization Requests, contract 1.28, §23.4 rule 7's `mode`-driven
 password-login fallback, contract 1.29, the §5.2 rule 1 acting tenant, contract 1.51, the §10.1
-rule 9 sender-constrained-token check, contract 1.51, and the §27 Management API — all 202
-operations across 29 namespaces (190 across 28 before contract 1.62) with the §27.6 declarative layer, including the §27.6.1 resource
+rule 9 sender-constrained-token check, contract 1.51, and the §27 Management API — all 216
+operations across 30 namespaces (207 across 29 before contract 1.76) with the §27.6 declarative layer, including the §27.6.1 resource
 metadata, two-shape role bindings and service accounts, contract 1.51 — and the §28 MCP
 resource-server helpers, contract 1.48), §28.12, §29, §30, §31, §32, §33 and §36, with §32.7 and §33.2
 signed (the RFC 7592 client configuration operations, contract 1.53; the `directory`, `saml`,
@@ -642,6 +646,30 @@ Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an option
 (omitted from the body when `null`); `Users.UpdateAsync` carries `UpdateUserRequest.CurrentPassword`;
 `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
 `{"current_password": ...}` only when given.
+
+Three identifiers are text, not UUIDs (contract 1.76): `Users.DeleteMfaMethodAsync` takes `"totp"` or a
+credential's id, `Privacy.WithdrawScopeConsentAsync` a client id that may be a URL, and
+`Privacy.DownloadExportAsync` the export token. Their `Guid` overloads are obsolete.
+
+Three calls put a single-use secret in the URL (`PasswordResetContextAsync`, `Privacy.CancelDeleteAsync`,
+`Privacy.DownloadExportAsync`). No SDK error shows it. If you run the SDK through `IHttpClientFactory`, its
+logger writes request URLs: set the `System.Net.Http.HttpClient` log category to `Warning`.
+
+`Privacy.CancelDeleteAsync`, `Platform.HealthAsync` and `Platform.ReadyAsync` need no session: the owner of an
+account marked for deletion, who cannot sign in, cancels with a new client and the token of the mail.
+
+Both exports return their content, byte for byte (§27.8):
+
+```csharp
+// Personal data. The link works once: store the bytes, and request a new export if the answer was lost.
+byte[] personal = await client.Management.Privacy.DownloadExportAsync(token);
+await File.WriteAllBytesAsync("export.json", personal);
+
+// A large export can need a longer RequestTimeout: it covers the transfer.
+// The audit trail as NDJSON, held in memory; tenants.delete asks for an export made in the last 6 hours.
+byte[] trail = await client.Management.Tenants.ExportAuditAsync(tenantId);
+await File.WriteAllBytesAsync("audit.ndjson", trail);
+```
 
 ### Step-up, the choice of proof and link offers (contract 1.75)
 
@@ -1394,6 +1422,10 @@ if (verified.Sid is not null)
 }
 ```
 
+Without a valid `id_token_hint` for the browser's current session, AXIAM (1.9.0) asks the person
+"Do you want to sign out?". They may stay signed in, so your `post_logout_redirect_uri` is not certain
+to be called.
+
 The verifier is where the security weight sits — the input arrives unsolicited and instructs
 you to terminate a session. It checks the signature (same JWKS path and same EdDSA/`kid`
 discipline as §12.4: the key is selected by the header's `kid`, which the server puts on every logout token from
@@ -1401,6 +1433,8 @@ contract 1.69; a token with no `kid`, such as one from an older server, is refus
 (`logout+jwt`) is not checked here, nor are §10.1 rules 10 and 11), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
 only thing separating a logout token from an ID token**), that `nonce` is *absent* (its
 presence is how an ID token gets replayed as one), that something is named, and freshness.
+The time checks allow `OidcClockSkewSeconds` of drift: at most 60 seconds, and 60 when the
+value is unset, zero or negative.
 
 It returns `Sid`/`Sub`/`Jti` rather than a bare `bool`: you have to know *which* session to
 end. **Dedup on `Jti` yourself** — delivery is at-least-once, so a valid token legitimately
@@ -1659,7 +1693,17 @@ and signed-but-readable token decisions on the wire.
 verification-skip parameter under any name (rule 4), and no loopback exception — §8b rules
 1 and 5 carry no host carve-out, and the AXIAM server is TLS-only.
 
-`AxiamAmqpConsumer.StartAsync` enforces the same scheme rule for §8 consumers.
+`AxiamAmqpConsumer.StartAsync` enforces the same scheme rule for §8 consumers, and has an overload that
+takes `brokerCaCertificate` and `clientCertificate` (the settings of `AxiamAuthzRequester.ConnectAsync`):
+
+```csharp
+using X509Certificate2 brokerCa = X509CertificateLoader.LoadCertificateFromFile("/etc/axiam/broker-ca.pem");
+using X509Certificate2 identity = X509Certificate2.CreateFromPemFile("consumer.pem", "consumer.key");
+
+await consumer.StartAsync(
+    amqpUri, "axiam.audit.events", AmqpEventType.AuditEvent, tenantId, signingKey, HandleAsync,
+    logger: null, replaySkew: null, brokerCa, identity);
+```
 
 ### The event consumer is typed, and logs one event per discard (§8, contract 1.69; D-8, D-9, D-10)
 
@@ -1678,6 +1722,10 @@ await consumer.StartAsync(amqpUri, "axiam.audit.events",
   configured one, never read from the body) and `reason`, one of `malformed`, `unsigned`, `signature`,
   `key_version`, `stale`, `replay` — the first that applies in §8 rule 4's order. Never a signature, nonce, key or
   body.
+- **The body's tenant (contract 1.76).** A correctly signed message whose `tenant_id` is not the `tenantId` given to
+  `StartAsync`, compared as UUIDs, is discarded as `malformed`: the handler never runs and its nonce is not spent.
+  Every holder of the tenant's subkey can sign, so the signature alone does not show which tenant a message is for.
+  A `tenantId` that is not a UUID is refused with `ArgumentException` before anything is connected.
 - **No body escapes the consumer.** A body starting with a byte-order mark (or any byte but `{`) is refused as
   `malformed`, never stripped; nothing thrown while handling one delivery leaves the delivery loop. The
   `AxiamAuthzRequester` follows the same rule.
@@ -2439,14 +2487,14 @@ Worked end to end in [`examples/ParLogin`](examples/ParLogin).
 
 ## Management API (CONTRACT.md §27)
 
-The administrative surface: 207 operations across 29 namespaces — users, groups, roles,
+The administrative surface: 216 operations across 30 namespaces — users, groups, roles,
 permissions, resources, scopes, service accounts, certificates, CA certificates, PGP keys, webhooks,
-OAuth2 clients, federation, notification rules, e-mail config, directory, SAML, SSF streams, SCIM
+OAuth2 clients, federation, notification rules, e-mail config, e-mail templates, directory, SAML, SSF streams, SCIM
 targets, network segments and reply profiles, settings, SCIM tokens, reactors, WebAuthn policy, audit,
 privacy, organizations, tenants and platform.
 
 The namespace handles sit **directly on the client** — `client.ServiceAccounts.RotateSecretAsync(id)`,
-the form §27.3's C# row shows — and the same 29 handles are also reachable behind one accessor,
+the form §27.3's C# row shows — and the same 30 handles are also reachable behind one accessor,
 `client.Management` (§27.2 rule 4), which reads better where a call site is already dense with §1
 methods. The two forms are **equivalent**: the direct properties forward to `Management`, so rule 4's
 "where an SDK offers both, the two MUST return equivalent handles" holds structurally rather than by
@@ -2548,6 +2596,27 @@ Nine things worth knowing:
   and clears it (note 8).
 
 Worked end to end in [`examples/ManagementBasics`](examples/ManagementBasics).
+
+### What contract 1.76 changes
+
+- **`client.EmailTemplates`** (AXIAM 1.9.0): list, read, replace and delete the mail templates of an
+  organization or a tenant. `kind` is a string such as `"password_reset"`, sent as one path segment;
+  `""`, `"."` and `".."` are refused locally. `SetOrgAsync`/`SetTenantAsync` replace all three texts.
+  The rules for texts and placeholders are the server's.
+- **`client.Privacy.GetOidcConsentClientAsync`** (AXIAM 1.9.0): what a consent screen shows about a
+  client. It needs the token of a console sign-in.
+- **Optional members:** `ServiceAccountResponse.TokensValidAfter`, `AccountLockReport.AddressHistory`
+  (empty when absent; `ToString()` prints no address), `LinkDeletionGraceDays` on the directory models
+  (a `SetAsync` without it goes back to the server's default, so carry it over in a read-modify-write)
+  and `Algorithm` on the passkey models.
+- **`ServiceAccounts.RotateSecretAsync`** ends every token of the account. A device handle
+  (`AuthenticateDeviceAsync`) of that account drops its token when it makes the rotation itself; call
+  `AuthenticateDeviceAsync` again.
+- **The ASP.NET Core guard** answers every refused credential with one `401` text. The reason goes to
+  the log category `Axiam.Sdk.AspNetCore.AxiamAuthMiddleware`: `Warning` when the last fetch of the
+  signing keys failed, `Debug` for an ordinary refusal, never with the token.
+- **`Organizations.ListAsync`** can return more than one organization (a deployment operator sees
+  all): match on id or slug, never take the first.
 
 ### Network segments and reply profiles (CONTRACT.md §36, contract 1.62)
 
@@ -2660,9 +2729,21 @@ Sensitive<string> secret = report.CreatedServiceAccounts().Single().ClientSecret
   carried across, and a failed re-assign restores the previous binding, reported on
   `StepOutcome.RestoreSucceeded` and `StepOutcome.RestoreError`. If the process ends between the two
   calls, the subject holds neither binding until the next `ApplyAsync`; when the role carries a `deny`
-  grant, losing it widens access meanwhile. Several resources for one role need AXIAM 1.8.0
+  grant, losing it widens access meanwhile. **Cancelling `ApplyAsync` during the pair** (contract
+  1.76) does not leave the subject without the role: an unassign that was sent is not aborted but waited
+  for, then the previous binding is restored with requests the cancellation does not reach (each bounded
+  by `RequestTimeout`), and then the call throws
+  `OperationCanceledException`, whose message and `InnerException` say so if the restore failed.
+  Nothing is restored after a definite refusal of the unassign. Closing the client, signing out or
+  signing in as somebody else ends the pair as well, and what is left of it is refused locally: an
+  application that wants to close or sign out waits for `ApplyAsync` first. A request that exceeds
+  `RequestTimeout` is a `NetworkError`, so a timed-out unassign is a failed step with no restore; run
+  `PlanAsync` and look before applying again. Several resources for one role need AXIAM 1.8.0
   or later; an older one answers `409`. AXIAM's own `404` on an unassign (`error` is
   `not_found`) means the assignment is already gone: `ApplyAsync` counts it as removed and goes on.
+  After a rebind whose assign and restore both failed, run `PlanAsync` and look before applying again.
+  `PlanAsync` and `ApplyAsync` of one client wait for each other (the wait ends with your token), so an
+  abandoned call is not overlapped; another client or process is not held back.
   Any other `404`, a gateway's for example, fails the step. A direct `Roles.UnassignFrom*Async` call
   still throws `NotFoundError`.
 - **`ServiceAccountSpec(Key, Name, Description?, Roles?)`** is reconciled by `Name` — the

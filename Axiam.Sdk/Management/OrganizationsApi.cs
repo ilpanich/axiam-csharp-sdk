@@ -49,9 +49,15 @@ public sealed class OrganizationsApi
         new(_transport, _scope with { OrgId = orgId });
 
     /// <summary>
-    /// Issues <c>GET /api/v1/organizations</c>.
+    /// Lists the caller's own organization. A caller that may create one (a deployment operator
+    /// signed in to AXIAM itself, as <c>POST</c> requires) is listed every organization. It is
+    /// a list only: another organization cannot be opened or changed. <c>search</c> narrows
+    /// either list by name, slug or ID.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Issues <c>GET /api/v1/organizations</c>.
+    /// </para>
     /// <para>
     /// Paginated: Total on the returned page is the size of the WHOLE set, not of this page
     /// (&#167;27.4 rule 4). Use ListAllAsync(...) to walk every page.

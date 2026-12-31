@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Options;
+using Axiam.Sdk.Rest;
 
 namespace Axiam.Sdk.Management;
 
@@ -32,6 +33,10 @@ internal sealed class ManagementTransport
     private readonly Func<Guid?> _resolvedTenantId;
     private readonly Action _throwIfDisposed;
     private readonly Func<double> _jitter;
+    private readonly Action<Guid> _dropTokenOf;
+
+    /// <summary>The client's gate for manifest runs.</summary>
+    internal SemaphoreSlim ManifestGate { get; }
 
     internal ManagementTransport(
         HttpClient http,
@@ -41,7 +46,9 @@ internal sealed class ManagementTransport
         Func<Guid?> resolvedOrgId,
         Func<Guid?> resolvedTenantId,
         Action throwIfDisposed,
-        Func<double> jitter)
+        Func<double> jitter,
+        Action<Guid> dropTokenOf,
+        SemaphoreSlim manifestGate)
     {
         _http = http;
         _options = options;
@@ -51,13 +58,21 @@ internal sealed class ManagementTransport
         _resolvedTenantId = resolvedTenantId;
         _throwIfDisposed = throwIfDisposed;
         _jitter = jitter;
+        _dropTokenOf = dropTokenOf;
+        ManifestGate = manifestGate;
     }
+
+    /// <summary>The client's per-request deadline.</summary>
+    internal TimeSpan RequestTimeout => _options.RequestTimeout;
 
     /// <summary>The organization UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
     internal Guid? ResolvedOrgId => _resolvedOrgId();
 
     /// <summary>The tenant UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
     internal Guid? ResolvedTenantId => _resolvedTenantId();
+
+    /// <summary>Drops the token the client keeps when it belongs to <paramref name="account"/>.</summary>
+    internal void DropTokenOf(Guid account) => _dropTokenOf(account);
 
     /// <summary>
     /// Issues one management request and returns its parsed body.
@@ -72,6 +87,10 @@ internal sealed class ManagementTransport
     /// <param name="retryable">
     /// <c>false</c> sends a GET exactly once instead of under the &#167;16.2 retry policy.
     /// </param>
+    /// <param name="authenticated">
+    /// <c>false</c> for an operation that needs no session (&#167;27.4 rule 1): it is sent without one, and a
+    /// <c>401</c> to it then starts no refresh.
+    /// </param>
     /// <returns>The parsed response body, or <c>null</c> for a 204 or empty body.</returns>
     internal async Task<JsonElement?> SendAsync(
         string operation,
@@ -81,10 +100,14 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         CancellationToken cancellationToken,
-        bool retryable = true)
+        bool retryable = true,
+        bool authenticated = true)
     {
         _throwIfDisposed();
-        RequireSession(operation);
+        if (authenticated)
+        {
+            RequireSession(operation);
+        }
 
         // §27.4 rule 8: every GET here is read-only and therefore retry-eligible under
         // §16.2; every POST, PUT, PATCH and DELETE is not — including the ones that look
@@ -94,7 +117,7 @@ internal sealed class ManagementTransport
         // 400, 401, 403, 409 or 429, a GET included, so the one that reads is sent once too.
         if (method != HttpMethod.Get || !retryable)
         {
-            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken)
+            return await AttemptAsync(operation, method, pathTemplate, path, query, body, 1, cancellationToken, sentOnce: !retryable, authenticated)
                 .ConfigureAwait(false);
         }
 
@@ -103,7 +126,7 @@ internal sealed class ManagementTransport
             _options,
             _telemetry,
             _jitter,
-            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken),
+            attempt => AttemptAsync(operation, method, pathTemplate, path, query, body, attempt, cancellationToken, sentOnce: !retryable, authenticated),
             cancellationToken,
             // A rejected body is not a transient fault: the same bytes earn the same
             // refusal, three times as slowly.
@@ -111,7 +134,45 @@ internal sealed class ManagementTransport
     }
 
     /// <summary>
-    /// §27.4 rule 1: no session means no wire call.
+    /// <see cref="SendAsync"/> for an operation whose body is data for the caller (contract 1.76, &#167;27.8 "Raw
+    /// bodies"): returned as received, never parsed. It appears in no error, log line or telemetry.
+    /// </summary>
+    internal async Task<byte[]> SendForBytesAsync(
+        string operation,
+        HttpMethod method,
+        string pathTemplate,
+        string path,
+        IReadOnlyDictionary<string, string?>? query,
+        string? body,
+        CancellationToken cancellationToken,
+        bool retryable = true,
+        bool authenticated = true)
+    {
+        _throwIfDisposed();
+        if (authenticated)
+        {
+            RequireSession(operation);
+        }
+
+        Task<byte[]> Once(int attempt) => ExchangeAsync(
+            operation, method, pathTemplate, path, query, body, attempt,
+            static (_, response, token) => response.Content.ReadAsByteArrayAsync(token),
+            cancellationToken,
+            sentOnce: !retryable,
+            authenticated: authenticated);
+
+        if (method != HttpMethod.Get || !retryable)
+        {
+            return await Once(1).ConfigureAwait(false);
+        }
+
+        return await RetryPolicy.ExecuteAsync(
+            operation, _options, _telemetry, _jitter, Once, cancellationToken,
+            retryable: e => e is not ValidationError).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// §27.4 rule 1: no session means no wire call, for every operation that needs one.
     /// </summary>
     /// <remarks>
     /// Refused here, once, rather than in 190 generated operations — and refused BEFORE
@@ -129,7 +190,7 @@ internal sealed class ManagementTransport
         }
     }
 
-    private async Task<JsonElement?> AttemptAsync(
+    private Task<JsonElement?> AttemptAsync(
         string operation,
         HttpMethod method,
         string pathTemplate,
@@ -137,7 +198,26 @@ internal sealed class ManagementTransport
         IReadOnlyDictionary<string, string?>? query,
         string? body,
         int attempt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool sentOnce,
+        bool authenticated) =>
+        ExchangeAsync(
+            operation, method, pathTemplate, path, query, body, attempt, ReadBodyAsync, cancellationToken, sentOnce,
+            authenticated);
+
+    /// <summary>One attempt: the request, the refusal mapping, and <paramref name="read"/> for a success.</summary>
+    private async Task<T> ExchangeAsync<T>(
+        string operation,
+        HttpMethod method,
+        string pathTemplate,
+        string path,
+        IReadOnlyDictionary<string, string?>? query,
+        string? body,
+        int attempt,
+        Func<string, HttpResponseMessage, CancellationToken, Task<T>> read,
+        CancellationToken cancellationToken,
+        bool sentOnce = false,
+        bool authenticated = true)
     {
         var url = new StringBuilder(path);
         if (query is not null)
@@ -160,6 +240,17 @@ internal sealed class ManagementTransport
         {
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         }
+        else if (sentOnce)
+        {
+            // SocketsHttpHandler repeats a request without content when a reused connection turns out closed.
+            // An empty content, once it is being sent, is not repeated: what must go out once does (§16).
+            request.Content = new ByteArrayContent([]);
+        }
+
+        if (!authenticated)
+        {
+            request.Options.Set(AxiamHttpMessageHandler.NeedsNoSessionKey, true);
+        }
 
         // §19.1: the label is the TEMPLATE, never the substituted path — a label
         // carrying a tenant's user identifiers is a cardinality explosion and a
@@ -176,6 +267,12 @@ internal sealed class ManagementTransport
             span.End(null, TelemetryOutcome.Failure);
             throw NetworkError.FromException(ex, $"{operation}: request failed");
         }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Not the caller's cancellation: the client's RequestTimeout ran out (§2: a NetworkError).
+            span.End(null, TelemetryOutcome.Failure);
+            throw NetworkError.FromException(ex, $"{operation}: request timed out");
+        }
 
         using (response)
         {
@@ -186,7 +283,7 @@ internal sealed class ManagementTransport
             }
 
             span.End((int)response.StatusCode, TelemetryOutcome.Success);
-            return await ReadBodyAsync(operation, response, cancellationToken).ConfigureAwait(false);
+            return await read(operation, response, cancellationToken).ConfigureAwait(false);
         }
     }
 

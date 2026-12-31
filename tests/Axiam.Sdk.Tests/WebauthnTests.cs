@@ -237,6 +237,24 @@ public class WebauthnTests
         Assert.Equal("bmV3LWNyZWQ", credential.CredentialId);
         Assert.Equal("passkey", credential.CredentialType);
         Assert.Null(credential.LastUsedAt);
+        Assert.Null(credential.Algorithm);
+    }
+
+    [Fact]
+    public async Task RegisterFinish_KeepsTheAlgorithmTheServerNames()
+    {
+        using var handler = new RoutingHandler();
+        handler.Map(RegisterFinishPath, _ => OidcTestKit.JsonStatus(HttpStatusCode.Created, $$"""
+            {"id":"{{Guid.NewGuid()}}","credential_id":"bmV3LWNyZWQ","name":"k","credential_type":"passkey",
+             "created_at":"2026-08-22T10:00:00Z","algorithm":"ES256"}
+            """));
+        using AxiamClient client = Client(handler);
+        SeedSession(client);
+
+        WebauthnCredential credential = await client.WebauthnRegisterFinishAsync(
+            Sensitive.Of(StateToken), "k", RegistrationResponse);
+
+        Assert.Equal("ES256", credential.Algorithm);
     }
 
     // -----------------------------------------------------------------------

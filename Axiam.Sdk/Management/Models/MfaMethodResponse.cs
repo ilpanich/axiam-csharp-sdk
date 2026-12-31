@@ -17,6 +17,13 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record MfaMethodResponse
 {
     /// <summary>
+    /// The signature algorithm of a passkey or security key (<c>ES256</c>, <c>EdDSA</c>,
+    /// <c>RS256</c>, …; an open set). Absent for TOTP and while unrecorded.
+    /// </summary>
+    [JsonPropertyName("algorithm")]
+    public string? Algorithm { get; init; }
+
+    /// <summary>
     /// the server's created_at field
     /// </summary>
     [JsonPropertyName("created_at")]

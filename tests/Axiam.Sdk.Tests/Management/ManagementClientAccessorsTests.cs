@@ -46,9 +46,9 @@ public sealed class ManagementClientAccessorsTests : ManagementTestBase
             Assert.Equal(property.PropertyType, onClient!.PropertyType);
         }
 
-        // 29 namespaces (contract 1.62: `network` joins the 28 of contract 1.58). Pinned so a
-        // partial regeneration that dropped one fails here rather than quietly shipping 28.
-        Assert.Equal(29, onAggregate.Length);
+        // 30 namespaces (contract 1.76: `email_templates` joins the 29 of contract 1.62). Pinned so a
+        // partial regeneration that dropped one fails here rather than quietly shipping 29.
+        Assert.Equal(30, onAggregate.Length);
     }
 
     /// <summary>Both forms reach the same route with the client's own scope.</summary>

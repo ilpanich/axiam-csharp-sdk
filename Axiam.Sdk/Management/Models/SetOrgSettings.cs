@@ -34,13 +34,15 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record SetOrgSettings
 {
     /// <summary>
-    /// the server's access_token_lifetime_secs field
+    /// Stored and returned by the settings API, but not read by the server: the deployment's
+    /// <c>AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS</c> applies.
     /// </summary>
     [JsonPropertyName("access_token_lifetime_secs")]
     public required long AccessTokenLifetimeSecs { get; init; }
 
     /// <summary>
-    /// the server's admin_notifications_enabled field
+    /// Stored and returned by the settings API, but not read by the server: the tenant's
+    /// notification rules decide what is mailed.
     /// </summary>
     [JsonPropertyName("admin_notifications_enabled")]
     public required bool AdminNotificationsEnabled { get; init; }
@@ -102,13 +104,16 @@ public sealed record SetOrgSettings
     public string? DynamicRegistration { get; init; }
 
     /// <summary>
-    /// the server's email_verification_grace_period_hours field
+    /// Stored and returned by the settings API, but not read by the server: the deployment's
+    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c> applies.
     /// </summary>
     [JsonPropertyName("email_verification_grace_period_hours")]
     public required int EmailVerificationGracePeriodHours { get; init; }
 
     /// <summary>
-    /// the server's email_verification_required field
+    /// Stored and returned by the settings API, but not read by the server: password sign-in
+    /// refuses an unverified account after the deployment's
+    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c>, whatever this says.
     /// </summary>
     [JsonPropertyName("email_verification_required")]
     public required bool EmailVerificationRequired { get; init; }
@@ -156,7 +161,8 @@ public sealed record SetOrgSettings
     public required long MaxLockoutDurationSecs { get; init; }
 
     /// <summary>
-    /// the server's mfa_challenge_lifetime_secs field
+    /// Stored and returned by the settings API, but not read by the server: the deployment's
+    /// <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c> applies.
     /// </summary>
     [JsonPropertyName("mfa_challenge_lifetime_secs")]
     public required long MfaChallengeLifetimeSecs { get; init; }
@@ -208,7 +214,8 @@ public sealed record SetOrgSettings
     public RefreshReuseResponse? RefreshReuseResponse { get; init; }
 
     /// <summary>
-    /// the server's refresh_token_lifetime_secs field
+    /// Stored and returned by the settings API, but not read by the server: the deployment's
+    /// <c>AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS</c> applies.
     /// </summary>
     [JsonPropertyName("refresh_token_lifetime_secs")]
     public required long RefreshTokenLifetimeSecs { get; init; }

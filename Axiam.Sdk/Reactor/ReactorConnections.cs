@@ -94,16 +94,33 @@ public static class ReactorConnections
                 nameof(clientCertificate));
         }
 
-        var uri = new Uri(amqpUri);
         var factory = new ConnectionFactory
         {
-            Uri = uri,
             AutomaticRecoveryEnabled = true,
             TopologyRecoveryEnabled = true,
             // Sequential dispatch, matching AxiamAmqpConsumer: a reactor handler
             // is not assumed to be re-entrant.
             ConsumerDispatchConcurrency = 1,
         };
+
+        Uri uri;
+        try
+        {
+            uri = new Uri(amqpUri);
+            factory.Uri = uri;
+        }
+        catch (Exception ex) when (ex is ArgumentException or UriFormatException)
+        {
+            // Not chained: the parser's message quotes the URI, and with it the password.
+            throw new ArgumentException(
+                "the broker URI cannot be used: check its user info, host and path", nameof(amqpUri));
+        }
+
+        // "amqps:///vhost" parses, and the library would then dial its own default, localhost as guest.
+        if (uri.Host.Length == 0)
+        {
+            throw new ArgumentException("the broker URI names no host", nameof(amqpUri));
+        }
 
         factory.Ssl.Enabled = true;
         // The name the certificate must match. Taken from the URI rather than
@@ -153,16 +170,19 @@ public static class ReactorConnections
         if (!Uri.TryCreate(amqpUri?.Trim(), UriKind.Absolute, out Uri? uri))
         {
             throw new ArgumentException(
-                $"the reactor broker URI is not a valid absolute URI: '{amqpUri}'. " +
+                // Never the URI itself: it can hold a password.
+                "the broker URI is not a valid absolute URI. " +
                 "CONTRACT.md §8b requires an amqps:// URL.",
                 nameof(amqpUri));
         }
 
         if (!uri.Scheme.Equals("amqps", StringComparison.OrdinalIgnoreCase))
         {
+            // Only a known scheme is named: in "user:password@host" the "scheme" is the user.
+            string got = uri.Scheme is "amqp" or "http" or "https" or "tcp" ? $"'{uri.Scheme}'" : "another scheme";
             throw new ArgumentException(
-                $"a reactor MUST connect over amqps:// (CONTRACT.md §8b rules 1 and 5) — got " +
-                $"'{uri.Scheme}'. A reactor's reply is an instruction to allow, deny or rewrite a " +
+                "a reactor MUST connect over amqps:// (CONTRACT.md §8b rules 1 and 5) — got " +
+                $"{got}. A reactor's reply is an instruction to allow, deny or rewrite a " +
                 "token; HMAC signing gives it authenticity, not confidentiality. There is no " +
                 "plaintext fallback and no verification-skip switch — supply the broker's CA if " +
                 "its certificate is not publicly issued.",
@@ -184,9 +204,9 @@ public static class ReactorConnections
     /// </para>
     /// <list type="bullet">
     /// <item>a chain the OS already trusts is accepted, unchanged;</item>
-    /// <item>anything else is re-verified with <see cref="X509Chain"/> against the supplied CA as a
-    /// <see cref="X509ChainPolicy.CustomTrustStore"/>, with revocation and time validity still
-    /// checked — this is a real verification, not a name comparison;</item>
+    /// <item>a chain error alone is re-verified on the platform's chain with the supplied CA as its
+    /// <see cref="X509ChainPolicy.CustomTrustStore"/>: the server purpose (EKU) and time validity are
+    /// still checked — this is a real verification, not a name comparison;</item>
     /// <item>every other outcome returns <c>false</c>. There is no branch that returns <c>true</c>
     /// without a chain having been built and accepted.</item>
     /// </list>
@@ -206,39 +226,10 @@ public static class ReactorConnections
                 return true;
             }
 
-            // A name mismatch is never something a custom CA can excuse: the
-            // certificate is for a different host, whoever signed it.
-            if (sslPolicyErrors.HasFlag(
-                    System.Net.Security.SslPolicyErrors.RemoteCertificateNameMismatch)
-                || sslPolicyErrors.HasFlag(
-                    System.Net.Security.SslPolicyErrors.RemoteCertificateNotAvailable))
-            {
-                return false;
-            }
-
-            if (certificate is null)
-            {
-                return false;
-            }
-
-            using var leaf = new X509Certificate2(certificate);
-            using var customChain = new X509Chain();
-            customChain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-            customChain.ChainPolicy.CustomTrustStore.Add(brokerCa);
-            customChain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            customChain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
-
-            // Carry across any intermediates the broker sent, so a chain that
-            // needs them can still be built.
-            if (chain is not null)
-            {
-                foreach (X509ChainElement element in chain.ChainElements)
-                {
-                    customChain.ChainPolicy.ExtraStore.Add(element.Certificate);
-                }
-            }
-
-            return customChain.Build(leaf);
+            // Only the unknown root is excused, on the platform's own chain: its server purpose, its
+            // intermediates and every other refusal stay (the same function REST and gRPC use).
+            using X509Certificate2? leaf = certificate is null ? null : new X509Certificate2(certificate);
+            return Rest.AxiamHttpClientFactory.TrustThroughCustomCa(brokerCa, leaf, chain, sslPolicyErrors);
         };
     }
 

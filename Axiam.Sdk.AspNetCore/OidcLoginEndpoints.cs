@@ -105,7 +105,7 @@ public static class OidcLoginEndpointExtensions
     /// <remarks>
     /// Failure mapping (a login-glue convention, not itself contract-specified — CONTRACT.md
     /// &#167;12 T1 reference judgment call 19): <c>400 invalid_request</c> for a malformed
-    /// callback; <c>401 authentication_failed</c> for an IdP error, an unknown/expired/
+    /// callback; <c>401 authentication_failed</c>, whose message is an RFC 6749 error code or a fixed text, for an IdP error, an unknown/expired/
     /// already-used login state, an ID-token failure, or an OAuth2 protocol error;
     /// <c>503 oidc_unavailable</c> for a network failure reaching AXIAM (or any failure
     /// starting the flow). An optional <c>?return_to=</c> query parameter on the login
@@ -186,9 +186,11 @@ public static class OidcLoginEndpointExtensions
                 string? idpError = query["error"];
                 if (!string.IsNullOrEmpty(idpError))
                 {
-                    string? description = query["error_description"];
-                    string message = string.IsNullOrEmpty(description) ? idpError : $"{idpError}: {description}";
-                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", message).ConfigureAwait(false);
+                    // Anyone can write these into a link: the page repeats only a known code.
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
+                        .LogWarning("the AXIAM OIDC login callback carried an error: {Error} {Description}",
+                            Printable(idpError), Printable(query["error_description"]));
+                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", PublicFailure(idpError)).ConfigureAwait(false);
                     return;
                 }
 
@@ -226,16 +228,21 @@ public static class OidcLoginEndpointExtensions
                         TenantId = RequireTenant(client, options),
                     }, cancellationToken).ConfigureAwait(false);
                 }
-                catch (NetworkError)
+                catch (NetworkError ex)
                 {
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
+                        .LogWarning("the AXIAM OIDC token exchange failed: {Why}", Printable(ex.Message));
                     await WriteOidcErrorAsync(context, StatusCodes.Status503ServiceUnavailable, "oidc_unavailable", "the AXIAM token endpoint is unreachable").ConfigureAwait(false);
                     return;
                 }
                 catch (AuthError ex)
                 {
                     // Covers OAuthProtocolError and every §12.4 ID-token reason code too — a
-                    // login that cannot be proven is a failed login.
-                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", ex.Message).ConfigureAwait(false);
+                    // login that cannot be proven is a failed login. The page says only that; which
+                    // check failed is for the log.
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Axiam.Sdk.AspNetCore.OidcLogin")
+                        .LogWarning("the AXIAM OIDC login was refused: {Why}", Printable(ex.Message));
+                    await WriteOidcErrorAsync(context, StatusCodes.Status401Unauthorized, "authentication_failed", PublicFailure((ex as OAuthProtocolError)?.Error)).ConfigureAwait(false);
                     return;
                 }
 
@@ -283,6 +290,18 @@ public static class OidcLoginEndpointExtensions
 
         return endpoints;
     }
+
+    // The error codes of RFC 6749 §4.1.2.1 and §5.2: the only words of a failed sign-in the page repeats.
+    private static string PublicFailure(string? code) => code is
+        "access_denied" or "invalid_client" or "invalid_grant" or "invalid_request" or "invalid_scope" or
+        "server_error" or "temporarily_unavailable" or "unauthorized_client" or "unsupported_grant_type" or
+        "unsupported_response_type"
+            ? code
+            : "the login could not be completed";
+
+    // For the log: no control characters (a forged line), and not without end.
+    private static string Printable(string? value) =>
+        new((value ?? string.Empty).Take(200).Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 
     private static Guid RequireTenant(AxiamClient client, AxiamOidcLoginOptions options)
     {

@@ -17,7 +17,8 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record NotificationPolicy
 {
     /// <summary>
-    /// the server's admin_notifications_enabled field
+    /// Stored and returned by the settings API, but not read by the server: the tenant's
+    /// notification rules decide what is mailed.
     /// </summary>
     [JsonPropertyName("admin_notifications_enabled")]
     public required bool AdminNotificationsEnabled { get; init; }

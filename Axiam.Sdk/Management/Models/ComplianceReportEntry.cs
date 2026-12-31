@@ -23,6 +23,12 @@ public sealed record ComplianceReportEntry
     public Guid? Aaguid { get; init; }
 
     /// <summary>
+    /// The signature algorithm, by name; an open set, absent while unrecorded.
+    /// </summary>
+    [JsonPropertyName("algorithm")]
+    public string? Algorithm { get; init; }
+
+    /// <summary>
     /// the server's authenticator_name field
     /// </summary>
     [JsonPropertyName("authenticator_name")]

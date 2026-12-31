@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -13,6 +14,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Axiam.Sdk.AspNetCore.Tests;
@@ -217,6 +220,58 @@ public sealed class OidcLoginEndpointsTests
         Assert.Contains("oidc_unavailable", body);
     }
 
+    /// <summary>Anyone can write the callback's query into a link: only an RFC 6749 code is repeated.</summary>
+    [Theory]
+    [InlineData("access_denied", "access_denied")]
+    [InlineData("invalid_client", "invalid_client")]
+    [InlineData("invalid_grant", "invalid_grant")]
+    [InlineData("invalid_request", "invalid_request")]
+    [InlineData("invalid_scope", "invalid_scope")]
+    [InlineData("server_error", "server_error")]
+    [InlineData("temporarily_unavailable", "temporarily_unavailable")]
+    [InlineData("unauthorized_client", "unauthorized_client")]
+    [InlineData("unsupported_grant_type", "unsupported_grant_type")]
+    [InlineData("unsupported_response_type", "unsupported_response_type")]
+    [InlineData("call+this+number", "the login could not be completed")]
+    public async Task Callback_IdpError_RepeatsOnlyAnRfc6749Code(string error, string message)
+    {
+        var fixture = new JwksFixture();
+        using IHost host = await CreateHostAsync(new FakeOidcServerHandler(fixture), new MemoryOidcStateStore());
+
+        HttpResponseMessage response = await host.GetTestClient().GetAsync(
+            $"/login/axiam/callback?error={error}&error_description=visit+evil.example.test");
+        using JsonDocument body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(message, body.RootElement.GetProperty("message").GetString());
+    }
+
+    /// <summary>Text of another party cannot forge a log line.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Callback_LogsAFailedExchangeWithoutControlCharacters(bool transport)
+    {
+        var fixture = new JwksFixture();
+        var server = new FakeOidcServerHandler(fixture)
+        {
+            TokenEndpointThrowsNetworkError = transport,
+            TokenEndpointReturnsInvalidGrant = !transport,
+            TokenEndpointFailureText = "first\r\nforged line",
+        };
+        var store = new MemoryOidcStateStore();
+        var logs = new CapturedLogs();
+        using IHost host = await CreateHostAsync(server, store, logs: logs);
+        HttpClient client = host.GetTestClient();
+        HttpResponseMessage login = await client.GetAsync("/login/axiam", HttpCompletionOption.ResponseHeadersRead);
+        string state = ExtractQueryParam(login.Headers.Location!.ToString(), "state");
+
+        await GetCallbackAsync(client, $"/login/axiam/callback?state={state}&code=c", BindingCookieOf(login));
+
+        Assert.NotEmpty(logs.Lines);
+        Assert.DoesNotContain(logs.Lines, line => line.Any(char.IsControl));
+    }
+
     [Fact]
     public async Task Callback_OAuth2ProtocolError_Returns401()
     {
@@ -235,7 +290,9 @@ public sealed class OidcLoginEndpointsTests
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains("authentication_failed", body);
-        Assert.Contains("invalid_grant", body);
+        // Contract 1.76: the page has a fixed text; what the verifier or the server said is for the log.
+        Assert.Contains("\"message\":\"invalid_grant\"", body);
+        Assert.DoesNotContain("authorization code", body);
     }
 
     /// <summary>
@@ -294,7 +351,7 @@ public sealed class OidcLoginEndpointsTests
         throw new InvalidOperationException($"query parameter '{name}' not found in '{url}'");
     }
 
-    private static async Task<IHost> CreateHostAsync(HttpMessageHandler serverHandler, MemoryOidcStateStore store, Action<AxiamOidcLoginOptions>? configureExtra = null, string tenant = TenantId)
+    private static async Task<IHost> CreateHostAsync(HttpMessageHandler serverHandler, MemoryOidcStateStore store, Action<AxiamOidcLoginOptions>? configureExtra = null, string tenant = TenantId, ILoggerProvider? logs = null)
     {
         AxiamClient fakeClient = AxiamClient.CreateForTesting(
             BaseUrl,
@@ -309,6 +366,10 @@ public sealed class OidcLoginEndpointsTests
                 webHost.ConfigureServices(services =>
                 {
                     services.AddRouting();
+                    if (logs is not null)
+                    {
+                        services.AddLogging(logging => logging.AddProvider(logs));
+                    }
                     services.AddSingleton(fakeClient);
                     services.AddSingleton<IOidcStateStore>(store);
                     services.AddAxiam(options =>
@@ -339,6 +400,24 @@ public sealed class OidcLoginEndpointsTests
     /// that mints a real Ed25519-signed <c>id_token</c> matching whatever
     /// <see cref="NextIdTokenNonce"/> the test captured from the login redirect.
     /// </summary>
+    private sealed class CapturedLogs : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Lines { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => categoryName == "Axiam.Sdk.AspNetCore.OidcLogin" ? this : NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Lines.Enqueue(formatter(state, exception));
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class FakeOidcServerHandler : HttpMessageHandler
     {
         private static readonly string[] ArrPublic = new[] { "public" };
@@ -354,6 +433,7 @@ public sealed class OidcLoginEndpointsTests
         public bool DiscoveryUnavailable { get; set; }
         public bool TokenEndpointThrowsNetworkError { get; set; }
         public bool TokenEndpointReturnsInvalidGrant { get; set; }
+        public string? TokenEndpointFailureText { get; set; }
         public string NextIdTokenNonce { get; set; } = "unused";
         public string? TokenRequestQuery { get; private set; }
 
@@ -382,12 +462,16 @@ public sealed class OidcLoginEndpointsTests
                 TokenRequestQuery = request.RequestUri.Query;
                 if (TokenEndpointThrowsNetworkError)
                 {
-                    throw new HttpRequestException("simulated transport failure");
+                    throw new HttpRequestException(TokenEndpointFailureText ?? "simulated transport failure");
                 }
                 if (TokenEndpointReturnsInvalidGrant)
                 {
                     return Task.FromResult(Json(HttpStatusCode.BadRequest,
-                        """{"error":"invalid_grant","error_description":"authorization code is invalid or expired"}"""));
+                        JsonSerializer.Serialize(new
+                        {
+                            error = "invalid_grant",
+                            error_description = TokenEndpointFailureText ?? "authorization code is invalid or expired",
+                        })));
                 }
 
                 string idToken = _fixture.SignIdToken(new

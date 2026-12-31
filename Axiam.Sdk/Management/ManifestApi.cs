@@ -164,11 +164,20 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
-        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
-        Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
-        RequireUnambiguousServiceAccountNames(manifest, snapshot);
-        List<Step> steps = Derive(manifest, snapshot, new Resolved());
-        return new ManagementPlan(steps.Select(s => s.Action).ToList());
+        SemaphoreSlim gate = _api.ManifestGate;
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
+            Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
+            RequireUnambiguousServiceAccountNames(manifest, snapshot);
+            List<Step> steps = Derive(manifest, snapshot, new Resolved());
+            return new ManagementPlan(steps.Select(s => s.Action).ToList());
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>
@@ -178,6 +187,15 @@ public sealed class ManifestApi
     /// Stops at the first failure and does <b>not</b> roll back (&#167;27.6 rule 7):
     /// everything before the failure stands, and everything after it is reported as
     /// <see cref="ApplyStatus.NotAttempted"/>.
+    /// <para>
+    /// A cancelled call restores a role binding it was in the middle of replacing. Closing the client,
+    /// signing out or signing in as somebody else ends that too, and what is left of it is refused
+    /// locally: wait for this call before you close or sign out.
+    /// </para>
+    /// <para>
+    /// <see cref="PlanAsync"/> and <see cref="ApplyAsync"/> of one client run one at a time: a call waits
+    /// for the running one, and its token cancels the wait. Another client or process is not held back.
+    /// </para>
     /// </remarks>
     /// <param name="manifest">The tenant description to converge on.</param>
     /// <param name="cancellationToken">Cancels the reconciliation.</param>
@@ -186,13 +204,24 @@ public sealed class ManifestApi
         ManagementManifest manifest, CancellationToken cancellationToken = default)
     {
         ManifestValidation.Validate(manifest);
-        using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
-        var resolved = new Resolved();
-        Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
-        RequireUnambiguousServiceAccountNames(manifest, snapshot);
-        List<Step> steps = Derive(manifest, snapshot, resolved);
-        RequirePasswords(steps);
-        return await ExecuteAsync(steps, resolved, cancellationToken).ConfigureAwait(false);
+        // Held over the reads too: a plan made while another run is between an unassign and its assign
+        // would create the binding anew, without its tenant_scope.
+        SemaphoreSlim gate = _api.ManifestGate;
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            using Auth.SessionPin? pin = Auth.SessionPin.Open(); // one session from the first request to the last
+            var resolved = new Resolved();
+            Snapshot snapshot = await ReadAsync(manifest, cancellationToken).ConfigureAwait(false);
+            RequireUnambiguousServiceAccountNames(manifest, snapshot);
+            List<Step> steps = Derive(manifest, snapshot, resolved);
+            RequirePasswords(steps);
+            return await ExecuteAsync(steps, resolved, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private async Task<Snapshot> ReadAsync(ManagementManifest manifest, CancellationToken token)
@@ -1412,53 +1441,94 @@ public sealed class ManifestApi
     /// <c>inherit</c>, same <c>tenant_scope</c> — carried across so an
     /// organization-level account's reach is never silently widened) and throws
     /// <see cref="BindingUpdateFailedException"/> naming whether that restore succeeded.
-    /// If the UNASSIGN itself fails, nothing has changed yet, so it propagates as-is —
-    /// there is nothing to restore.
+    /// A refused or failed unassign propagates as-is: there is nothing to restore.
     /// </summary>
+    /// <remarks>
+    /// Contract 1.76: once the unassign is sent, a cancelled caller does not leave the subject without
+    /// the role. The unassign is not aborted; after its answer the pair is ended with requests the
+    /// cancellation does not reach, each bounded by the request timeout; then the caller gets its cancellation. Closing or signing out refuses what
+    /// is left (the plan's session pin).
+    /// </remarks>
     private async Task RebindAsync(SubjectKind kind, Guid subjectId, RebindSpec rebind, Resolved res, CancellationToken token)
     {
         Guid roleId = res.Roles[rebind.Wanted.Role];
         Guid? newResourceId = rebind.Wanted.Resource is { } r ? res.Resources[r] : null;
+        string binding = $"role {roleId}, subject {subjectId}, resource {rebind.Current.ResourceId?.ToString() ?? "none"}";
 
-        // A cancelled caller does not leave the subject with neither binding: restore with a token of our own
-        // (the client's request timeout still bounds it), then let the cancellation through.
-        Task RestoreAsync() => AssignAsync(
-            kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope,
-            CancellationToken.None);
+        async Task RestoreAsync()
+        {
+            // HttpClient bounds the request; a client configured without a timeout still gets a deadline here.
+            using var deadline = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout));
+            await AssignAsync(
+                kind, roleId, subjectId, rebind.Current.ResourceId, rebind.Current.Inherit, rebind.Current.TenantScope,
+                deadline.Token).ConfigureAwait(false);
+        }
 
-        async Task RestoreAfterCancellationAsync(OperationCanceledException cancelled)
+        // The restore of a cancelled pair. A 409 says the subject holds a binding on that scope: after an
+        // answered unassign that is the end of it; after an unanswered one the removal may still follow.
+        async Task RestoreAfterCancellationAsync(bool withoutKnowing = false)
         {
             try
             {
                 await RestoreAsync().ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+            catch (ConflictError) when (!withoutKnowing)
             {
+            }
+            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
+            {
+                string why = ex is ConflictError
+                    ? "the unassign was not answered, so it is not known whether the subject still holds the binding"
+                    : "the restore FAILED — the subject may hold NEITHER the previous nor the new binding";
                 throw new OperationCanceledException(
-                    "the apply was cancelled during a rebind and the restore FAILED — the subject may hold NEITHER the previous nor the new binding",
-                    ex,
-                    cancelled.CancellationToken);
+                    $"the apply was cancelled during a rebind and {why} ({binding})", ex, token);
             }
         }
+
+        // Nothing is sent for a caller that has already given up, so there is nothing to restore.
+        token.ThrowIfCancellationRequested();
 
         bool removed;
-        try
+        // Not the caller's token: an aborted request is not undone, and a restore sent while the server
+        // still works on the unassign is overtaken by it. The answer is waited for, up to the deadline.
+        using (var own = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout)))
         {
-            removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            // The server may have carried the unassign out. A refused restore here means it had not.
             try
             {
-                await RestoreAsync().ConfigureAwait(false);
+                removed = await UnassignForPlanAsync(kind, roleId, subjectId, rebind.Current.ResourceId, own.Token)
+                    .ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError)
+            catch (Exception ex) when (token.IsCancellationRequested
+                && ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
             {
-                // Nothing to add to the cancellation.
+                if (MayHaveBeenRemoved(ex))
+                {
+                    await RestoreAfterCancellationAsync(withoutKnowing: true).ConfigureAwait(false);
+                }
+
+                throw new OperationCanceledException("the apply was cancelled during a rebind", ex, token);
+            }
+            catch (OperationCanceledException ex) when (own.IsCancellationRequested)
+            {
+                throw NetworkError.FromException(ex, "the unassign was not answered within the deadline");
+            }
+        }
+
+        OperationCanceledException NothingToRestore(Exception? inner) => new(
+            $"the apply was cancelled during a rebind and the subject may hold NEITHER the previous nor the new binding ({binding})",
+            inner,
+            token);
+
+        if (token.IsCancellationRequested)
+        {
+            // Answered: restore what was removed. After a 404 there is nothing to restore.
+            if (!removed)
+            {
+                throw NothingToRestore(null);
             }
 
-            throw;
+            await RestoreAfterCancellationAsync().ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
         }
 
         try
@@ -1466,10 +1536,14 @@ public sealed class ManifestApi
             await AssignAsync(kind, roleId, subjectId, newResourceId, rebind.Wanted.Inherit, rebind.Current.TenantScope, token)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException cancelled) when (removed)
+        catch (OperationCanceledException) when (removed)
         {
-            await RestoreAfterCancellationAsync(cancelled).ConfigureAwait(false);
+            await RestoreAfterCancellationAsync().ConfigureAwait(false);
             throw;
+        }
+        catch (OperationCanceledException ex) when (token.IsCancellationRequested)
+        {
+            throw NothingToRestore(ex);
         }
         catch (Exception ex) when (!removed && ex is AuthError or AuthzError or NetworkError)
         {
@@ -1485,7 +1559,7 @@ public sealed class ManifestApi
                 await RestoreAsync().ConfigureAwait(false);
                 restored = true;
             }
-            catch (Exception ex2) when (ex2 is AuthError or AuthzError or NetworkError)
+            catch (Exception ex2) when (ex2 is AuthError or AuthzError or NetworkError or OperationCanceledException)
             {
                 restored = false;
                 // N6.3: the restore's own error, kept as DATA (not only folded into the
@@ -1499,4 +1573,20 @@ public sealed class ManifestApi
                 restoreError);
         }
     }
+
+    /// <summary>
+    /// Whether a failed unassign leaves it unknown that nothing was removed: no answer, a <c>408</c> or a
+    /// <c>5xx</c>. Every other answer, and a refusal by this client, is definite.
+    /// </summary>
+    private static bool MayHaveBeenRemoved(Exception ex) => ex switch
+    {
+        OperationCanceledException => true,
+        ValidationError => false,
+        NetworkError failed => failed.HttpStatus is null or 408 or >= 500,
+        _ => false,
+    };
+
+    /// <summary>The deadline of a restore beyond the transport's own: none, unless the client has no timeout.</summary>
+    internal static TimeSpan RestoreDeadline(TimeSpan requestTimeout) =>
+        requestTimeout == Timeout.InfiniteTimeSpan ? TimeSpan.FromSeconds(30) : Timeout.InfiniteTimeSpan;
 }

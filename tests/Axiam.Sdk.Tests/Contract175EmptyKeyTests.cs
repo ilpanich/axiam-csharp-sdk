@@ -23,7 +23,7 @@ public sealed class Contract175EmptyKeyTests
     [Fact]
     public async Task TheConsumerRefusesAnEmptyKeyBeforeItConnects() =>
         await Assert.ThrowsAsync<ArgumentException>(() => new AxiamAmqpConsumer().StartAsync(
-            "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "acme", [], (_, _) => Task.CompletedTask));
+            "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "11111111-1111-1111-1111-111111111111", [], (_, _) => Task.CompletedTask));
 
     [Fact]
     public void ADeliverySignedWithAnEmptySecretIsRejected()
@@ -46,7 +46,7 @@ public sealed class Contract175EmptyKeyTests
             ArgumentOutOfRangeException guard = Assert.Throws<ArgumentOutOfRangeException>(() => new ReplayGuard(infinite));
             Assert.Equal("skew", guard.ParamName);
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new AxiamAmqpConsumer().StartAsync(
-                "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "acme", [1], (_, _) => Task.FromResult(true), replaySkew: infinite));
+                "amqps://broker.invalid", "queue", AmqpEventType.AuditEvent, "11111111-1111-1111-1111-111111111111", [1], (_, _) => Task.FromResult(true), replaySkew: infinite));
         }
     }
 }

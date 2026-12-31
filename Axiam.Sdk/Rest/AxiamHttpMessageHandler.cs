@@ -214,6 +214,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
     private static readonly HttpRequestOptionsKey<bool> RetryMarkerKey = new("axiam-sdk-retried-once");
 
+    /// <summary>Set on a request of an operation that needs no session (CONTRACT.md &#167;27.4 rule 1).</summary>
+    internal static readonly HttpRequestOptionsKey<bool> NeedsNoSessionKey = new("axiam-sdk-needs-no-session");
+
     private readonly CookieContainer _cookieContainer;
     private readonly Uri _baseUri;
     private readonly string _tenantId;
@@ -371,8 +374,13 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // spend, so a 401 here is surfaced as-is rather than sent through a refresh
         // attempt that could only ever fail.
         string? path = request.RequestUri?.AbsolutePath;
+        // §27.4 rule 1: an operation that needs no session, sent without one. Its answer is detached: nothing
+        // of it is adopted, and without a session there is nothing a 401 could refresh.
+        bool anonymous = request.Options.TryGetValue(NeedsNoSessionKey, out bool open) && open
+            && !HoldsSessionCredential;
         bool isRefreshExemptCall = _staticBearerToken is not null
-            || (path is not null && IsReactiveRefreshExemptPath(path));
+            || (path is not null && IsReactiveRefreshExemptPath(path))
+            || anonymous;
 
         // Buffer the body up front (needed to build a single retry-clone below; every
         // request body this SDK sends is a small, fully-materialized JSON payload, not
@@ -425,7 +433,10 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        await CommitAsync(request, response, generation, change, cancellationToken).ConfigureAwait(false);
+        if (!anonymous)
+        {
+            await CommitAsync(request, response, generation, change, cancellationToken).ConfigureAwait(false);
+        }
 
         if (response.StatusCode == HttpStatusCode.Unauthorized && !isRefreshExemptCall && !isRetry && !sentOnce)
         {
@@ -697,7 +708,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // A header the caller put on this one request itself (an RFC 7591 initial access token or
         // an RFC 7592 registration_access_token, §28.12) is left exactly as it is: this branch
         // neither adds nor removes an Authorization header.
+        // §12.1 rule 3 (contract 1.76): nor to a discovery document, which is public.
         string? access = IsOAuth2EndpointPath(request.RequestUri?.AbsolutePath)
+            || request.RequestUri?.OriginalString.Contains("/.well-known/", StringComparison.Ordinal) == true
             ? null
             : overrideAccessToken ?? _staticBearerToken ?? ReadAccessTokenFromCookieJar();
         if (access is not null)

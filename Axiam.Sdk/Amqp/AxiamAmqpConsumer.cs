@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -17,7 +17,7 @@ namespace Axiam.Sdk.Amqp;
 /// enabled (D-11).
 ///
 /// <para>
-/// <see cref="StartAsync"/> NEVER hands an unverified delivery to the
+/// <c>StartAsync</c> NEVER hands an unverified delivery to the
 /// caller-supplied handler — <see cref="Hmac.Verify"/> runs first, and the
 /// handler call site is structurally unreachable until it returns
 /// <c>true</c>. The handler is handed the very bytes
@@ -31,7 +31,7 @@ namespace Axiam.Sdk.Amqp;
 /// or it does not parse), <c>unsigned</c> (no <c>hmac_signature</c> member), <c>malformed</c> (a duplicate or folded
 /// member, a signature that is not a trailing 64-hex member, or a layout that is not the configured
 /// <see cref="AmqpEventType"/>'s — before the HMAC is computed), <c>signature</c>, <c>malformed</c> (the verified
-/// bytes do not decode), <c>key_version</c>, <c>stale</c>, <c>replay</c>. The event never contains a signature, a
+/// bytes do not decode, or name another tenant than the consumer's), <c>key_version</c>, <c>stale</c>, <c>replay</c>. The event never contains a signature, a
 /// nonce, a key, the body, or any member read from it.</description></item>
 /// <item><description>Handler returns normally → <c>BasicAckAsync</c>.</description></item>
 /// <item><description>Handler throws <see cref="PoisonMessageException"/> (poison
@@ -69,8 +69,10 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     /// <param name="queue">The queue name to consume from.</param>
     /// <param name="eventType">The ONE signed type this consumer consumes (§8 step 2c, contract 1.69). A body with
     /// any other layout is refused as <c>malformed</c>, before the HMAC. To consume both types, run two consumers.</param>
-    /// <param name="tenantId">The consumer's OWN tenant: the tenant whose subkey <paramref name="signingKey"/> is. It
-    /// is the <c>tenant_id</c> of every discard event; nothing is read from a body for it.</param>
+    /// <param name="tenantId">The consumer's OWN tenant (a UUID): the tenant whose subkey <paramref name="signingKey"/>
+    /// is. It is the <c>tenant_id</c> of every discard event; nothing is read from a body for it. A verified message
+    /// naming another tenant, compared as UUIDs, is discarded as <c>malformed</c> (contract 1.76). A value that is
+    /// not a UUID throws <see cref="ArgumentException"/> before anything is connected.</param>
     /// <param name="signingKey">The per-tenant AMQP HMAC signing secret (§8.1
     /// — obtain from the AXIAM management API; never hardcode).</param>
     /// <param name="handler">Invoked ONLY after HMAC verification AND the NEW-4
@@ -88,7 +90,7 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
     /// non-positive.</param>
     /// <param name="cancellationToken">Cancellation token for connection/channel
     /// setup and for every ack/nack call issued by the registered consumer.</param>
-    public async Task StartAsync(
+    public Task StartAsync(
         string amqpUri,
         string queue,
         AmqpEventType eventType,
@@ -97,37 +99,64 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
         Func<byte[], CancellationToken, Task> handler,
         ILogger? logger = null,
         TimeSpan? replaySkew = null,
+        CancellationToken cancellationToken = default) =>
+        StartAsync(
+            amqpUri, queue, eventType, tenantId, signingKey, handler, logger, replaySkew,
+            brokerCaCertificate: null, clientCertificate: null, cancellationToken);
+
+    /// <summary>
+    /// <see cref="StartAsync(string, string, AmqpEventType, string, byte[], Func{byte[], CancellationToken, Task}, ILogger, TimeSpan?, CancellationToken)"/>
+    /// for a broker with a privately issued certificate or one that asks for a client certificate (&#167;8b rules 2
+    /// and 3). The broker is verified as <see cref="AxiamAuthzRequester.ConnectAsync"/> verifies it.
+    /// </summary>
+    /// <param name="amqpUri">The broker URI; anything but <c>amqps://</c> is refused.</param>
+    /// <param name="queue">The queue name to consume from.</param>
+    /// <param name="eventType">The one signed type this consumer consumes.</param>
+    /// <param name="tenantId">The consumer's own tenant (a UUID).</param>
+    /// <param name="signingKey">The per-tenant AMQP HMAC signing secret.</param>
+    /// <param name="handler">Invoked only for a verified delivery.</param>
+    /// <param name="logger">Receives the security events; <c>null</c> for none.</param>
+    /// <param name="replaySkew">The freshness window; <c>null</c> for <see cref="ReplayGuard.DefaultSkew"/>.</param>
+    /// <param name="brokerCaCertificate">The CA of a privately-issued broker certificate, or <c>null</c>.</param>
+    /// <param name="clientCertificate">A client certificate with its private key for mutual TLS, or <c>null</c>.</param>
+    /// <param name="cancellationToken">Cancellation token for the setup and for every ack/nack call.</param>
+    /// <exception cref="ArgumentException">The URI is not <c>amqps://</c>, <paramref name="tenantId"/> is not a UUID,
+    /// or the client certificate carries no private key.</exception>
+    public async Task StartAsync(
+        string amqpUri,
+        string queue,
+        AmqpEventType eventType,
+        string tenantId,
+        byte[] signingKey,
+        Func<byte[], CancellationToken, Task> handler,
+        ILogger? logger,
+        TimeSpan? replaySkew,
+        X509Certificate2? brokerCaCertificate,
+        X509Certificate2? clientCertificate,
         CancellationToken cancellationToken = default)
     {
         logger ??= NullLogger.Instance;
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
+        if (!Guid.TryParse(tenantId, out _))
+        {
+            throw new ArgumentException("tenantId is not a UUID", nameof(tenantId));
+        }
+
         Hmac.RequireKey(signingKey, nameof(signingKey));
         ArgumentNullException.ThrowIfNull(handler);
 
-        // §8b rules 1 and 5: amqps:// or nothing, checked before a socket opens
-        // and with no fallback path to take. A signed AuthzRequest still names
-        // its subject, resource and action in cleartext — HMAC proves who wrote
-        // the message, it does not keep the message off the wire.
-        Reactor.ReactorConnections.RequireAmqps(amqpUri);
+        // §8b: amqps:// or nothing, the broker verified, and half a client identity refused — the one factory
+        // every connection this SDK opens comes from, checked before a socket opens. It sets the TLS 1.3 floor
+        // (§6.3). A signed AuthzRequest still names its subject, resource and action in cleartext — HMAC proves
+        // who wrote the message, it does not keep the message off the wire.
+        ConnectionFactory factory = Reactor.ReactorConnections.CreateConnectionFactory(amqpUri, brokerCaCertificate, clientCertificate);
+        factory.NetworkRecoveryInterval = DefaultNetworkRecoveryInterval;
 
         // One ReplayGuard per StartAsync call, shared across every delivery
         // dispatched by this consumer — nonce dedup is meaningless if a fresh
         // guard were created per delivery (NEW-4). Made before connecting, so a skew it
         // refuses opens nothing.
         var replayGuard = new ReplayGuard(replaySkew);
-
-        var factory = new ConnectionFactory
-        {
-            Uri = new Uri(amqpUri),
-            AutomaticRecoveryEnabled = true, // default true — kept explicit for clarity (D-11)
-            TopologyRecoveryEnabled = true, // default true
-            NetworkRecoveryInterval = DefaultNetworkRecoveryInterval,
-            ConsumerDispatchConcurrency = 1, // default; sequential dispatch — safe default,
-                                              // bump only if the handler is proven concurrency-safe
-        };
-        // CONTRACT.md §6.3 (contract 1.73): TLS 1.3 floor on this factory only, as
-        // ReactorConnections.CreateConnectionFactory sets it.
-        factory.Ssl.Version = SslProtocols.Tls13;
 
         _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
         _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -264,6 +293,14 @@ public sealed class AxiamAmqpConsumer : IAsyncDisposable
 
         // (5) the verified canonical bytes decode into the configured type.
         if (!SignedJson.DecodesAs(canonical!, eventType) || !ReplayGuard.TryExtractMetadata(canonical!, out ReplayMetadata metadata))
+        {
+            await DiscardAsync(Reason.Malformed).ConfigureAwait(false);
+            return;
+        }
+
+        // (5) too (contract 1.76): the body names this consumer's tenant. Every holder of the subkey can sign, so
+        // the HMAC does not show it.
+        if (!SignedJson.NamesTenant(canonical!, tenantId))
         {
             await DiscardAsync(Reason.Malformed).ConfigureAwait(false);
             return;

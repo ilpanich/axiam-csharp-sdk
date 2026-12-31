@@ -301,17 +301,55 @@ public sealed class Contract174Tests : ManagementTestBase
 
     // ------------------------------------------------------------------ §27.16 (d) step-up body
 
+    /// <summary>Contract 1.76, §27.1 rule 2: three identifiers are text.</summary>
+    [Fact]
+    public async Task TextIdentifiersReachTheWireAsOneSegment()
+    {
+        const string ClientUrl = "https://client.example.test/app?x=1";
+        string token = Guid.NewGuid().ToString("N") + "+/=";
+        Route totp = Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/totp", 204, string.Empty);
+        Route consent = Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/{Uri.EscapeDataString(ClientUrl)}", 204, string.Empty);
+        Route export = Mount("GET", $"/api/v1/account/export/{Uri.EscapeDataString(token)}", 204, string.Empty);
+
+        await Client.Users.DeleteMfaMethodAsync(ExampleId, "totp");
+        await Client.Privacy.WithdrawScopeConsentAsync(ClientUrl);
+        await Client.Privacy.DownloadExportAsync(token);
+
+        Assert.NotNull(totp.Last);
+        Assert.NotNull(consent.Last);
+        Assert.NotNull(export.Last);
+    }
+
+    /// <summary>The <see cref="Guid"/> signatures of 1.75 still name the same routes.</summary>
+    [Fact]
+    public async Task TheObsoleteGuidOverloadsStillSend()
+    {
+        Route totp = Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/{ExampleId}", 204, string.Empty);
+        Route consent = Mount("DELETE", $"/api/v1/account/consents/oidc-scopes/{ExampleId}", 204, string.Empty);
+        Route export = Mount("GET", $"/api/v1/account/export/{ExampleId}", 204, string.Empty);
+
+#pragma warning disable CS0618 // the old overloads are what is under test
+        await Client.Users.DeleteMfaMethodAsync(ExampleId, ExampleId);
+        await Client.Privacy.WithdrawScopeConsentAsync(ExampleId);
+        await Client.Privacy.DownloadExportAsync(ExampleId);
+#pragma warning restore CS0618
+
+        Assert.NotNull(totp.Last);
+        Assert.NotNull(consent.Last);
+        Assert.NotNull(export.Last);
+    }
+
     [Fact]
     public async Task DeleteMfaMethodSendsTheStepUpBodyOnlyWhenGiven()
     {
         Guid method = Guid.Parse("77777777-7777-4777-8777-777777777777");
         Route route = Mount("DELETE", $"/api/v1/users/{ExampleId}/mfa-methods/{method}", 204, string.Empty);
 
-        await Client.Users.DeleteMfaMethodAsync(ExampleId, method);
+        await Client.Users.DeleteMfaMethodAsync(ExampleId, method.ToString());
         Assert.Equal(string.Empty, route.Last.Body);
         Assert.Null(route.Last.ContentType);
 
-        await Client.Users.DeleteMfaMethodAsync(ExampleId, method, Sensitive.Of(Password));
+        await Client.Users.DeleteMfaMethodAsync(ExampleId, method.ToString(), Sensitive.Of(Password));
         Assert.Equal(new[] { StepUpKey }, route.Last.Keys());
         Assert.Equal(Password, route.Last.Json().GetProperty(StepUpKey).GetString());
         Assert.StartsWith("application/json", route.Last.ContentType, StringComparison.Ordinal);

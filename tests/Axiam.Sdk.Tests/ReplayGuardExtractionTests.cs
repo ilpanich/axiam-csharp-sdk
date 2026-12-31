@@ -84,4 +84,19 @@ public class ReplayGuardExtractionTests
         var guard = new ReplayGuard(skew);
         Assert.Equal(skew, guard.Skew);
     }
+
+    [Fact]
+    public void Check_AtTheLastAcceptedInstant_StillRefusesTheReplay()
+    {
+        DateTimeOffset start = DateTimeOffset.Parse("2026-07-10T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        DateTimeOffset now = start;
+        TimeSpan skew = TimeSpan.FromMinutes(5);
+        var guard = new ReplayGuard(skew, () => now);
+        // Issued at the far edge of the window: still fresh exactly 2 x skew later.
+        var message = new ReplayMetadata(2, "n1", (start + skew).ToString("O"));
+
+        Assert.Equal(ReplayVerdict.Accepted, guard.Evaluate(message));
+        now = start + skew + skew;
+        Assert.Equal(ReplayVerdict.Replay, guard.Evaluate(message));
+    }
 }

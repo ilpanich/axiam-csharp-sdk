@@ -32,6 +32,9 @@ public sealed partial class AxiamClient
 
     private ManagementTransport? _managementRequests;
 
+    // Contract 1.76, §27.6.1 "Two runs on one client": held by one manifest plan or apply at a time.
+    private readonly SemaphoreSlim _manifestGate = new(1, 1);
+
     /// <summary>
     /// The one request path behind both the &#167;27 surface and the &#167;38 link operations,
     /// which are hand-written on the client but are not a different transport.
@@ -44,7 +47,9 @@ public sealed partial class AxiamClient
         () => ResolvedOrgId,
         () => ResolvedTenantId,
         EnsureNotDisposed,
-        Random.Shared.NextDouble);
+        Random.Shared.NextDouble,
+        DropTokenOf,
+        _manifestGate);
 
     // ---- CONTRACT.md §27.2/§27.3: the namespace handles, on the client ----
     //
@@ -244,6 +249,17 @@ public sealed partial class AxiamClient
     /// </para>
     /// </remarks>
     public EmailConfigApi EmailConfig => Management.EmailConfig;
+
+    /// <summary>
+    /// The email template (CONTRACT.md &#167;27.18 (f)) operations.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Acquiring the handle performs no I/O (&#167;27.2 rule 1). The same handle
+    /// as <c>Management.EmailTemplates</c> (&#167;27.2 rule 4).
+    /// </para>
+    /// </remarks>
+    public EmailTemplatesApi EmailTemplates => Management.EmailTemplates;
 
     /// <summary>
     /// The directory (CONTRACT.md &#167;30) operations.

@@ -2,6 +2,7 @@ using System.Web;
 using Axiam.Sdk;
 using Axiam.Sdk.Auth.Oidc;
 using Axiam.Sdk.Core;
+using Axiam.Sdk.Options;
 using Axiam.Sdk.Tests.Fixtures;
 using Xunit;
 
@@ -335,6 +336,43 @@ public class OidcLogoutTests
 
         AuthError error = await Assert.ThrowsAsync<AuthError>(() => client.VerifyLogoutTokenAsync(token));
         Assert.Contains("future", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>&#167;12.4 rule 5: the configured skew never exceeds 60 seconds, and a value that is unset, zero or
+    /// negative means 60. Every logout time check therefore accepts 30 seconds of drift and refuses 90.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(-30)]
+    [InlineData(int.MinValue)]
+    [InlineData(120)]
+    [InlineData(3600)]
+    [InlineData(int.MaxValue)]
+    public async Task VerifyLogoutTokenAsync_TheConfiguredSkewIsClamped(int? configured)
+    {
+        var handler = new RoutingHandler();
+        var jwks = new JwksFixture();
+        OidcTestKit.MapDiscovery(handler, withOptionalEndpoints: true);
+        OidcTestKit.MapJwks(handler, jwks);
+        AxiamClientOptions options = OidcTestKit.Options(clientSecret: null);
+        if (configured is not null)
+        {
+            options = options with { OidcClockSkewSeconds = configured.Value };
+        }
+        using AxiamClient client = OidcTestKit.Client(handler, options);
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        Task<VerifiedLogoutToken> Verify(string claim, long offset)
+        {
+            Dictionary<string, object?> claims = LogoutClaims();
+            claims[claim] = now + offset;
+            return client.VerifyLogoutTokenAsync(jwks.SignIdToken(claims));
+        }
+
+        foreach ((string claim, long within, long beyond) in new[] { ("exp", -30L, -90L), ("iat", 30L, 90L), ("nbf", 30L, 90L) })
+        {
+            Assert.Equal(LogoutJti, (await Verify(claim, within)).Jti);
+            await Assert.ThrowsAsync<AuthError>(() => Verify(claim, beyond));
+        }
     }
 
     [Fact]
