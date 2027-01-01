@@ -6,7 +6,7 @@ name: SonarQube
 # secret exists or is needed.
 #
 # Reusable workflow, invoked by coverage.yml once coverage has been produced
-# (pushes to main and release tags, not pull requests). It downloads the
+# (pull requests into main, pushes to main, release tags). It downloads the
 # `sonar-coverage` artifact (OpenCover XML from coverlet) and passes it to the
 # scanner. A tag is analysed as the main branch
 # with the tag as the project version, and only when the tagged commit is on
@@ -17,8 +17,24 @@ name: SonarQube
 #   * Project > Administration > Analysis method: turn Automatic Analysis OFF,
 #     otherwise the CI scan is rejected.
 #
-# Pull requests are not analysed: SonarScanner for .NET wraps the build, so the
-# job that holds `id-token: write` would run the pull request's build scripts.
+# Pull requests from forks get no OIDC token from GitHub, so the job is skipped
+# for them; same-repository PRs are analysed and decorated.
+#
+# The scanner for .NET wraps `dotnet build`, and a build runs code: MSBuild targets,
+# source generators, the scripts of every NuGet package. This job holds
+# `id-token: write` and the Sonar token, so the build gets neither. Every event
+# takes the same path:
+#   1. `begin` runs on the runner, with the token.
+#   2. `dotnet build` runs in a container, on a copy of the checkout, as an
+#      unprivileged user: no variable of this job, no Docker socket, nothing of the
+#      runner's home or temp directory except scanner and analyzers, read-only.
+#   3. scripts/sonar_accept.py takes the build's analysis records out of that copy
+#      and refuses anything else in them. The copy is then done with.
+#   4. `end` runs on the runner, with the token, on the checkout that the build never
+#      touched: its own configuration, engine, Java runtime and .git.
+# What is left: a build can still misreport its own findings, and the container
+# shares the runner's kernel. None of this binds someone who can push a changed
+# workflow file to this repository; it contains the code that a build pulls in.
 
 on:
   workflow_call:
@@ -53,19 +69,30 @@ jobs:
             fi
           fi
 
-      # One SDK per target framework the projects declare (see coverage.yml).
-      - name: Set up .NET SDKs
+      # C# is analysed only by the SonarScanner for .NET, which wraps the build. It runs
+      # beside the job's identity, so it is one recorded package, fetched and checked.
+      # It is started as `dotnet <path>`: `dotnet sonarscanner` and `dotnet tool` would
+      # read global.json, nuget.config and the tool manifest of the checkout.
+      - name: Fetch SonarScanner for .NET
+        id: scanner
         if: steps.target.outputs.skip != 'true'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
-        with:
-          dotnet-version: |
-            10.0.x
-            11.0.x
-
-      # C# is analysed only by the SonarScanner for .NET, which wraps the build.
-      - name: Install SonarScanner for .NET
-        if: steps.target.outputs.skip != 'true'
-        run: dotnet tool install --global dotnet-sonarscanner --version 12.2.0
+        env:
+          SCANNER_VERSION: 12.2.0
+          # The SHA-512 nuget.org publishes for that package (catalog `packageHash`).
+          SCANNER_SHA512: 8392BqXZdCzA6GGSnt8icHHPbb9NouvPqDYxv9f+GZGTYa5X0aNDC+7UKvu1c6byxfSTLcHWXBfkFmJOM1LxRw==
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/sonar"
+          package="${RUNNER_TEMP}/sonar/scanner.nupkg"
+          curl -sSfL -o "${package}" \
+            "https://api.nuget.org/v3-flatcontainer/dotnet-sonarscanner/${SCANNER_VERSION}/dotnet-sonarscanner.${SCANNER_VERSION}.nupkg"
+          got="$(openssl dgst -sha512 -binary "${package}" | base64 -w0)"
+          if [ "${got}" != "${SCANNER_SHA512}" ]; then
+            echo "::error::dotnet-sonarscanner ${SCANNER_VERSION} does not match the recorded SHA-512."
+            exit 1
+          fi
+          unzip -q "${package}" -d "${RUNNER_TEMP}/sonar/scanner"
+          echo "dll=${RUNNER_TEMP}/sonar/scanner/tools/netcoreapp3.1/any/SonarScanner.MSBuild.dll" >> "$GITHUB_OUTPUT"
 
       # OpenCover files land at TestResults/<guid>/coverage.opencover.xml.
       - name: Download coverage
@@ -82,14 +109,19 @@ jobs:
         with:
           export-env: false   # hand the token to the scan steps only
 
-      - name: SonarQube scan (begin, build, end)
+      - name: SonarQube begin
         if: steps.target.outputs.skip != 'true'
         env:
+          SCANNER_DLL: ${{ steps.scanner.outputs.dll }}
           SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
           SONAR_ORG: ${{ steps.auth.outputs.organization }}
           SONAR_PROJECT: ${{ steps.auth.outputs.project-key }}
           EXTRA_ARGS: ${{ steps.target.outputs.args }}
         run: |
+          set -euo pipefail
+          # The scanner needs the Sonar token only, not the means to get other ones.
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          rm -rf .sonarqube   # never one that came with the checkout
           # SonarScanner for .NET ignores sonar-project.properties: every property is /d:.
           # Test projects are auto-detected; tests/** is also kept out of duplication,
           # and generated code (obj/) is kept out of coverage, as in coverage.yml.
@@ -104,11 +136,52 @@ jobs:
               *) extra+=("/d:${a#-D}") ;;
             esac
           done
-          dotnet sonarscanner begin /k:"${SONAR_PROJECT}" /o:"${SONAR_ORG}" \
+          dotnet "${SCANNER_DLL}" begin /k:"${SONAR_PROJECT}" /o:"${SONAR_ORG}" \
             /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.cpd.exclusions="tests/**,${generated}" \
             /d:sonar.coverage.exclusions="examples/**,tests/**,**/obj/**" \
+            /d:sonar.plugin.cache.directory="${RUNNER_TEMP}/sonar/analyzers" \
             "${extra[@]}"
-          dotnet build Axiam.Sdk.sln -c Release
-          dotnet sonarscanner end /d:sonar.token="${SONAR_TOKEN}"
+
+      # The copy is mounted at the checkout's own path, because the scanner records
+      # absolute paths. It leaves out .git: the analysis needs no source link, and `end`
+      # runs git in the real one. The newest SDK builds every target framework.
+      - name: Build in a container
+        if: steps.target.outputs.skip != 'true'
+        env:
+          SCANNER_DLL: ${{ steps.scanner.outputs.dll }}
+          # mcr.microsoft.com/dotnet/sdk:11.0.101 (update tag and digest together)
+          SDK_IMAGE: mcr.microsoft.com/dotnet/sdk@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831
+        run: |
+          set -euo pipefail
+          work="${RUNNER_TEMP}/sonar"
+          targets=Microsoft/MSBuild/Current/Microsoft.Common.targets/ImportBefore
+          mkdir -p "${work}/build" "${work}/home/.local/share/${targets}"
+          tar -c --exclude=./.git --exclude=./TestResults . | tar -x -C "${work}/build"
+          # `begin` puts this file in the runner's home; the build reads it from its own.
+          cp "$(dirname "${SCANNER_DLL}")/Targets/SonarQube.Integration.ImportBefore.targets" \
+            "${work}/home/.local/share/${targets}/"
+          docker run --rm --read-only --tmpfs /tmp:exec \
+            --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            --mount "type=bind,src=${work}/build,dst=${GITHUB_WORKSPACE}" \
+            --mount "type=bind,src=${work}/home,dst=/home/build" \
+            --mount "type=bind,src=${work}/analyzers,dst=${work}/analyzers,readonly" \
+            --mount "type=bind,src=${work}/scanner,dst=${work}/scanner,readonly" \
+            --env HOME=/home/build --env DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+            --workdir "${GITHUB_WORKSPACE}" \
+            "${SDK_IMAGE}" dotnet build Axiam.Sdk.sln -c Release
+
+      - name: Accept the build's analysis records
+        if: steps.target.outputs.skip != 'true'
+        run: python3 -I scripts/sonar_accept.py "${RUNNER_TEMP}/sonar/build" "${GITHUB_WORKSPACE}"
+
+      - name: SonarQube end
+        if: steps.target.outputs.skip != 'true'
+        env:
+          SCANNER_DLL: ${{ steps.scanner.outputs.dll }}
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+        run: |
+          set -euo pipefail
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
+          dotnet "${SCANNER_DLL}" end /d:sonar.token="${SONAR_TOKEN}"

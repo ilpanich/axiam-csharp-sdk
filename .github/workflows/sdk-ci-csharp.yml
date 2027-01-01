@@ -204,6 +204,16 @@ jobs:
       - name: python3 scripts/gen_management.py --check
         run: python3 scripts/gen_management.py --check
 
+  sonar-accept-test:
+    name: SonarQube build records are checked
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # What the contained build may hand to the job that holds the token (sonarqube.yml).
+      - run: python3 scripts/test_sonar_accept.py
+
   verify-tag-on-main:
     name: Verify tag is on main
     if: github.event_name == 'push'

@@ -10,8 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - `SECURITY.md` states how to report a vulnerability and which releases are supported.
-- CI: SonarQube analysis runs on pushes only. SonarScanner for .NET builds the checkout in
-  the job that holds an OIDC token, so pull requests are no longer analysed.
+- CI: SonarQube analyses pull requests (not from forks) and pushes without lending the build
+  its identity. SonarScanner for .NET wraps the build, which ran in the job that holds an OIDC
+  token; it now runs in a container without tokens, on a copy of the checkout, and only
+  checked analysis records come back. The scanner is fetched at a recorded version and SHA-512.
 - CI: DocFX is installed at a recorded version and SHA-512.
 
 ## [1.9.0] - 2026-12-31

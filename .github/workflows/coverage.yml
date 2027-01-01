@@ -114,7 +114,8 @@ jobs:
       # OpenCover reports (one per test project and target framework) for
       # sonarqube.yml. They carry absolute runner paths (/home/runner/work/...),
       # which resolve in the sonarqube job's checkout (same runner image, same
-      # repository path). Both jobs run on ubuntu-latest, no containers.
+      # repository path). Both jobs run on ubuntu-latest; the build container of that job
+      # mounts its copy of the checkout at the same path.
       - name: Upload coverage for SonarQube
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -130,12 +131,13 @@ jobs:
           file: ./lcov.info
           format: lcov
 
-  # Pushes only. SonarScanner for .NET wraps the build in the job that holds the
-  # token, so a pull request would run its build scripts beside `id-token: write`.
+  # Pushes and same-repository pull requests; GitHub gives a fork's pull request no OIDC
+  # token. SonarScanner for .NET wraps the build, which sonarqube.yml therefore runs in a
+  # container that has neither this identity nor the Sonar token.
   sonarqube:
     name: SonarQube
     needs: [coverage]
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       id-token: write
