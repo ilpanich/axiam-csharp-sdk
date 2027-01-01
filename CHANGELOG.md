@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `SECURITY.md` states how to report a vulnerability and which releases are supported.
+- CI: SonarQube analysis runs on pushes only. SonarScanner for .NET builds the checkout in
+  the job that holds an OIDC token, so pull requests are no longer analysed.
+- CI: DocFX is installed at a recorded version and SHA-512.
+
 ## [1.9.0] - 2026-12-31
 
 ### Fixed: health, readiness and the cancel link need no session (contract 1.76, §27.4)

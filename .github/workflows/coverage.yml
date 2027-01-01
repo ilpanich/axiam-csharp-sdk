@@ -130,10 +130,12 @@ jobs:
           file: ./lcov.info
           format: lcov
 
+  # Pushes only. SonarScanner for .NET wraps the build in the job that holds the
+  # token, so a pull request would run its build scripts beside `id-token: write`.
   sonarqube:
     name: SonarQube
     needs: [coverage]
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push'
     permissions:
       contents: read
       id-token: write

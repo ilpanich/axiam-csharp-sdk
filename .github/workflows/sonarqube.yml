@@ -6,7 +6,7 @@ name: SonarQube
 # secret exists or is needed.
 #
 # Reusable workflow, invoked by coverage.yml once coverage has been produced
-# (pull requests into main, pushes to main, release tags). It downloads the
+# (pushes to main and release tags, not pull requests). It downloads the
 # `sonar-coverage` artifact (OpenCover XML from coverlet) and passes it to the
 # scanner. A tag is analysed as the main branch
 # with the tag as the project version, and only when the tagged commit is on
@@ -17,8 +17,8 @@ name: SonarQube
 #   * Project > Administration > Analysis method: turn Automatic Analysis OFF,
 #     otherwise the CI scan is rejected.
 #
-# Pull requests from forks get no OIDC token from GitHub, so the job is skipped
-# for them; same-repository PRs are analysed and decorated.
+# Pull requests are not analysed: SonarScanner for .NET wraps the build, so the
+# job that holds `id-token: write` would run the pull request's build scripts.
 
 on:
   workflow_call:

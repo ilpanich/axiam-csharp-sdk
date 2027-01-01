@@ -57,9 +57,26 @@ jobs:
             10.0.x
             11.0.x
       - name: Build API docs
+        env:
+          DOCFX_VERSION: 2.82.0
+          # The SHA-512 nuget.org publishes for that package (catalog `packageHash`).
+          DOCFX_SHA512: K890aLZ0geCpVOhpgafivhUKn+Dg8fio8CNa1tfq75AdWGscr3aBCJz+pxba4FTbtWeQxPNHwYi2QD/0DZ0+aA==
         run: |
           set -euo pipefail
-          dotnet tool install -g docfx
+          # This job holds `contents: write`, so the tool is one recorded package:
+          # fetched, checked, and installed from that folder only.
+          feed="${RUNNER_TEMP}/docfx-feed"
+          mkdir -p "${feed}"
+          curl -sSfL -o "${feed}/docfx.${DOCFX_VERSION}.nupkg" \
+            "https://api.nuget.org/v3-flatcontainer/docfx/${DOCFX_VERSION}/docfx.${DOCFX_VERSION}.nupkg"
+          got="$(openssl dgst -sha512 -binary "${feed}/docfx.${DOCFX_VERSION}.nupkg" | base64 -w0)"
+          if [ "${got}" != "${DOCFX_SHA512}" ]; then
+            echo "::error::docfx ${DOCFX_VERSION} does not match the recorded SHA-512."
+            exit 1
+          fi
+          printf '<configuration><packageSources><clear /><add key="verified" value="%s" /></packageSources></configuration>\n' \
+            "${feed}" > "${RUNNER_TEMP}/docfx-nuget.config"
+          dotnet tool install -g docfx --version "${DOCFX_VERSION}" --configfile "${RUNNER_TEMP}/docfx-nuget.config"
           export PATH="$PATH:$HOME/.dotnet/tools"
           # REQUIRED before `docfx metadata`: the Axiam.V1 gRPC types are
           # generated from proto/ by Grpc.Tools during the build. DocFX's Roslyn
