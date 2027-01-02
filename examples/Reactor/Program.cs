@@ -11,7 +11,7 @@ namespace Reactor;
 /// and answer allow / deny / mutate under a signed, timeout-bounded, field-allow-listed
 /// protocol.
 ///
-/// <para>This one does two jobs, one per event:</para>
+/// <para>This one does three jobs, one per event:</para>
 /// <list type="bullet">
 /// <item><description><c>token.pre_issue</c> — <b>enrich</b>. Adds a cost centre and a
 /// department claim under the <c>ext.</c> namespace, which is the entire allow-list for
@@ -49,7 +49,7 @@ namespace Reactor;
 /// POST /api/v1/reactors
 /// {
 ///   "name": "claims-enricher",
-///   "events": ["token.pre_issue", "login.post_auth"],
+///   "events": ["token.pre_issue", "login.post_auth", "grant.pre_assign"],
 ///   "mode": "intercept",
 ///   "priority": 10,
 ///   "timeout_ms": 500
@@ -149,6 +149,22 @@ public static class Program
         [OnReactorEvent(ReactorEvents.TokenPreIssue)]
         public Task<ReactorDecision> EnrichAsync(ReactorEvent reactorEvent, CancellationToken cancellationToken)
             => Task.FromResult(EnrichToken(reactorEvent));
+
+        /// <summary>
+        /// Screens an access change. A <c>grantee_kind</c> this code does not know is refused
+        /// (&#167;22.5): approving it would approve a change it did not understand.
+        /// </summary>
+        /// <param name="reactorEvent">The verified event.</param>
+        /// <param name="cancellationToken">Cancelled when the dispatch window closes.</param>
+        /// <returns>The decision to sign and publish.</returns>
+        [OnReactorEvent(ReactorEvents.GrantPreAssign)]
+        public Task<ReactorDecision> ScreenGrantAsync(ReactorEvent reactorEvent, CancellationToken cancellationToken)
+            => Task.FromResult(Text(reactorEvent, "grantee_kind") switch
+            {
+                "user" or "service_account" or "group" or "role" or "group_members" or "role_scope" or
+                    "deny_removal" or "permission_action" or "resource_parent" => ReactorDecision.Allowed(),
+                _ => ReactorDecision.Denied("unknown grantee_kind"),
+            });
 
         /// <summary>Vetoes or steps up an interactive sign-in.</summary>
         /// <param name="reactorEvent">The verified event.</param>

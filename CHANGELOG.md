@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: reactor events are bounded, checked as received, and always settled (contract 1.77, §22)
+
+- A body over 1 MiB or nested over 128 levels is refused before it is parsed (§22.3).
+- The MAC is checked over the received bytes, which must end in the 64-digit signature, and the body
+  is decoded once afterwards. **Breaking.** `ReactorProtocol.VerifyEvent` and `CanonicalEventBytes`
+  no longer accept a body with another ending. Events for a name with an accent, or with `&`, `<` or
+  `'`, no longer fail verification.
+- A handler or listener is waited for only until the event's `timeout_ms` has passed; its token is
+  then cancelled and the delivery settled. A reply that cannot be published settles it too.
+- Replies are escaped as the server serializes them; a deny reason or patch value with an accent,
+  `'` or `&` was refused by the server for its signature.
+- **A reactor on `grant.pre_assign` must deny a `grantee_kind` it does not know** (§22.5); the
+  `examples/Reactor` handler shows it.
+
 ### Security: the manifest sees drift of a grant's effect and scopes (contract 1.77, §27.6.1 item 5)
 
 - `PlanAsync` reported a role grant whose effect or scopes differed from the manifest as converged, and

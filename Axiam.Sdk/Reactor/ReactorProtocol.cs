@@ -163,37 +163,32 @@ public static class ReactorProtocol
     // ---- canonicalization + MAC -------------------------------------------
 
     /// <summary>
-    /// The exact bytes an event was signed over: the received body with
-    /// <c>hmac_signature</c> set to <c>null</c> in place.
-    ///
-    /// <para>
-    /// Setting the value rather than removing the key is what makes these bytes a
-    /// <em>reactor</em> body rather than a &#167;8 one. The field keeps its position:
-    /// <see cref="JsonObject"/> is backed by an ordered dictionary, and assigning through
-    /// the indexer on an existing key replaces the value without moving it.
-    /// </para>
+    /// The exact bytes an event was signed over (&#167;22.2): the body as received, with the value of
+    /// its last member, <c>hmac_signature</c>, and the quotes around it replaced by <c>null</c>.
+    /// Nothing is decoded or serialized again.
     /// </summary>
     /// <param name="body">The raw delivery body.</param>
     /// <returns>The canonical bytes.</returns>
-    /// <exception cref="ArgumentException">When <paramref name="body"/> is not a JSON object.</exception>
-    public static byte[] CanonicalEventBytes(byte[] body)
-    {
-        JsonObject node = ParseObject(body);
-        node[SignatureField] = null;
-        return Encoding.UTF8.GetBytes(node.ToJsonString());
-    }
+    /// <exception cref="ArgumentException">
+    /// When <paramref name="body"/> does not end in <c>,"hmac_signature":"</c>, 64 lower-case hex
+    /// digits and <c>"}</c>.
+    /// </exception>
+    public static byte[] CanonicalEventBytes(byte[] body) =>
+        TrySplitSignature(body, out byte[]? signed, out _)
+            ? signed!
+            : throw new ArgumentException("reactor body does not end in its signature", nameof(body));
 
     /// <summary>
     /// Verifies an event's MAC under <paramref name="signingKey"/>.
     ///
     /// <para>
-    /// This checks the signature and nothing else. <see cref="ReactorServer"/> applies the
-    /// full &#167;22.3 order around it — reject <c>key_version &lt; 2</c>, verify the MAC,
-    /// check freshness, check the nonce — and only then decodes the payload.
+    /// This checks the limits of &#167;22.3 (1 MiB, 128 levels) and the signature, over the bytes as
+    /// received, and nothing else. <see cref="ReactorServer"/> applies the rest of &#167;22.3: one
+    /// decoding, <c>key_version</c>, tenant, freshness and nonce.
     /// </para>
     /// <para>
-    /// Never throws: a malformed body, a missing or null signature, non-hex signature text
-    /// and a wrong-length signature all verify as <c>false</c>. There is no
+    /// Never throws: an oversized or too deeply nested body, a missing, null or not-trailing
+    /// signature and one that is not 64 lower-case hex digits all verify as <c>false</c>. There is no
     /// accept-when-absent path.
     /// </para>
     /// </summary>
@@ -203,27 +198,85 @@ public static class ReactorProtocol
     public static bool VerifyEvent(byte[] signingKey, byte[] body)
     {
         Hmac.RequireKey(signingKey, nameof(signingKey));
-        try
+        return body is not null && body.Length <= MaxEventBytes && !IsTooDeep(body) && HasValidMac(signingKey, body);
+    }
+
+    /// <summary>&#167;22.3: the largest event body that is looked at.</summary>
+    internal const int MaxEventBytes = 1_048_576;
+
+    /// <summary>&#167;22.3: the deepest nesting that is looked at; the event object is level 1.</summary>
+    internal const int MaxEventDepth = 128;
+
+    /// <summary>Whether <paramref name="body"/> nests deeper than <see cref="MaxEventDepth"/>: a loop over the bytes.</summary>
+    internal static bool IsTooDeep(ReadOnlySpan<byte> body)
+    {
+        int depth = 0;
+        bool inString = false;
+        for (int i = 0; i < body.Length; i++)
         {
-            JsonObject node = ParseObject(body);
-            if (node[SignatureField] is not JsonValue value || !value.TryGetValue(out string? sigHex) || sigHex is null)
+            byte b = body[i];
+            if (inString)
             {
-                return false;
+                if (b == (byte)'\\')
+                {
+                    i++;
+                }
+                else if (b == (byte)'"')
+                {
+                    inString = false;
+                }
             }
-
-            byte[] presented = Convert.FromHexString(sigHex);
-            node[SignatureField] = null;
-            byte[] computed = HMACSHA256.HashData(signingKey, Encoding.UTF8.GetBytes(node.ToJsonString()));
-
-            return computed.Length == presented.Length
-                && CryptographicOperations.FixedTimeEquals(computed, presented);
+            else if (b == (byte)'"')
+            {
+                inString = true;
+            }
+            else if (b is (byte)'{' or (byte)'[')
+            {
+                if (++depth > MaxEventDepth)
+                {
+                    return true;
+                }
+            }
+            else if (b is (byte)'}' or (byte)']')
+            {
+                depth--;
+            }
         }
-        catch (Exception e) when (e is ArgumentException or FormatException or InvalidOperationException)
+
+        return false;
+    }
+
+    /// <summary>The MAC of the received bytes against the signature they end in (&#167;22.2 steps 1 to 3).</summary>
+    internal static bool HasValidMac(byte[] signingKey, byte[] body) =>
+        TrySplitSignature(body, out byte[]? signed, out byte[]? mac) &&
+        CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(signingKey, signed!), mac!);
+
+    private static bool TrySplitSignature(byte[]? body, out byte[]? signed, out byte[]? mac)
+    {
+        signed = null;
+        mac = null;
+        ReadOnlySpan<byte> prefix = ",\"hmac_signature\":\""u8;
+        const int HexLength = 64;
+        int tail = prefix.Length + HexLength + 2;
+        if (body is null || body.Length <= tail)
         {
-            // Unparseable body, bad hex, unusable key: reject, never throw.
-            // Attacker-controlled input must not be able to kill the consumer.
             return false;
         }
+
+        ReadOnlySpan<byte> end = body.AsSpan(body.Length - tail);
+        ReadOnlySpan<byte> hex = end.Slice(prefix.Length, HexLength);
+        if (!end.StartsWith(prefix) || !end.EndsWith("\"}"u8) || hex.ContainsAnyExcept("0123456789abcdef"u8))
+        {
+            return false;
+        }
+
+        mac = Convert.FromHexString(Encoding.ASCII.GetString(hex));
+        // The head up to the opening quote of the value, then `null}`.
+        int head = body.Length - HexLength - 3;
+        signed = new byte[head + 5];
+        body.AsSpan(0, head).CopyTo(signed);
+        "null}"u8.CopyTo(signed.AsSpan(head));
+        return true;
     }
 
     /// <summary>
@@ -247,8 +300,7 @@ public static class ReactorProtocol
         ReactorDecision decision,
         Guid nonce,
         DateTimeOffset issuedAt) =>
-        Encoding.UTF8.GetBytes(
-            ReplyObject(correlationId, tenantId, eventName, decision, nonce, issuedAt).ToJsonString());
+        ServerJson(ReplyObject(correlationId, tenantId, eventName, decision, nonce, issuedAt));
 
     /// <summary>
     /// Builds and signs a reply — the wire bytes a reactor publishes.
@@ -281,9 +333,9 @@ public static class ReactorProtocol
     {
         Hmac.RequireKey(signingKey, nameof(signingKey));
         JsonObject node = ReplyObject(correlationId, tenantId, eventName, decision, nonce, issuedAt);
-        byte[] mac = HMACSHA256.HashData(signingKey, Encoding.UTF8.GetBytes(node.ToJsonString()));
+        byte[] mac = HMACSHA256.HashData(signingKey, ServerJson(node));
         node[SignatureField] = Convert.ToHexString(mac).ToLowerInvariant();
-        return Encoding.UTF8.GetBytes(node.ToJsonString());
+        return ServerJson(node);
     }
 
     /// <summary>
@@ -376,19 +428,67 @@ public static class ReactorProtocol
         return node;
     }
 
-    private static JsonObject ParseObject(byte[] body)
+    /// <summary>
+    /// A reply as the server writes it: it verifies a reply by decoding and serializing it again, so
+    /// a string escapes only the quote, the backslash and control characters. <c>System.Text.Json</c>
+    /// also escapes others, which would change the MAC of a reason or a patch value that holds them.
+    /// </summary>
+    private static byte[] ServerJson(JsonObject reply)
     {
-        JsonObject? node;
-        try
+        var text = new StringBuilder();
+        Write(text, reply);
+        return Encoding.UTF8.GetBytes(text.ToString());
+
+        static void Write(StringBuilder text, JsonNode? node)
         {
-            node = JsonNode.Parse(body)?.AsObject();
-        }
-        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
-        {
-            throw new ArgumentException("reactor body is not valid JSON", nameof(body), e);
+            switch (node)
+            {
+                case null:
+                    text.Append("null");
+                    break;
+                case JsonObject members:
+                    char separator = '{';
+                    foreach ((string name, JsonNode? value) in members)
+                    {
+                        text.Append(separator);
+                        Quote(text, name);
+                        text.Append(':');
+                        Write(text, value);
+                        separator = ',';
+                    }
+
+                    text.Append('}');
+                    break;
+                case JsonValue value when value.TryGetValue(out string? s):
+                    Quote(text, s);
+                    break;
+                default:
+                    text.Append(node.ToJsonString()); // a number or a boolean
+                    break;
+            }
         }
 
-        return node ?? throw new ArgumentException("reactor body is not a JSON object", nameof(body));
+        static void Quote(StringBuilder text, string value)
+        {
+            text.Append('"');
+            foreach (char c in value)
+            {
+                _ = c switch
+                {
+                    '"' => text.Append("\\\""),
+                    '\\' => text.Append("\\\\"),
+                    '\b' => text.Append("\\b"),
+                    '\t' => text.Append("\\t"),
+                    '\n' => text.Append("\\n"),
+                    '\f' => text.Append("\\f"),
+                    '\r' => text.Append("\\r"),
+                    < ' ' => text.Append(CultureInfo.InvariantCulture, $"\\u{(int)c:x4}"),
+                    _ => text.Append(c),
+                };
+            }
+
+            text.Append('"');
+        }
     }
 
     private static byte[] TenantIdBytes(Guid tenantId)

@@ -142,7 +142,28 @@ public class ReactorEdgeCaseTests
             body,
             StringComparison.Ordinal);
         Assert.Contains(
-            "\"ext.b\":\"3\",\"ext.\\u00E9\":\"4\"",
+            "\"ext.b\":\"3\",\"ext.é\":\"4\"",
+            body,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The server checks a reply by serializing it again, so a string has to be escaped as it
+    /// escapes: the quote, the backslash and control characters only.
+    /// </summary>
+    [Fact]
+    public void AReplyEscapesStringsAsTheServerDoes()
+    {
+        string body = Encoding.UTF8.GetString(ReactorProtocol.CanonicalReplyBytes(
+            Correlation,
+            Tenant,
+            ReactorEvents.LoginPostAuth,
+            ReactorDecision.Denied("<'&+> é \u2028 \U0001F600 \" \\ / \n \t \u0007 \u007f"),
+            Nonce,
+            Now));
+
+        Assert.Contains(
+            "\"reason\":\"<'&+> é \u2028 \U0001F600 \\\" \\\\ / \\n \\t \\u0007 \u007f\"",
             body,
             StringComparison.Ordinal);
     }

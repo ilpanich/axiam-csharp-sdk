@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Unicode;
 using System.Threading;
 using System.Threading.Tasks;
 using Axiam.Sdk.Amqp;
@@ -291,7 +293,16 @@ public sealed class ReactorServer : IAsyncDisposable
             // Observe and ack.
             try
             {
-                await listener(reactorEvent, _shutdown.Token).ConfigureAwait(false);
+                (bool inTime, _) = await WithinWindowAsync(reactorEvent, async token =>
+                {
+                    await listener(reactorEvent, token).ConfigureAwait(false);
+                    return true;
+                }).ConfigureAwait(false);
+                if (!inTime)
+                {
+                    await AbandonAsync(ea, reactorEvent, span).ConfigureAwait(false);
+                    return;
+                }
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -309,7 +320,13 @@ public sealed class ReactorServer : IAsyncDisposable
         ReactorDecision? decision;
         try
         {
-            decision = await _options.Handler!(reactorEvent, _shutdown.Token).ConfigureAwait(false);
+            (bool inTime, decision) = await WithinWindowAsync(
+                reactorEvent, token => _options.Handler!(reactorEvent, token)).ConfigureAwait(false);
+            if (!inTime)
+            {
+                await AbandonAsync(ea, reactorEvent, span).ConfigureAwait(false);
+                return;
+            }
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -334,12 +351,7 @@ public sealed class ReactorServer : IAsyncDisposable
         // was spent for nothing. Abandon rather than answer into a closed window.
         if (_clock() >= reactorEvent.Deadline)
         {
-            _logger.LogWarning(
-                "axiam_sdk_reactor: handler finished after the {TimeoutMs} ms window closed for " +
-                "event={Event} correlation={CorrelationId}; abandoning the reply",
-                reactorEvent.TimeoutMs, reactorEvent.Event, reactorEvent.CorrelationId);
-            EmitEnd(reactorEvent, span, TelemetryOutcome.Failure);
-            await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false).ConfigureAwait(false);
+            await AbandonAsync(ea, reactorEvent, span).ConfigureAwait(false);
             return;
         }
 
@@ -355,98 +367,158 @@ public sealed class ReactorServer : IAsyncDisposable
             return;
         }
 
-        byte[] reply = ReactorProtocol.SignedReply(
-            _signingKey,
-            reactorEvent.CorrelationId,
-            reactorEvent.TenantId,
-            reactorEvent.Event,
-            decision,
-            Guid.NewGuid(),
-            _clock());
-
-        var properties = new BasicProperties
+        try
         {
-            ContentType = "application/json",
-            CorrelationId = reactorEvent.CorrelationId.ToString("D", CultureInfo.InvariantCulture),
-        };
+            byte[] reply = ReactorProtocol.SignedReply(
+                _signingKey,
+                reactorEvent.CorrelationId,
+                reactorEvent.TenantId,
+                reactorEvent.Event,
+                decision,
+                Guid.NewGuid(),
+                _clock());
 
-        // Default exchange, routing key = the reply queue: standard AMQP RPC. Publishing to
-        // "" is not declaring topology — every broker routes the default exchange to the
-        // same-named queue without any declaration.
-        await _channel.BasicPublishAsync(
-            exchange: string.Empty,
-            routingKey: replyTo,
-            mandatory: false,
-            basicProperties: properties,
-            body: reply).ConfigureAwait(false);
+            var properties = new BasicProperties
+            {
+                ContentType = "application/json",
+                CorrelationId = reactorEvent.CorrelationId.ToString("D", CultureInfo.InvariantCulture),
+            };
+
+            // Default exchange, routing key = the reply queue: standard AMQP RPC. Publishing to
+            // "" is not declaring topology — every broker routes the default exchange to the
+            // same-named queue without any declaration.
+            await _channel.BasicPublishAsync(
+                exchange: string.Empty,
+                routingKey: replyTo,
+                mandatory: false,
+                basicProperties: properties,
+                body: reply).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // §22.10 rule 5: a reply that cannot be built or published still settles the delivery.
+            ReportHandlerFailure(reactorEvent, e);
+            EmitEnd(reactorEvent, span, TelemetryOutcome.Failure);
+            await _channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false).ConfigureAwait(false);
+            return;
+        }
 
         EmitEnd(reactorEvent, span, TelemetryOutcome.Success);
         await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// The &#167;22.3 gate, in order: key version, MAC, freshness, nonce, then decode.
-    /// Returns <c>null</c> — never a partially-trusted event — when any gate refuses.
+    /// &#167;22.10 rule 6: runs a handler for at most what is left of the event's window.
+    /// <c>InTime</c> is <c>false</c> when the window closed first; the handler's token is then
+    /// cancelled and whatever it produces later is discarded.
+    /// </summary>
+    private async Task<(bool InTime, T? Result)> WithinWindowAsync<T>(
+        ReactorEvent reactorEvent, Func<CancellationToken, Task<T>> handler)
+    {
+        using var window = CancellationTokenSource.CreateLinkedTokenSource(_shutdown.Token);
+        CancellationToken token = window.Token;
+        TimeSpan left = reactorEvent.Deadline - _clock();
+
+        // On the pool: a handler that blocks its thread must not block the wait for it.
+        Task<T> run = Task.Run(() => handler(token), CancellationToken.None);
+        try
+        {
+            return (true, await run.WaitAsync(left > TimeSpan.Zero ? left : TimeSpan.Zero).ConfigureAwait(false));
+        }
+        catch (TimeoutException) when (!run.IsCompleted)
+        {
+            await window.CancelAsync().ConfigureAwait(false);
+            _ = run.ContinueWith(
+                static abandoned => _ = abandoned.Exception,
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+            return (false, default);
+        }
+    }
+
+    private async Task AbandonAsync(BasicDeliverEventArgs ea, ReactorEvent reactorEvent, Stopwatch span)
+    {
+        _logger.LogWarning(
+            "axiam_sdk_reactor: the {TimeoutMs} ms window closed before the handler finished for " +
+            "event={Event} correlation={CorrelationId}; abandoning the reply",
+            reactorEvent.TimeoutMs, reactorEvent.Event, reactorEvent.CorrelationId);
+        EmitEnd(reactorEvent, span, TelemetryOutcome.Failure);
+        await _channel.BasicAckAsync(ea.DeliveryTag, multiple: false).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The &#167;22.3 gate, in order: size, depth, the MAC over the received bytes, one decoding,
+    /// key version, tenant, freshness, nonce. Returns <c>null</c> — never a partially-trusted
+    /// event — when any gate refuses, and never throws.
     /// </summary>
     private ReactorEvent? VerifyAndDecode(byte[] body, DateTimeOffset now, BasicDeliverEventArgs ea)
     {
-        JsonObject? root;
         try
         {
-            root = JsonNode.Parse(body)?.AsObject();
+            if (body.Length > ReactorProtocol.MaxEventBytes)
+            {
+                return Reject(ea, "body is too large");
+            }
+
+            if (ReactorProtocol.IsTooDeep(body))
+            {
+                return Reject(ea, "body is nested too deeply");
+            }
+
+            if (!ReactorProtocol.HasValidMac(_signingKey, body))
+            {
+                // §8.4: the fact of failure and the routing context, never the received or
+                // expected MAC and never the key.
+                return Reject(ea, "signature missing or invalid");
+            }
+
+            return Decode(body, now, ea);
         }
-        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or ArgumentException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
-            return Reject(ea, "body is not valid JSON");
+            return Reject(ea, "body cannot be decoded");
+        }
+    }
+
+    /// <summary>The one decoding of a body whose MAC has passed (&#167;22.2 step 4).</summary>
+    private ReactorEvent? Decode(byte[] body, DateTimeOffset now, BasicDeliverEventArgs ea)
+    {
+        if (!Utf8.IsValid(body))
+        {
+            return Reject(ea, "body is not UTF-8");
         }
 
-        if (root is null)
+        var members = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        JsonElement document = JsonElement.Parse(
+            body, new JsonDocumentOptions { MaxDepth = ReactorProtocol.MaxEventDepth });
+        if (document.ValueKind != JsonValueKind.Object)
         {
             return Reject(ea, "body is not a JSON object");
         }
 
-        if (IntField(root, "key_version") is not { } keyVersion || keyVersion < ReactorProtocol.MinAcceptedKeyVersion)
+        foreach (JsonProperty member in document.EnumerateObject())
+        {
+            if (!members.TryAdd(member.Name, member.Value))
+            {
+                return Reject(ea, "a member is there twice");
+            }
+        }
+
+        string? Text(string name) =>
+            members.TryGetValue(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
+        int? Number(string name) =>
+            members.TryGetValue(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number &&
+            value.TryGetInt32(out int number)
+                ? number
+                : null;
+
+        if (Number("key_version") is not { } keyVersion || keyVersion < ReactorProtocol.MinAcceptedKeyVersion)
         {
             return Reject(ea, "key_version below the accepted floor");
         }
 
-        if (!ReactorProtocol.VerifyEvent(_signingKey, body))
-        {
-            // §8.4: the fact of failure and the routing context, never the received or
-            // expected MAC and never the key.
-            return Reject(ea, "signature missing or invalid");
-        }
-
-        if (!ReplayGuard.TryExtractMetadata(body, out ReplayMetadata metadata))
-        {
-            return Reject(ea, "nonce or issued_at missing");
-        }
-
-        if (!DateTimeOffset.TryParse(
-                metadata.IssuedAt,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
-                out DateTimeOffset issuedAt))
-        {
-            return Reject(ea, "issued_at unparseable");
-        }
-
-        if (ParseGuid(metadata.Nonce) is not { } nonce)
-        {
-            return Reject(ea, "nonce is not a UUID");
-        }
-
-        // Freshness (both directions) and the nonce seen-set, from the SAME §8 v2 gate the
-        // audit/authz consumer already runs — reused rather than reimplemented. It comes
-        // strictly after the MAC verified, so the values it reads are authenticated ones,
-        // and it records the nonce only when the message passes, so a body refused on
-        // freshness does not burn a nonce a legitimate retry might reuse.
-        if (!_replayGuard.Check(metadata))
-        {
-            return Reject(ea, "issued_at outside the freshness window, or nonce replay");
-        }
-
-        if (ParseGuid(StringField(root, "tenant_id")) is not { } tenantId)
+        if (ParseGuid(Text("tenant_id")) is not { } tenantId)
         {
             return Reject(ea, "tenant_id missing or malformed");
         }
@@ -458,22 +530,50 @@ public sealed class ReactorServer : IAsyncDisposable
             return Reject(ea, "event names a different tenant");
         }
 
-        if (ParseGuid(StringField(root, "correlation_id")) is not { } correlationId)
+        if (Text("nonce") is not { } nonceText || Text("issued_at") is not { } issuedAtText)
+        {
+            return Reject(ea, "nonce or issued_at missing");
+        }
+
+        if (!DateTimeOffset.TryParse(
+                issuedAtText,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out DateTimeOffset issuedAt))
+        {
+            return Reject(ea, "issued_at unparseable");
+        }
+
+        if (ParseGuid(nonceText) is not { } nonce)
+        {
+            return Reject(ea, "nonce is not a UUID");
+        }
+
+        // Freshness (both directions) and the nonce seen-set, from the SAME §8 v2 gate the
+        // audit/authz consumer already runs — reused rather than reimplemented. It records the
+        // nonce only when the message passes, so a body refused on freshness does not burn a
+        // nonce a legitimate retry might reuse.
+        if (!_replayGuard.Check(new ReplayMetadata(keyVersion, nonceText, issuedAtText)))
+        {
+            return Reject(ea, "issued_at outside the freshness window, or nonce replay");
+        }
+
+        if (ParseGuid(Text("correlation_id")) is not { } correlationId)
         {
             return Reject(ea, "correlation_id missing or malformed");
         }
 
-        if (StringField(root, "event") is not { } eventName || string.IsNullOrWhiteSpace(eventName))
+        if (Text("event") is not { } eventName || string.IsNullOrWhiteSpace(eventName))
         {
             return Reject(ea, "event missing");
         }
 
-        if (root["payload"] is not JsonObject payload)
+        if (!members.TryGetValue("payload", out JsonElement payload) || payload.ValueKind != JsonValueKind.Object)
         {
             return Reject(ea, "payload missing or not an object");
         }
 
-        if (IntField(root, "timeout_ms") is not { } timeoutMs || timeoutMs <= 0)
+        if (Number("timeout_ms") is not { } timeoutMs || timeoutMs <= 0)
         {
             return Reject(ea, "timeout_ms missing or out of range");
         }
@@ -483,7 +583,7 @@ public sealed class ReactorServer : IAsyncDisposable
             tenantId,
             eventName,
             correlationId,
-            payload,
+            JsonObject.Create(payload)!,
             effectiveTimeout,
             keyVersion,
             nonce,
@@ -532,12 +632,6 @@ public sealed class ReactorServer : IAsyncDisposable
             }
         }
     }
-
-    private static string? StringField(JsonObject root, string field) =>
-        root[field] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
-
-    private static int? IntField(JsonObject root, string field) =>
-        root[field] is JsonValue value && value.TryGetValue(out int number) ? number : null;
 
     private static Guid? ParseGuid(string? raw) =>
         raw is not null && Guid.TryParseExact(raw, "D", out Guid parsed) ? parsed : null;
