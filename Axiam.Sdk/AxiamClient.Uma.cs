@@ -326,6 +326,8 @@ public sealed partial class AxiamClient
         CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, path);
+        // The handler adds no session credential to it and refreshes nothing on its 401.
+        request.Options.Set(Rest.AxiamHttpMessageHandler.DetachedKey, true);
         request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {pat.Reveal()}");
         if (body is not null)
         {
