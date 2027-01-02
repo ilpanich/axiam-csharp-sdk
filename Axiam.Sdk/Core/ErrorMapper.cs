@@ -122,13 +122,15 @@ public static class ErrorMapper
             if (!string.IsNullOrWhiteSpace(body))
             {
                 using JsonDocument doc = JsonDocument.Parse(body);
-                if (doc.RootElement.TryGetProperty("action", out JsonElement actionEl) &&
+                if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty("action", out JsonElement actionEl) &&
                     actionEl.ValueKind == JsonValueKind.String)
                 {
                     action = actionEl.GetString();
                 }
 
-                if (doc.RootElement.TryGetProperty("resource_id", out JsonElement resourceIdEl) &&
+                if (doc.RootElement.ValueKind == JsonValueKind.Object &&
+                    doc.RootElement.TryGetProperty("resource_id", out JsonElement resourceIdEl) &&
                     resourceIdEl.ValueKind == JsonValueKind.String)
                 {
                     resourceId = resourceIdEl.GetString();
@@ -140,10 +142,22 @@ public static class ErrorMapper
             // Non-JSON or malformed body — fall back to message-only AuthzError.
         }
 
+        string? errorCode = Member(body, "error");
+        string? reasonCode = Member(body, "reason_code");
+        if (response.StatusCode == HttpStatusCode.Forbidden && errorCode == "step_up_required" && reasonCode == "second_factor")
+        {
+            return new SecondFactorRequired(context)
+            {
+                ErrorCode = errorCode,
+                ReasonCode = reasonCode,
+                ServerMessage = Member(body, "message"),
+            };
+        }
+
         return new AuthzError(context, action, resourceId)
         {
-            ErrorCode = Member(body, "error"),
-            ReasonCode = Member(body, "reason_code"),
+            ErrorCode = errorCode,
+            ReasonCode = reasonCode,
             ServerMessage = Member(body, "message"),
         };
     }

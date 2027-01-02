@@ -289,7 +289,10 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
                 // proto3 `optional` fields expose a HasXxx presence flag — an absent optional
                 // (no scope granted) surfaces as null rather than the empty-string default.
                 response.HasEmail ? response.Email : null,
-                response.HasPreferredUsername ? response.PreferredUsername : null);
+                response.HasPreferredUsername ? response.PreferredUsername : null)
+            {
+                EmailVerified = response.HasEmailVerified ? response.EmailVerified : null,
+            };
         }
         catch (RpcException ex)
         {

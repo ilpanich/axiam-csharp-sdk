@@ -559,6 +559,14 @@ public sealed class SsoCompleteOauth2Params
 
     /// <summary>The authorization code the provider redirected back with.</summary>
     public required string Code { get; init; }
+
+    /// <summary>The id of the provider whose callback address the browser came back to (contract
+    /// 1.77, &#167;12.1 rule 12e). Sent only when given.</summary>
+    public Guid? CallbackConfigId { get; init; }
+
+    /// <summary>The <c>iss</c> parameter of that return, as it came (RFC 9207). Sent only when
+    /// given.</summary>
+    public string? Iss { get; init; }
 }
 
 /// <summary>Arguments to <see cref="AxiamClient.SsoCompleteHandoffAsync"/>
@@ -582,6 +590,14 @@ public sealed class SsoCompleteParams
 
     /// <summary>The authorization code the IdP redirected back with.</summary>
     public required string Code { get; init; }
+
+    /// <summary>The id of the provider whose callback address the browser came back to (contract
+    /// 1.77, &#167;12.1 rule 12e). Sent only when given.</summary>
+    public Guid? CallbackConfigId { get; init; }
+
+    /// <summary>The <c>iss</c> parameter of that return, as it came (RFC 9207). Sent only when
+    /// given.</summary>
+    public string? Iss { get; init; }
 }
 
 /// <summary>

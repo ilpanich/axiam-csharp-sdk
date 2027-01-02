@@ -18,6 +18,7 @@ namespace Axiam.Sdk;
 // the ceremony with its own platform API and hand the response string straight back.
 public sealed partial class AxiamClient
 {
+    private const string WebauthnStepUpStartPath = "/api/v1/auth/webauthn/step-up/start";
     private const string WebauthnRegisterStartPath = "/api/v1/auth/webauthn/register/start";
     private const string WebauthnRegisterFinishPath = "/api/v1/auth/webauthn/register/finish";
     private const string WebauthnAuthStartPath = "/api/v1/auth/webauthn/authenticate/start";
@@ -68,22 +69,72 @@ public sealed partial class AxiamClient
     /// policy, so the &#167;9 guard does not re-send it). Omitted from the body when <c>null</c>.
     /// </param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public async Task<WebauthnCredential> WebauthnRegisterFinishAsync(
+    public Task<WebauthnCredential> WebauthnRegisterFinishAsync(
         Sensitive<string> stateToken,
         string credentialName,
         string response,
         Sensitive<string>? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
+        var proof = new Dictionary<string, object?>();
+        if (currentPassword is { } password)
+        {
+            proof["current_password"] = password.Reveal();
+        }
+
+        return SendRegisterFinishAsync(stateToken, credentialName, response, proof, cancellationToken);
+    }
+
+    /// <summary>
+    /// <see cref="WebauthnRegisterFinishAsync"/> with a <see cref="Account.LinkProof"/> (contract
+    /// 1.77): a step-up token for an account without a password, and the proof of the second factor
+    /// the account already has.
+    /// </summary>
+    /// <param name="stateToken">The token from <see cref="WebauthnRegisterStartAsync"/>.</param>
+    /// <param name="credentialName">The label to store the credential under.</param>
+    /// <param name="response">The platform's own response JSON, verbatim.</param>
+    /// <param name="proof">What confirms the change.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<WebauthnCredential> WebauthnRegisterFinishWithProofAsync(
+        Sensitive<string> stateToken,
+        string credentialName,
+        string response,
+        Account.LinkProof proof,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        var members = new Dictionary<string, object?>();
+        proof.AddTo(members);
+        return SendRegisterFinishAsync(stateToken, credentialName, response, members, cancellationToken);
+    }
+
+    /// <summary>
+    /// <c>POST /api/v1/auth/webauthn/step-up/start</c> (CONTRACT.md &#167;24.1, contract 1.77): a
+    /// challenge for a passkey or security key the signed-in account has. It signs nobody in and
+    /// goes to no <c>finish</c> call: sign it and pass it, with the <c>StateToken</c>, as
+    /// <see cref="Account.SecondFactorProof.Webauthn"/> to the next change.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public async Task<WebauthnChallenge> WebauthnStepUpStartAsync(CancellationToken cancellationToken = default)
+    {
+        EnsureNotDisposed();
+        RequireWebauthnSession(nameof(WebauthnStepUpStartAsync));
+        return await WebauthnStartAsync(WebauthnStepUpStartPath, null, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<WebauthnCredential> SendRegisterFinishAsync(
+        Sensitive<string> stateToken,
+        string credentialName,
+        string response,
+        Dictionary<string, object?> proof,
+        CancellationToken cancellationToken)
+    {
         EnsureNotDisposed();
         RequireWebauthnSession(nameof(WebauthnRegisterFinishAsync));
         ArgumentException.ThrowIfNullOrWhiteSpace(credentialName);
 
-        var extraFields = new List<(string Key, string Value)> { ("credential_name", credentialName) };
-        if (currentPassword is { } password)
-        {
-            extraFields.Add(("current_password", password.Reveal()));
-        }
+        var extraFields = new List<(string Key, object Value)> { ("credential_name", credentialName) };
+        extraFields.AddRange(proof.Select(member => (member.Key, member.Value!)));
 
         string body = WebauthnFinishBody(
             stateToken,
@@ -308,7 +359,7 @@ public sealed partial class AxiamClient
     // ------------------------------------------------------------------
 
     /// <summary>Runs either <c>*_start</c> call and returns the options untouched.</summary>
-    private async Task<WebauthnChallenge> WebauthnStartAsync(string path, string body, CancellationToken cancellationToken)
+    private async Task<WebauthnChallenge> WebauthnStartAsync(string path, string? body, CancellationToken cancellationToken)
     {
         using HttpResponseMessage http =
             await PostRawJsonAsync(path, body, cancellationToken).ConfigureAwait(false);
@@ -375,7 +426,7 @@ public sealed partial class AxiamClient
         Sensitive<string> stateToken,
         string response,
         string operation,
-        params (string Key, string Value)[] extraFields)
+        params (string Key, object Value)[] extraFields)
     {
         ArgumentNullException.ThrowIfNull(response);
         string trimmed = response.Trim();
@@ -401,7 +452,7 @@ public sealed partial class AxiamClient
 
         var body = new StringBuilder("{");
         AppendJsonString(body, "state_token", stateToken.Reveal());
-        foreach ((string key, string value) in extraFields)
+        foreach ((string key, object value) in extraFields)
         {
             body.Append(',');
             AppendJsonString(body, key, value);
@@ -411,7 +462,7 @@ public sealed partial class AxiamClient
     }
 
     /// <summary>Appends <c>"key":"value"</c> with both halves properly JSON-escaped.</summary>
-    private static void AppendJsonString(StringBuilder sink, string key, string value)
+    private static void AppendJsonString(StringBuilder sink, string key, object value)
     {
         sink.Append(JsonSerializer.Serialize(key)).Append(':').Append(JsonSerializer.Serialize(value));
     }
@@ -544,10 +595,12 @@ public sealed partial class AxiamClient
     /// call uses, so &#167;3 CSRF, &#167;4 cookies, &#167;5 tenant header and &#167;6 TLS
     /// all apply.
     /// </summary>
-    private async Task<HttpResponseMessage> PostRawJsonAsync(string path, string json, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> PostRawJsonAsync(string path, string? json, CancellationToken cancellationToken)
     {
-        var content = new StringContent(json, Encoding.UTF8, "application/json");
-        var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
+        var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = json is null ? null : new StringContent(json, Encoding.UTF8, "application/json"),
+        };
         try
         {
             return await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);

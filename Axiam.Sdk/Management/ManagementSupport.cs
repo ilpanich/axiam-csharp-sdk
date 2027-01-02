@@ -134,6 +134,14 @@ internal static class ManagementSupport
             ? EncodeBody(operation, new StepUpBody { CurrentPassword = password })
             : null;
 
+    /// <summary>The same two operations' body with a <see cref="Account.LinkProof"/> (contract 1.77).</summary>
+    internal static string EncodeProof(Account.LinkProof proof)
+    {
+        var body = new Dictionary<string, object?>();
+        proof.AddTo(body);
+        return JsonSerializer.Serialize(body);
+    }
+
     private sealed record StepUpBody
     {
         [System.Text.Json.Serialization.JsonPropertyName("current_password")]

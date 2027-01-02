@@ -49,7 +49,8 @@ public sealed partial class AxiamClient
     /// password. Pass <paramref name="currentPassword"/> whenever the account has, or is
     /// enrolling, a factor; the server answers 400 when it is missing and 401 when it is wrong
     /// (counted against the tenant's lockout policy, so the &#167;9 guard does not re-send it).
-    /// Only an account whose password a directory holds enrols its first factor without one.
+    /// An account whose password a directory (LDAP, Active Directory) holds sends that directory
+    /// password, for every factor, the first included (contract 1.77).
     /// It is omitted from the body when <c>null</c>, never cached and never replayed.
     /// </remarks>
     /// <param name="totpCode">The code the authenticator shows.</param>
@@ -60,14 +61,37 @@ public sealed partial class AxiamClient
         Sensitive<string>? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
-        EnsureNotDisposed();
-        ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
-
         var body = new Dictionary<string, object?> { ["totp_code"] = totpCode };
         if (currentPassword is { } password)
         {
             body["current_password"] = password.Reveal();
         }
+
+        return await SendMfaConfirmAsync(totpCode, body, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <see cref="MfaConfirmAsync"/> with a <see cref="LinkProof"/> (contract 1.77): a step-up token
+    /// for an account without a password, and the proof of the second factor the account already
+    /// has. <paramref name="totpCode"/> is the code of the <b>new</b> app.
+    /// </summary>
+    /// <param name="totpCode">The code the new authenticator shows.</param>
+    /// <param name="proof">What confirms the change.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<bool> MfaConfirmWithProofAsync(
+        string totpCode, LinkProof proof, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        var body = new Dictionary<string, object?> { ["totp_code"] = totpCode };
+        proof.AddTo(body);
+        return SendMfaConfirmAsync(totpCode, body, cancellationToken);
+    }
+
+    private async Task<bool> SendMfaConfirmAsync(
+        string totpCode, Dictionary<string, object?> body, CancellationToken cancellationToken)
+    {
+        EnsureNotDisposed();
+        ArgumentException.ThrowIfNullOrWhiteSpace(totpCode);
 
         using HttpResponseMessage http = await PostJsonAsync(MfaConfirmPath, body, cancellationToken).ConfigureAwait(false);
         if (http.StatusCode != HttpStatusCode.OK)

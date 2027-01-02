@@ -1584,6 +1584,7 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
     declared = "Task" if shape == "unit" else f"Task<{ret}>"
     lines.append(f"    public async {declared} {method_name}Async({signature})")
     lines.append("    {")
+    body_start = len(lines)
 
     for param in sorted(implicit):
         resolver = "ResolveOrg" if param == "org_id" else "ResolveTenant"
@@ -1654,7 +1655,27 @@ def emit_operation(namespace: str, opname: str, op: dict[str, Any]) -> list[str]
         lines.append(f'        return ManagementSupport.DecodeList<{model}>("{canonical}", node);')
     elif shape == "one":
         lines.append(f'        return ManagementSupport.Decode<{ret}>("{canonical}", node);')
+    body = lines[body_start:]
     lines.append("    }")
+
+    if canonical in STEP_UP_OPS:
+        # Contract 1.77: the same call with a step-up token or a second factor.
+        lead = [p for p in params if p["name"] not in ("currentPassword", "cancellationToken")]
+        sig = ", ".join(f'{p["type"]} {p["name"]}{p["default"]}' for p in lead)
+        proof_tags = [t for t in tags if 'name="currentPassword"' not in t]
+        proof_tags.insert(len(lead), '<param name="proof">what confirms the change.</param>')
+        lines.append("")
+        lines.extend(xmldoc(
+            f"{method_name}Async with an Account.LinkProof: a step-up token for an account "
+            f"without a password, and the proof of the second factor the account already has "
+            f"(contract 1.77, &#167;5.2 rule 4).", "    ", proof_tags))
+        lines.append(f"    public async {declared} {method_name}WithProofAsync({sig}, "
+                     "Axiam.Sdk.Account.LinkProof proof, CancellationToken cancellationToken = default)")
+        lines.append("    {")
+        lines.append("        ArgumentNullException.ThrowIfNull(proof);")
+        lines.extend(line.replace(f'ManagementSupport.EncodeStepUp("{canonical}", currentPassword)',
+                                  "ManagementSupport.EncodeProof(proof)") for line in body)
+        lines.append("    }")
 
     legacy = {arg(name) for key, name in LEGACY_GUID_PATH_PARAMS if key == canonical}
     if legacy:

@@ -161,9 +161,10 @@ public sealed record ProviderLinkResult
 }
 
 /// <summary>
-/// What confirms a change to the account's provider links (CONTRACT.md &#167;38, contract 1.75):
-/// the current password, or the step-up token of <c>CompleteProviderLinkStepUpAsync</c>. It holds
-/// exactly one of the two and shows neither.
+/// What confirms a change to the account's provider links or sign-in factors (CONTRACT.md
+/// &#167;5.2 rule 4, &#167;38): the current password or the step-up token of
+/// <c>CompleteProviderLinkStepUpAsync</c>, exactly one of the two, and beside it the proof of a
+/// second factor when the account has one (<see cref="WithSecondFactor"/>). It shows none of them.
 /// </summary>
 public sealed class LinkProof
 {
@@ -176,6 +177,30 @@ public sealed class LinkProof
     internal string Member { get; }
 
     internal Sensitive<string> Value { get; }
+
+    private SecondFactorProof? SecondFactor { get; init; }
+
+    /// <summary>
+    /// This proof with that of a second factor beside it, sent as <c>factor_proof</c> (contract
+    /// 1.77). Without it an account that has a second factor is answered
+    /// <see cref="SecondFactorRequired"/>.
+    /// </summary>
+    /// <param name="secondFactor">The second factor's proof.</param>
+    /// <returns>A proof that carries both.</returns>
+    public LinkProof WithSecondFactor(SecondFactorProof secondFactor)
+    {
+        ArgumentNullException.ThrowIfNull(secondFactor);
+        return new LinkProof(Member, Value) { SecondFactor = secondFactor };
+    }
+
+    internal void AddTo(IDictionary<string, object?> body)
+    {
+        body[Member] = Value.Reveal();
+        if (SecondFactor is not null)
+        {
+            body["factor_proof"] = SecondFactor.Wire();
+        }
+    }
 
     /// <summary>The caller's current password, sent as <c>current_password</c>.</summary>
     /// <param name="password">The password.</param>

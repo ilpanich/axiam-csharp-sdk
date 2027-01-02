@@ -181,6 +181,46 @@ public sealed partial class AxiamClient
             cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// <see cref="CompleteProviderLinkAsync(string, Sensitive{string}, CancellationToken)"/> for an application whose callback page is at the address
+    /// the configuration names for the provider (contract 1.77, &#167;12.1 rule 12e).
+    /// </summary>
+    /// <param name="state">The state the start returned.</param>
+    /// <param name="code">The provider's authorization code.</param>
+    /// <param name="callbackConfigId">The provider whose callback address the browser came back to, or <c>null</c>.</param>
+    /// <param name="iss">The <c>iss</c> parameter of that return, as it came, or <c>null</c>.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<ProviderLinkResult> CompleteProviderLinkAsync(
+        string state, Sensitive<string> code, Guid? callbackConfigId, string? iss,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var body = new Dictionary<string, object?> { ["state"] = state, ["code"] = code.Reveal() };
+        AddCallback(body, callbackConfigId, iss);
+        return LinkPostAsync<ProviderLinkResult>(
+            "account.complete_provider_link", "/complete", body, cancellationToken);
+    }
+
+    /// <summary>
+    /// <see cref="CompleteProviderLinkStepUpAsync(string, Sensitive{string}, CancellationToken)"/> for an application whose callback page is at the address
+    /// the configuration names for the provider (contract 1.77, &#167;12.1 rule 12e).
+    /// </summary>
+    /// <param name="state">The state the start returned.</param>
+    /// <param name="code">The provider's authorization code.</param>
+    /// <param name="callbackConfigId">The provider whose callback address the browser came back to, or <c>null</c>.</param>
+    /// <param name="iss">The <c>iss</c> parameter of that return, as it came, or <c>null</c>.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<ProviderLinkStepUp> CompleteProviderLinkStepUpAsync(
+        string state, Sensitive<string> code, Guid? callbackConfigId, string? iss,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var body = new Dictionary<string, object?> { ["state"] = state, ["code"] = code.Reveal() };
+        AddCallback(body, callbackConfigId, iss);
+        return LinkPostAsync<ProviderLinkStepUp>(
+            "account.complete_provider_link_step_up", "/step-up/complete", body, cancellationToken);
+    }
+
     private const string LinkOfferPath = "/api/v1/auth/federation/link-offer";
 
     /// <summary>
@@ -200,7 +240,7 @@ public sealed partial class AxiamClient
         Guid linkId, string redirectUri, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(redirectUri);
-        var body = new Dictionary<string, string> { ["link_id"] = linkId.ToString(), ["redirect_uri"] = redirectUri };
+        var body = new Dictionary<string, object?> { ["link_id"] = linkId.ToString(), ["redirect_uri"] = redirectUri };
         return await LinkPostAsync<ProviderLinkStart>(
             "account.start_provider_link_step_up", "/step-up/start", body, cancellationToken).ConfigureAwait(false);
     }
@@ -216,7 +256,7 @@ public sealed partial class AxiamClient
         string state, Sensitive<string> code, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var body = new Dictionary<string, string> { ["state"] = state, ["code"] = code.Reveal() };
+        var body = new Dictionary<string, object?> { ["state"] = state, ["code"] = code.Reveal() };
         return await LinkPostAsync<ProviderLinkStepUp>(
             "account.complete_provider_link_step_up", "/step-up/complete", body, cancellationToken)
             .ConfigureAwait(false);
@@ -240,12 +280,12 @@ public sealed partial class AxiamClient
     {
         ArgumentNullException.ThrowIfNull(redirectUri);
         ArgumentNullException.ThrowIfNull(proof);
-        var body = new Dictionary<string, string>
+        var body = new Dictionary<string, object?>
         {
             ["federation_config_id"] = federationConfigId.ToString(),
             ["redirect_uri"] = redirectUri,
-            [proof.Member] = proof.Value.Reveal(),
         };
+        proof.AddTo(body);
         if (invitationToken is { } invitation)
         {
             body["invitation_token"] = invitation.Reveal();
@@ -266,7 +306,8 @@ public sealed partial class AxiamClient
         Guid linkId, LinkProof proof, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(proof);
-        var body = new Dictionary<string, string> { [proof.Member] = proof.Value.Reveal() };
+        var body = new Dictionary<string, object?>();
+        proof.AddTo(body);
         await ManagementRequests.SendAsync(
             "account.unlink_provider_with_proof",
             HttpMethod.Delete,
@@ -326,18 +367,15 @@ public sealed partial class AxiamClient
     public async Task<ProviderLinkResult> AcceptProviderLinkOfferAsync(
         Sensitive<string> offer, LinkProof? proof = null, CancellationToken cancellationToken = default)
     {
-        var body = new Dictionary<string, string> { ["offer"] = offer.Reveal() };
-        if (proof is not null)
-        {
-            body[proof.Member] = proof.Value.Reveal();
-        }
+        var body = new Dictionary<string, object?> { ["offer"] = offer.Reveal() };
+        proof?.AddTo(body);
 
         return await LinkPostAsync<ProviderLinkResult>(
             "account.accept_provider_link_offer", "/offer/complete", body, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<T> LinkPostAsync<T>(
-        string operation, string suffix, Dictionary<string, string> body, CancellationToken cancellationToken)
+        string operation, string suffix, Dictionary<string, object?> body, CancellationToken cancellationToken)
     {
         System.Text.Json.JsonElement? node = await ManagementRequests.SendAsync(
             operation,

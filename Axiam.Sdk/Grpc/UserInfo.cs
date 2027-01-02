@@ -15,11 +15,19 @@ namespace Axiam.Sdk.Grpc;
 /// </param>
 /// <param name="PreferredUsername">
 /// Preferred username — populated only when the access token carries the <c>profile</c>
-/// scope; otherwise <c>null</c>.
+/// scope; otherwise <c>null</c>. The server can leave it out although the scope was granted.
 /// </param>
 public sealed record UserInfo(
     string Sub,
     string TenantId,
     string OrgId,
     string? Email,
-    string? PreferredUsername);
+    string? PreferredUsername)
+{
+    /// <summary>
+    /// Whether <see cref="Email"/> is verified (contract 1.77); <c>null</c> when the server does
+    /// not say, which is not <c>false</c>. Where it is not <c>true</c> the address may be no more
+    /// than what the account's holder entered: do not recognise a person by it.
+    /// </summary>
+    public bool? EmailVerified { get; init; }
+}

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Second factor, directory accounts, callback address (contract 1.77)
+
+- New `SecondFactorRequired` (a sub-type of `AuthzError`), `SecondFactorProof`,
+  `LinkProof.WithSecondFactor`, `MfaConfirmWithProofAsync`, `WebauthnRegisterFinishWithProofAsync`,
+  `Users.DeleteMfaMethodWithProofAsync`, `Users.ResetMfaWithProofAsync` and `WebauthnStepUpStartAsync`.
+  A request that carries one of these proofs is sent once.
+- A directory account sends its directory password as the current password for every factor, the
+  first included.
+- `CallbackConfigId` and `Iss` on the SSO completions, and overloads of the two link completions
+  that take them.
+- `UserInfo.EmailVerified`; `PreferredUsername` can be absent although the `profile` scope was granted.
+- A `403` or `409` whose body is not a JSON object is an `AuthzError`, not an
+  `InvalidOperationException`.
+
 ### Hardening
 
 - `BatchCheckAsync` fails with a `NetworkError`, on REST and gRPC, when the server answers another

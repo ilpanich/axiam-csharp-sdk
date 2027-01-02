@@ -91,6 +91,8 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
     /// <summary>The JSON member name (quoted) that marks a step-up body, &#167;5.2 rule 4.</summary>
     private static readonly byte[] StepUpMember = "\"current_password\""u8.ToArray();
+    private static readonly byte[] StepUpTokenMember = "\"step_up_token\""u8.ToArray();
+    private static readonly byte[] FactorProofMember = "\"factor_proof\""u8.ToArray();
 
     // The operations that carry a single-use proof (a TOTP code, a WebAuthn answer, a state and code, a mailed or
     // setup token). The sign-ins among them do not get here: a session change takes no part in the refresh.
@@ -110,7 +112,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     /// lockout), which a refresh cannot cure. Of the &#167;38 link operations only the list is a plain read.
     /// </summary>
     private static bool IsSentOnce(string? path, byte[]? body) =>
-        (body is not null && ContainsAscii(body, StepUpMember))
+        (body is not null && (ContainsAscii(body, StepUpMember)
+            || ContainsAscii(body, StepUpTokenMember)
+            || ContainsAscii(body, FactorProofMember)))
         || (path is not null
             && (SingleUseProofPaths.Contains(path)
                 || path.StartsWith(FederationLinksPath + "/", StringComparison.Ordinal)));

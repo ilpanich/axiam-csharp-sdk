@@ -656,6 +656,17 @@ Also in 1.74: `MfaConfirmAsync` and `WebauthnRegisterFinishAsync` take an option
 `Users.DeleteMfaMethodAsync` and `Users.ResetMfaAsync` take an optional `currentPassword` and send
 `{"current_password": ...}` only when given.
 
+Contract 1.77: a directory account sends its directory password as `current_password` for every
+factor, the first included. A change on an account that has a second factor needs its proof too:
+without it the call fails with `SecondFactorRequired` (a sub-type of `AuthzError`; the sign-in is
+kept). Repeat it with `LinkProof.Password(...)` or `LinkProof.StepUpToken(...)` and
+`.WithSecondFactor(SecondFactorProof.Totp(...))`, or `SecondFactorProof.Webauthn(...)` with the
+signed challenge of `WebauthnStepUpStartAsync`. The four factor changes take it through
+`MfaConfirmWithProofAsync`, `WebauthnRegisterFinishWithProofAsync`,
+`Users.DeleteMfaMethodWithProofAsync` and `Users.ResetMfaWithProofAsync`; the link operations take
+the same `LinkProof`. An application with its own callback page passes `CallbackConfigId` and `Iss`
+to the SSO completions, or `callbackConfigId` and `iss` to the two link completions.
+
 Three identifiers are text, not UUIDs (contract 1.76): `Users.DeleteMfaMethodAsync` takes `"totp"` or a
 credential's id, `Privacy.WithdrawScopeConsentAsync` a client id that may be a URL, and
 `Privacy.DownloadExportAsync` the export token. Their `Guid` overloads are obsolete.

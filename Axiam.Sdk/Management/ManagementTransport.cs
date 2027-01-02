@@ -360,7 +360,7 @@ internal sealed class ManagementTransport
     }
 
     private static AuthzError WithServerMessage(AuthzError mapped, string detail) =>
-        detail.Length == 0
+        detail.Length == 0 || mapped is SecondFactorRequired
             ? mapped
             : new AuthzError(mapped.Message + detail, mapped.Action, mapped.ResourceId)
             {

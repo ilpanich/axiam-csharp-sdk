@@ -266,6 +266,30 @@ public sealed class UsersApi
     }
 
     /// <summary>
+    /// DeleteMfaMethodAsync with an Account.LinkProof: a step-up token for an account without a
+    /// password, and the proof of the second factor the account already has (contract 1.77,
+    /// &#167;5.2 rule 4).
+    /// </summary>
+    /// <param name="userId">the user id to address.</param>
+    /// <param name="methodId">the method id to address.</param>
+    /// <param name="proof">what confirms the change.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    public async Task DeleteMfaMethodWithProofAsync(Guid userId, string methodId, Axiam.Sdk.Account.LinkProof proof, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        string path = $"/api/v1/users/{userId}/mfa-methods/{ManagementSupport.PathSegment("users.delete_mfa_method", "method_id", methodId)}";
+        await _transport.SendAsync(
+            "users.delete_mfa_method",
+            HttpMethod.Delete,
+            "/api/v1/users/{user_id}/mfa-methods/{method_id}",
+            path,
+            null,
+            ManagementSupport.EncodeProof(proof),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// DeleteMfaMethodAsync for an identifier that is a UUID.
     /// </summary>
     /// <param name="userId">the user id to address.</param>
@@ -319,6 +343,29 @@ public sealed class UsersApi
             path,
             null,
             ManagementSupport.EncodeStepUp("users.reset_mfa", currentPassword),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// ResetMfaAsync with an Account.LinkProof: a step-up token for an account without a
+    /// password, and the proof of the second factor the account already has (contract 1.77,
+    /// &#167;5.2 rule 4).
+    /// </summary>
+    /// <param name="userId">the user id to address.</param>
+    /// <param name="proof">what confirms the change.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>a task that completes when the server has answered</returns>
+    public async Task ResetMfaWithProofAsync(Guid userId, Axiam.Sdk.Account.LinkProof proof, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(proof);
+        string path = $"/api/v1/users/{userId}/reset-mfa";
+        await _transport.SendAsync(
+            "users.reset_mfa",
+            HttpMethod.Post,
+            "/api/v1/users/{user_id}/reset-mfa",
+            path,
+            null,
+            ManagementSupport.EncodeProof(proof),
             cancellationToken).ConfigureAwait(false);
     }
 

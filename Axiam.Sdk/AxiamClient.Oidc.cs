@@ -918,6 +918,7 @@ public sealed partial class AxiamClient
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
+        AddCallback(body, @params.CallbackConfigId, @params.Iss);
         using HttpResponseMessage response = await PostJsonAsync(SsoCompletePath, body, cancellationToken).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.OK)
         {
@@ -926,6 +927,20 @@ public sealed partial class AxiamClient
 
         SsoLoginSuccessResponseWire wire = await ReadOidcJsonAsync<SsoLoginSuccessResponseWire>(response, cancellationToken).ConfigureAwait(false);
         return new SsoCompleteResult(wire.UserId, wire.SessionId, wire.ExpiresIn, wire.RedirectUri);
+    }
+
+    // The two optional members of contract 1.77 (§12.1 rule 12e), as given.
+    private static void AddCallback(IDictionary<string, object?> body, Guid? callbackConfigId, string? iss)
+    {
+        if (callbackConfigId is { } id)
+        {
+            body["callback_config_id"] = id.ToString();
+        }
+
+        if (iss is not null)
+        {
+            body["iss"] = iss;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1068,6 +1083,7 @@ public sealed partial class AxiamClient
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
 
         var body = new Dictionary<string, object?> { ["state"] = @params.State, ["code"] = @params.Code };
+        AddCallback(body, @params.CallbackConfigId, @params.Iss);
         return await CompleteFederationSessionAsync(SsoOAuth2CompletePath, body, "sso_complete_oauth2", cancellationToken).ConfigureAwait(false);
     }
 
