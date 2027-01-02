@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### `ES384` and the DPoP algorithms (contract 1.77, §12.4 rule 1, §21.7.2)
+
+- Access, ID and logout tokens and SETs are verified with `ES384` as well as `EdDSA`, the algorithm
+  taken from the JWK and bound to its key type; a header naming another one is refused. JWKS entries
+  the SDK does not know are ignored.
+- `DpopVerifier` accepts `PS256`, `ES256`, `ES384` and `EdDSA` only, and **refuses a proof whose
+  `alg` header is not its key's**. A `jti` over 256 bytes is refused; its record outlives the
+  freshness window by 5 s, and `InMemoryJtiStore` sweeps at intervals instead of on every claim.
+
 ### Security: the revocation feed and the SSF receiver (contract 1.77, §10.4, §32.7)
 
 - The feed polls in the background, one fetch at a time, with a 5 s timeout; a guard no longer waits

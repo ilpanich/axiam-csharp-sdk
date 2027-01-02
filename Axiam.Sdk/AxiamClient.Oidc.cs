@@ -1588,8 +1588,13 @@ public sealed partial class AxiamClient
             throw IdTokenValidator.SignatureFailureToAuthError(f);
         }
 
-        return IdTokenValidator.Validate(payload!.Value, expectations, DateTimeOffset.UtcNow);
+        return IdTokenValidator.Validate(payload!.Value, expectations, ClaimNow());
     }
+
+    /// <summary>Test seam for the clock the ID and logout token checks read.</summary>
+    internal Func<DateTimeOffset>? ClaimClock { get; set; }
+
+    private DateTimeOffset ClaimNow() => ClaimClock?.Invoke() ?? DateTimeOffset.UtcNow;
 
     private JwksVerifier GetOidcJwksVerifier(string jwksUri)
     {

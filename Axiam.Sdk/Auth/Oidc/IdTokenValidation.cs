@@ -124,11 +124,11 @@ internal static class IdTokenValidator
     internal static AuthError SignatureFailureToAuthError(OidcSignatureFailure failure) => failure switch
     {
         OidcSignatureFailure.InvalidAlg =>
-            BuildError(IdTokenFailureReasons.InvalidAlg, "id_token alg header is not exactly EdDSA"),
+            BuildError(IdTokenFailureReasons.InvalidAlg, "id_token alg header is not EdDSA or ES384, or not the algorithm of its key"),
         OidcSignatureFailure.UnknownKid =>
             BuildError(IdTokenFailureReasons.UnknownKid, "id_token kid is missing or unknown after one JWKS refetch"),
         _ =>
-            BuildError(IdTokenFailureReasons.InvalidSignature, "id_token Ed25519 signature verification failed"),
+            BuildError(IdTokenFailureReasons.InvalidSignature, "id_token signature verification failed"),
     };
 
     /// <summary>

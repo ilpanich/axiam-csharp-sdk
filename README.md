@@ -122,7 +122,7 @@ declarative form; there is no separate code-generation attribute to decline.
 | §8 | AMQP HMAC-SHA256 verify-before-handler, constant-time compare, NEW-4 replay protection (`key_version`/`nonce`/`issued_at`), and the `AxiamAuthzRequester` that verifies the signed `AuthzResponse` (contract 1.68) | `Amqp/Hmac.cs`, `Amqp/AxiamAmqpConsumer.cs`, `Amqp/ReplayGuard.cs`; the signed-response requester (contract 1.68): `Amqp/AxiamAuthzRequester.cs` |
 | §9 | `SemaphoreSlim(1,1)` single-flight refresh, one guard across REST + gRPC | `Auth/RefreshGuard.cs` (shared by `AxiamClient` and `Grpc/AuthInterceptor.cs`) |
 | §10 | `app.UseMiddleware<AxiamAuthMiddleware>()` + `ClaimsPrincipal` injection + policy-based `[Authorize]` | `Axiam.Sdk.AspNetCore/AxiamAuthMiddleware.cs`, `AxiamPolicyHandler.cs`/`AxiamPolicyProvider.cs` |
-| §10.1 | Complete minimum local-verification set: EdDSA-pinned signature (before key lookup), **required** `exp`, honoured `nbf`, asserted `tenant_id`, conditional `iss`, **required** `aud` decision, `sub` and permission-token rules, named 60s clock skew, **rule 9** sender-constrained-token check at the default entry point — all fail-closed | `Auth/JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync`/`ApplyClaimPolicy`, `Auth/SenderConstraintRule.cs`, exercised by `tests/Axiam.Sdk.Tests/Contract101LocalVerificationTests.cs` and `tests/Axiam.Sdk.Tests/Rule9EntryPointTests.cs` |
+| §10.1 | Complete minimum local-verification set: `EdDSA` or `ES384` signature, the algorithm from the key, **required** `exp`, honoured `nbf`, asserted `tenant_id`, conditional `iss`, **required** `aud` decision, `sub` and permission-token rules, named 60s clock skew, **rule 9** sender-constrained-token check at the default entry point — all fail-closed | `Auth/JwksVerifier.VerifyAsync`/`VerifyWithProofsAsync`/`ApplyClaimPolicy`, `Auth/SenderConstraintRule.cs`, exercised by `tests/Axiam.Sdk.Tests/Contract101LocalVerificationTests.cs` and `tests/Axiam.Sdk.Tests/Rule9EntryPointTests.cs` |
 | §10.4 | Optional session-revocation feed poller — off by default, never on the request path once warm, never fails closed, only ever rejects, and never matches a token with no `sid` | `Auth/RevocationFeed.cs` + the `revocationFeed` argument to `Auth/JwksVerifier`, exercised by `tests/Axiam.Sdk.Tests/RevocationFeedTests.cs` |
 | §11 | Declarative `[AxiamAccess(action, resource)]` authorization attribute with scope + route-param resolution; `require_auth`/`require_role` as framework-native `[Authorize]`/`[Authorize(Roles = ...)]` | `Axiam.Sdk.AspNetCore/AxiamAccessAttribute.cs`, `AxiamRequirement.cs`, `AxiamPolicyHandler.cs`/`AxiamPolicyProvider.cs` |
 | §12 | OIDC/SSO relying-party helpers: `OidcDiscoverAsync`/`OidcBegin`/`OidcExchangeAsync`/`OidcRefreshAsync`/`LoginClientCredentialsAsync`/`IntrospectAsync`/`RevokeAsync`/`SsoStartAsync`/`SsoCompleteAsync`/`SsoProvidersAsync`/`SsoStartOauth2Async`/`SsoCompleteOauth2Async`/`SsoCompleteHandoffAsync`; `MapAxiamOidcLogin` ASP.NET Core glue | `AxiamClient.Oidc.cs`, `Auth/Oidc/*.cs`, `Axiam.Sdk.AspNetCore/OidcLoginEndpoints.cs` |
@@ -139,7 +139,7 @@ absent, unparseable, or of the wrong JSON type is a rejection, never a skipped c
 
 | # | Claim | What the verifier does |
 |---|---|---|
-| 1 | signature | Verified against the org-wide JWKS with `alg` pinned to `EdDSA` **before** any `kid` lookup, so `alg: none` and HS-family confusion are rejected without ever consulting a key. |
+| 1 | signature | Verified against the org-wide JWKS with `alg` filtered to `EdDSA`/`ES384` **before** any `kid` lookup and then held to the algorithm of the JWK, so `alg: none` and HS-family confusion are rejected without ever consulting a key. |
 | 2 | `exp` | **Required.** No `exp`, or one that is not a time, is rejected. An absent `exp` is a permanent credential, not an absent constraint. A time (`exp`, `nbf`, `iat`, on every token the SDK judges) is a JSON number from 0 to the year 9999; a fraction is rounded so that the token never lives longer, and `null` or a string is refused. |
 | 3 | `nbf` | Honoured when present; an `nbf` in the future is rejected. An absent `nbf` is valid. |
 | 4 | `tenant_id` | **Required and asserted** against the configured tenant. An absent claim — or an empty configured tenant — is rejected. The JWKS is organization-wide, so a valid signature alone never bounds a token to a tenant. |
@@ -554,7 +554,7 @@ Notes:
 - **`OAuthProtocolError`** (an RFC 6749 `OAuth2ErrorResponse` body) is a sub-type of
   `AuthError` — existing `catch (AuthError ex)` blocks keep working unchanged; it
   additionally exposes `Error`/`ErrorDescription`.
-- **ID-token validation (§12.4)** checks `alg` (EdDSA only), signature (via the same
+- **ID-token validation (§12.4)** checks `alg` (`EdDSA` or `ES384`, as the JWK says), signature (via the same
   JWKS verifier the §10 middleware uses), `iss`, `aud`/`azp`, `exp`/`iat`/`nbf` (±60s
   skew), and `nonce` (an empty expected nonce is refused before the code is spent). Any failure raises `AuthError` with a stable `Reason` — one of
   `invalid_alg`, `unknown_kid`, `invalid_signature`, `invalid_issuer`,
@@ -1432,7 +1432,7 @@ Without a valid `id_token_hint` for the browser's current session, AXIAM (1.9.0)
 to be called.
 
 The verifier is where the security weight sits — the input arrives unsolicited and instructs
-you to terminate a session. It checks the signature (same JWKS path and same EdDSA/`kid`
+you to terminate a session. It checks the signature (same JWKS path and same algorithm and `kid`
 discipline as §12.4: the key is selected by the header's `kid`, which the server puts on every logout token from
 contract 1.69; a token with no `kid`, such as one from an older server, is refused as `unknown_kid`, and `typ`
 (`logout+jwt`) is not checked here, nor are §10.1 rules 10 and 11), `iss`, `aud`, that `events` carries the back-channel-logout key (**the
@@ -2961,8 +2961,8 @@ await receiver.PollAsync(streamId, new SsfPollOptions
 });
 ```
 
-- **Nine checks, in order** (malformed → `typ` → `alg` EdDSA only → `kid` in the configured JWKS →
-  Ed25519 signature → `iss` → `aud` → SET claim rules → replay), each refusal a
+- **Nine checks, in order** (malformed → `typ` → `alg` `EdDSA` or `ES384` → `kid` in the configured JWKS →
+  the JWK's signature → `iss` → `aud` → SET claim rules → replay), each refusal a
   `SetVerificationError` (an `AuthError`) with a typed `FailureReason`. Keys come only from the
   configured `jwks_uri` (or a discovery document whose `issuer` matches); `jwk`/`x5c` headers are
   never honoured. An unknown `kid` costs one JWKS refetch, at most once a minute. A JWKS that cannot

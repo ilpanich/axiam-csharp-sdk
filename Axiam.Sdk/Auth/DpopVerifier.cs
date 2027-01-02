@@ -43,7 +43,7 @@ namespace Axiam.Sdk.Auth;
 /// </para>
 /// <para>
 /// Ed25519 uses BouncyCastle for the same reason <see cref="JwksVerifier"/> does — .NET
-/// still ships no EdDSA. <c>ES256</c> and <c>PS256</c> use the platform's own
+/// still ships no EdDSA. <c>ES256</c>, <c>ES384</c> and <c>PS256</c> use the platform's own
 /// <see cref="ECDsa"/> and <see cref="RSA"/>.
 /// </para>
 /// </remarks>
@@ -59,6 +59,12 @@ public static class DpopVerifier
     /// frames deep is a number nobody ever revisits.
     /// </remarks>
     public static readonly TimeSpan IatLeeway = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a <c>jti</c> record outlives the last instant its proof is fresh.</summary>
+    private static readonly TimeSpan ReplayMargin = TimeSpan.FromSeconds(5);
+
+    /// <summary>The longest <c>jti</c> accepted, in UTF-8 bytes.</summary>
+    private const int MaxJtiBytes = 256;
 
     /// <summary>
     /// RFC 9449 &#167;4.3 private key material, which must never appear in a proof's
@@ -96,7 +102,10 @@ public static class DpopVerifier
     /// </remarks>
     public sealed class InMemoryJtiStore : IJtiStore
     {
+        private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(30);
+
         private readonly ConcurrentDictionary<string, DateTimeOffset> _seen = new();
+        private long _nextSweepTicks;
 
         /// <summary>Record <paramref name="jti"/> as used until <paramref name="expiresAt"/>.</summary>
         /// <param name="jti">The proof's <c>jti</c> claim.</param>
@@ -106,9 +115,11 @@ public static class DpopVerifier
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
 
-            // Prune inline. Entries only ever live for the freshness window, so this stays
-            // small without a background timer.
-            if (_seen.Count > 128)
+            // Prune inline, without a background timer, and at intervals: a scan on every claim
+            // would make each proof cost the whole store. One claimer sweeps; none waits for it.
+            long due = Interlocked.Read(ref _nextSweepTicks);
+            if (now.UtcTicks >= due &&
+                Interlocked.CompareExchange(ref _nextSweepTicks, (now + SweepInterval).UtcTicks, due) == due)
             {
                 foreach (KeyValuePair<string, DateTimeOffset> entry in _seen)
                 {
@@ -250,8 +261,13 @@ public static class DpopVerifier
             }
         }
 
-        // Checks 2 and 3 (second half) — the algorithm is chosen by the KEY's own type,
-        // and the signature must verify under it.
+        // Checks 2 and 3 (second half) — the algorithm is chosen by the KEY's own type, the
+        // header has to name that one, and the signature must verify under it.
+        if (GetString(header, "alg") != AlgorithmOf(jwk))
+        {
+            throw new AuthError("DPoP proof alg header is not the algorithm of its jwk");
+        }
+
         string signingInput = segments[0] + "." + segments[1];
         byte[] signature = Base64UrlDecode(segments[2], "signature");
         if (!VerifySignature(jwk, Encoding.ASCII.GetBytes(signingInput), signature))
@@ -334,17 +350,35 @@ public static class DpopVerifier
         // doing it before the cheap checks would let an attacker burn arbitrary jti values
         // out of the store with proofs that were never going to verify.
         string? jti = GetString(claims, "jti");
-        if (string.IsNullOrEmpty(jti))
+        if (string.IsNullOrEmpty(jti) || Encoding.UTF8.GetByteCount(jti) > MaxJtiBytes)
         {
-            throw new AuthError("DPoP proof is missing a non-empty jti");
+            throw new AuthError($"DPoP proof needs a non-empty jti of at most {MaxJtiBytes} bytes");
         }
 
-        if (!jtiStore.Claim(jti, iat + leeway))
+        if (!jtiStore.Claim(jti, iat + leeway + ReplayMargin))
         {
             throw new AuthError("DPoP proof jti has already been used (replay)");
         }
 
         return jkt;
+    }
+
+    /// <summary>&#167;21.7.2 check 2: the one algorithm each permitted key type is bound to.</summary>
+    /// <exception cref="AuthError">When the key type is outside the four.</exception>
+    private static string AlgorithmOf(JsonElement jwk)
+    {
+        string? kty = GetString(jwk, "kty");
+        string? crv = GetString(jwk, "crv");
+        return (kty, crv) switch
+        {
+            ("OKP", "Ed25519") => "EdDSA",
+            ("EC", "P-256") => "ES256",
+            ("EC", "P-384") => "ES384",
+            ("RSA", _) => "PS256",
+            _ => throw new AuthError(
+                $"DPoP proof key type is not permitted by CONTRACT.md §21.7.2 " +
+                $"(kty={kty ?? "<missing>"}, crv={crv ?? "<missing>"}; permitted: ES256, ES384, EdDSA, PS256)"),
+        };
     }
 
     /// <summary>
@@ -360,7 +394,7 @@ public static class DpopVerifier
     /// <param name="signingInput">The ASCII bytes of <c>header.payload</c>.</param>
     /// <param name="signature">The decoded signature.</param>
     /// <returns><c>true</c> when the signature verifies.</returns>
-    /// <exception cref="AuthError">When the key type is outside the three permitted algorithms.</exception>
+    /// <exception cref="AuthError">When the key is unusable.</exception>
     private static bool VerifySignature(JsonElement jwk, byte[] signingInput, byte[] signature)
     {
         string? kty = GetString(jwk, "kty");
@@ -377,11 +411,13 @@ public static class DpopVerifier
                 return verifier.VerifySignature(signature);
             }
 
-            if (kty == "EC" && crv == "P-256")
+            if (kty == "EC")
             {
+                // AlgorithmOf has already limited the curve to these two.
+                bool p384 = crv == "P-384";
                 using var ecdsa = ECDsa.Create(new ECParameters
                 {
-                    Curve = ECCurve.NamedCurves.nistP256,
+                    Curve = p384 ? ECCurve.NamedCurves.nistP384 : ECCurve.NamedCurves.nistP256,
                     Q = new ECPoint
                     {
                         X = Base64UrlDecode(RequireMember(jwk, "x"), "jwk.x"),
@@ -392,7 +428,7 @@ public static class DpopVerifier
                 // JWS ES256 signatures are raw r||s, which is IEEE P1363 — NOT the DER
                 // encoding VerifyData assumes by default.
                 return ecdsa.VerifyData(
-                    signingInput, signature, HashAlgorithmName.SHA256,
+                    signingInput, signature, p384 ? HashAlgorithmName.SHA384 : HashAlgorithmName.SHA256,
                     DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
             }
 
@@ -421,9 +457,8 @@ public static class DpopVerifier
             throw new AuthError($"DPoP proof jwk is not a usable public key: {ex.Message}");
         }
 
-        throw new AuthError(
-            $"DPoP proof key type is not permitted by CONTRACT.md §21.7.2 " +
-            $"(kty={kty ?? "<missing>"}, crv={crv ?? "<missing>"}; permitted: ES256, EdDSA, PS256)");
+        // Unreachable: AlgorithmOf refuses every other key type before this is called.
+        return false;
     }
 
     /// <summary>

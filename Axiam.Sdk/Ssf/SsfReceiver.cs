@@ -6,8 +6,6 @@ using System.Text.Json.Nodes;
 using Axiam.Sdk.Auth;
 using Axiam.Sdk.Core;
 using Axiam.Sdk.Management;
-using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Crypto.Signers;
 
 namespace Axiam.Sdk.Ssf;
 
@@ -57,7 +55,7 @@ public sealed class SsfReceiver
 
     /// <summary>The key fetch under way, if any. Guarded by <see cref="_jwksLock"/>.</summary>
     private Task? _keyFetch;
-    private Dictionary<string, byte[]>? _keys;
+    private Dictionary<string, VerificationKey>? _keys;
     private DateTimeOffset _fetchedAt;
     private readonly TimeSpan _keyCacheLifetime;
 
@@ -114,9 +112,9 @@ public sealed class SsfReceiver
     /// <remarks>
     /// <para>The order: 1 three base64url parts, JSON-object header and payload
     /// [<c>malformed</c>]; 2 <c>typ</c> <c>secevent+jwt</c> or <c>application/secevent+jwt</c>,
-    /// any case [<c>invalid_type</c>]; 3 <c>alg</c> exactly <c>EdDSA</c> [<c>invalid_key</c>];
+    /// any case [<c>invalid_type</c>]; 3 <c>alg</c> <c>EdDSA</c> or <c>ES384</c>, and the key's own [<c>invalid_key</c>];
     /// 4 the <c>kid</c> in the configured JWKS, one refetch on a miss, at most once a minute
-    /// [<c>invalid_key</c>]; 5 the Ed25519 signature [<c>invalid_key</c>]; 6 <c>iss</c> exactly the
+    /// [<c>invalid_key</c>]; 5 the signature [<c>invalid_key</c>]; 6 <c>iss</c> exactly the
     /// configured issuer [<c>invalid_issuer</c>]; 7 <c>aud</c> equal to, or an array containing,
     /// the audience [<c>invalid_audience</c>]; 8 no <c>exp</c>, no <c>sub</c>, a non-empty
     /// <c>jti</c>, a numeric <c>iat</c> no older than the replay window and at most 300 s ahead, an object <c>sub_id</c>, exactly one <c>events</c> member
@@ -171,9 +169,10 @@ public sealed class SsfReceiver
         }
 
         // 3.
-        if (Str(header, "alg") != "EdDSA")
+        string? alg = Str(header, "alg");
+        if (!VerificationKey.IsAccepted(alg))
         {
-            throw new SetVerificationError(SetFailureReason.InvalidKey, "alg is not EdDSA");
+            throw new SetVerificationError(SetFailureReason.InvalidKey, "alg is not EdDSA or ES384");
         }
 
         // 4.
@@ -183,11 +182,11 @@ public sealed class SsfReceiver
             throw new SetVerificationError(SetFailureReason.InvalidKey, "no kid");
         }
 
-        byte[] key = await KeyForKidAsync(kid, cancellationToken).ConfigureAwait(false)
+        VerificationKey key = await KeyForKidAsync(kid, cancellationToken).ConfigureAwait(false)
             ?? throw new SetVerificationError(SetFailureReason.InvalidKey, "no key for kid in the JWKS");
 
         // 5.
-        if (key.Length != Ed25519PublicKeyParameters.KeySize || !VerifyEd25519(key, parts, signature))
+        if (key.Algorithm != alg || !key.Verify(Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), signature))
         {
             throw new SetVerificationError(SetFailureReason.InvalidKey, "signature does not verify");
         }
@@ -503,7 +502,7 @@ public sealed class SsfReceiver
         return new SsfPollResult(verified, more, refused) { Unjudged = unjudged };
     }
 
-    private async Task<byte[]?> KeyForKidAsync(string kid, CancellationToken cancellationToken)
+    private async Task<VerificationKey?> KeyForKidAsync(string kid, CancellationToken cancellationToken)
     {
         // A cold fill or the refresh of an expired cache, then at most one refetch for an unknown
         // kid. A fetch under way is joined, never repeated; it is no caller's, so a cancelled
@@ -536,7 +535,7 @@ public sealed class SsfReceiver
         Task refetch;
         lock (_jwksLock)
         {
-            if (_keys is not null && _keys.TryGetValue(kid, out byte[]? key))
+            if (_keys is not null && _keys.TryGetValue(kid, out VerificationKey? key))
             {
                 return key;
             }
@@ -560,7 +559,7 @@ public sealed class SsfReceiver
         await refetch.WaitAsync(cancellationToken).ConfigureAwait(false);
         lock (_jwksLock)
         {
-            return _keys is not null && _keys.TryGetValue(kid, out byte[]? key) ? key : null;
+            return _keys is not null && _keys.TryGetValue(kid, out VerificationKey? key) ? key : null;
         }
     }
 
@@ -605,16 +604,16 @@ public sealed class SsfReceiver
             ? RequireSecure("jwks_uri", direct)
             : await DiscoverJwksUriAsync(cancellationToken).ConfigureAwait(false);
         JsonElement document = await GetJsonAsync(_jwksUri, "SSF JWKS", cancellationToken).ConfigureAwait(false);
-        var keys = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var keys = new Dictionary<string, VerificationKey>(StringComparer.Ordinal);
         if (document.ValueKind == JsonValueKind.Object && document.TryGetProperty("keys", out JsonElement list) &&
             list.ValueKind == JsonValueKind.Array)
         {
             foreach (JsonElement jwk in list.EnumerateArray())
             {
-                if (jwk.ValueKind == JsonValueKind.Object && JwksVerifier.IsSigningKey(jwk) &&
-                    Str(jwk, "kid") is { } kid && Str(jwk, "x") is { } x && TryB64(x, out byte[] raw))
+                if (jwk.ValueKind == JsonValueKind.Object && VerificationKey.TryRead(jwk) is { } key &&
+                    Str(jwk, "kid") is { } kid)
                 {
-                    keys[kid] = raw;
+                    keys[kid] = key;
                 }
             }
         }
@@ -685,15 +684,6 @@ public sealed class SsfReceiver
         }
 
         return raw;
-    }
-
-    private static bool VerifyEd25519(byte[] key, string[] parts, byte[] signature)
-    {
-        byte[] input = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
-        var verifier = new Ed25519Signer();
-        verifier.Init(forSigning: false, new Ed25519PublicKeyParameters(key));
-        verifier.BlockUpdate(input, 0, input.Length);
-        return verifier.VerifySignature(signature);
     }
 
     private static string? Str(JsonElement obj, string name) =>

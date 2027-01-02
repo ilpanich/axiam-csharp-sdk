@@ -185,9 +185,6 @@ public sealed class JwksVerifier
     /// </summary>
     public bool AcceptPermissionTokens { get; init; }
 
-    /// <summary>The algorithms accepted, fixed at compile time (CONTRACT.md &#167;12.4 rule 1).</summary>
-    private const string Algorithm = "EdDSA";
-
     /// <summary>
     /// The optional CONTRACT.md &#167;10.4 revocation feed. <c>null</c> — the default — is
     /// the feature off, which is what every integration built before contract 1.44 gets on
@@ -195,7 +192,7 @@ public sealed class JwksVerifier
     /// </summary>
     private readonly RevocationFeed? _revocationFeed;
 
-    private Dictionary<string, byte[]> _keysByKid = new();
+    private Dictionary<string, VerificationKey> _keysByKid = new();
     private DateTimeOffset _fetchedAt = DateTimeOffset.MinValue;
 
     /// <summary>
@@ -208,6 +205,10 @@ public sealed class JwksVerifier
     /// <summary>UTC ticks of the last re-fetch caused by an unknown <c>kid</c>; -1 = never.
     /// A <c>long</c> so it can be read without tearing.</summary>
     private long _lastUnknownKidRefetchTicks = -1;
+
+    /// <summary>Test seam for the clock the claim checks read. <c>null</c>, the only production
+    /// value, is the wall clock.</summary>
+    internal Func<DateTimeOffset>? ClaimClock { get; set; }
 
     private DateTimeOffset CacheNow() => CacheClock?.Invoke() ?? DateTimeOffset.UtcNow;
 
@@ -480,7 +481,7 @@ public sealed class JwksVerifier
             // (alg-confusion defense, T-21-06).
             if (!header.RootElement.TryGetProperty("alg", out JsonElement algEl) ||
                 algEl.ValueKind != JsonValueKind.String ||
-                algEl.GetString() != Algorithm)
+                !VerificationKey.IsAccepted(algEl.GetString()))
             {
                 return null;
             }
@@ -503,16 +504,13 @@ public sealed class JwksVerifier
                 return null;
 
             await EnsureFreshAsync(kid, cancellationToken).ConfigureAwait(false);
-            if (!TryGetHeldKey(kid, out byte[]? rawPublicKey))
-                return null; // unknown kid even after the one refetch attempt above, or the stale bound has passed
+            if (!TryGetHeldKey(kid, out VerificationKey? key) || key!.Algorithm != algEl.GetString())
+                return null; // unknown kid after the one refetch, past the stale bound, or not the key's algorithm
 
             byte[] signingInput = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
             byte[] signature = Base64UrlDecode(parts[2]);
 
-            var verifier = new Ed25519Signer();
-            verifier.Init(forSigning: false, new Ed25519PublicKeyParameters(rawPublicKey));
-            verifier.BlockUpdate(signingInput, 0, signingInput.Length);
-            if (!verifier.VerifySignature(signature))
+            if (!key.Verify(signingInput, signature))
                 return null;
 
             byte[] payloadJson = Base64UrlDecode(parts[1]);
@@ -613,7 +611,7 @@ public sealed class JwksVerifier
             // (alg-confusion defense, §12.4 rule 1, mirrors VerifyAsync above).
             if (!header.RootElement.TryGetProperty("alg", out JsonElement algEl) ||
                 algEl.ValueKind != JsonValueKind.String ||
-                algEl.GetString() != Algorithm)
+                !VerificationKey.IsAccepted(algEl.GetString()))
             {
                 return (null, OidcSignatureFailure.InvalidAlg);
             }
@@ -629,18 +627,20 @@ public sealed class JwksVerifier
             string kid = kidEl.GetString()!;
 
             await EnsureFreshAsync(kid, cancellationToken).ConfigureAwait(false);
-            if (!TryGetHeldKey(kid, out byte[]? rawPublicKey))
+            if (!TryGetHeldKey(kid, out VerificationKey? key))
             {
                 return (null, OidcSignatureFailure.UnknownKid); // still unknown after the one refetch, or past the stale bound
+            }
+
+            if (key!.Algorithm != algEl.GetString())
+            {
+                return (null, OidcSignatureFailure.InvalidAlg);
             }
 
             byte[] signingInput = Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}");
             byte[] signature = Base64UrlDecode(parts[2]);
 
-            var verifier = new Ed25519Signer();
-            verifier.Init(forSigning: false, new Ed25519PublicKeyParameters(rawPublicKey));
-            verifier.BlockUpdate(signingInput, 0, signingInput.Length);
-            if (!verifier.VerifySignature(signature))
+            if (!key.Verify(signingInput, signature))
             {
                 return (null, OidcSignatureFailure.InvalidSignature);
             }
@@ -716,7 +716,7 @@ public sealed class JwksVerifier
             return false;
         }
 
-        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long now = (ClaimClock?.Invoke() ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
         long leeway = (long)ClockSkewLeeway.TotalSeconds;
 
         // Rule 2 — exp: REQUIRED. Absent, or present but not a JSON number in range, is a
@@ -958,16 +958,6 @@ public sealed class JwksVerifier
         };
 
     /// <summary>
-    /// CONTRACT.md &#167;12.4 rule 1: an Ed25519 key whose <c>alg</c> is <c>EdDSA</c>, or absent. An
-    /// <c>alg</c> member that is present and anything else — <c>""</c>, <c>null</c> and a non-string
-    /// included — is not "unspecified": the key verifies nothing.
-    /// </summary>
-    internal static bool IsSigningKey(JsonElement jwk) =>
-        jwk.TryGetProperty("kty", out JsonElement kty) && kty.ValueKind == JsonValueKind.String && kty.GetString() == "OKP" &&
-        jwk.TryGetProperty("crv", out JsonElement crv) && crv.ValueKind == JsonValueKind.String && crv.GetString() == "Ed25519" &&
-        (!jwk.TryGetProperty("alg", out JsonElement alg) || (alg.ValueKind == JsonValueKind.String && alg.GetString() == Algorithm));
-
-    /// <summary>
     /// Refreshes the JWKS document when the cache is past its TTL OR <paramref name="unknownKid"/>
     /// is not already known — at most once per <see cref="VerifyAsync"/> call (no retry
     /// loop), and for an unknown <c>kid</c> on a fresh cache at most once per
@@ -1114,7 +1104,7 @@ public sealed class JwksVerifier
                 keysEl.ValueKind != JsonValueKind.Array)
                 return false;
 
-            var map = new Dictionary<string, byte[]>();
+            var map = new Dictionary<string, VerificationKey>();
             int validJwks = 0;
             foreach (JsonElement entry in keysEl.EnumerateArray())
             {
@@ -1122,17 +1112,10 @@ public sealed class JwksVerifier
                     !entry.TryGetProperty("kty", out JsonElement kty) || kty.ValueKind != JsonValueKind.String)
                     continue;
                 validJwks++;
-                if (!IsSigningKey(entry) ||
-                    !entry.TryGetProperty("kid", out JsonElement kid) || kid.ValueKind != JsonValueKind.String ||
-                    !entry.TryGetProperty("x", out JsonElement x) || x.ValueKind != JsonValueKind.String)
-                    continue; // not an EdDSA key, or unusable
-                try
+                if (VerificationKey.TryRead(entry) is { } key &&
+                    entry.TryGetProperty("kid", out JsonElement kid) && kid.ValueKind == JsonValueKind.String)
                 {
-                    map[kid.GetString()!] = Base64UrlDecode(x.GetString()!); // raw 32-byte Ed25519 public key
-                }
-                catch (FormatException)
-                {
-                    // an unusable key is skipped; it still counted as a JWK
+                    map[kid.GetString()!] = key; // any other entry is skipped; it still counted as a JWK
                 }
             }
 
@@ -1182,13 +1165,13 @@ public sealed class JwksVerifier
     /// has passed: while no refresh has succeeded, held keys verify until exactly TTL + <see cref="StaleBound"/>
     /// after the last successful fetch and not after, whatever the cause and however many attempts failed.
     /// </summary>
-    private bool TryGetHeldKey(string kid, out byte[]? rawPublicKey)
+    private bool TryGetHeldKey(string kid, out VerificationKey? key)
     {
-        rawPublicKey = null;
+        key = null;
         TimeSpan age = CacheNow() - _fetchedAt;
         if (age < TimeSpan.Zero || age > _cacheTtl + StaleBound)
             return false; // past the bound, or the clock stepped backwards: never extend a held key's life
-        return _keysByKid.TryGetValue(kid, out rawPublicKey);
+        return _keysByKid.TryGetValue(kid, out key);
     }
 
     private bool CacheExpired()

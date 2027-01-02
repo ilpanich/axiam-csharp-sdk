@@ -663,7 +663,7 @@ public sealed partial class AxiamClient
             throw new AuthError("logout token names neither sid nor sub, so it identifies no session");
         }
 
-        long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        long nowSec = ClaimNow().ToUnixTimeSeconds();
         long skew = _oidcClockSkewSeconds;
         long? exp = TimeClaim(claims, "exp");
         long? iat = TimeClaim(claims, "iat");
