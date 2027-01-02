@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   while the credentials of its next request are attached; that one request could go out as the new user.
 - The SSO completions on a closed view of an open client no longer end a sign-in of that client.
 
+### Security
+
+- A management call that takes its organization or tenant id from the session goes out only under that
+  session's credentials, and fails locally with an `AuthError` if the session changed in between
+  (contract §27.4 rule 3, R-29). `OpaqueEnrollmentForSelfAsync` does the same with the principal's tenant.
+
 ### UMA Protection API (contract 1.77, §20.2 rule 1)
 
 - The PAT is the only credential of a Protection API call. On a signed-in client the session token

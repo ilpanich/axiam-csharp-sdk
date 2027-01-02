@@ -65,10 +65,12 @@ internal sealed class ManagementTransport
     /// <summary>The client's per-request deadline.</summary>
     internal TimeSpan RequestTimeout => _options.RequestTimeout;
 
-    /// <summary>The organization UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
+    /// <summary>The organization UUID §27.4 rule 3 interpolates, or <c>null</c>. Reading one of the session's
+    /// holds the calling operation to that session.</summary>
     internal Guid? ResolvedOrgId => _resolvedOrgId();
 
-    /// <summary>The tenant UUID §27.4 rule 3 interpolates, or <c>null</c>.</summary>
+    /// <summary>The tenant UUID §27.4 rule 3 interpolates, or <c>null</c>. Reading it holds the calling
+    /// operation to the session it came from.</summary>
     internal Guid? ResolvedTenantId => _resolvedTenantId();
 
     /// <summary>Drops the token the client keeps when it belongs to <paramref name="account"/>.</summary>

@@ -146,7 +146,7 @@ public sealed class SessionMatrixTests
         return client;
     }
 
-    private static T Field<T>(object target, string name) =>
+    internal static T Field<T>(object target, string name) =>
         (T)target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(target)!;
 
     private static CookieContainer Jar(AxiamClient client) => Field<CookieContainer>(client, "_cookieContainer");

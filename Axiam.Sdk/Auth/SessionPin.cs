@@ -28,6 +28,16 @@ internal sealed class SessionPin : IDisposable
         return pin;
     }
 
+    /// <summary>
+    /// Ties the rest of the calling async method to the session of <paramref name="generation"/>, captured before
+    /// an id was read from that session: the id goes out only under its credentials (&#167;27.4 rule 3).
+    /// </summary>
+    internal static void Hold(RefreshGuard guard, int generation)
+    {
+        _ = Open(); // ends with the calling method's flow
+        Check(guard, generation);
+    }
+
     /// <summary>Lifts the pin while the caller's own code runs: its calls are not part of the operation.</summary>
     internal static async Task OutsideAsync(Func<Task> callersCode)
     {

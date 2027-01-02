@@ -120,6 +120,19 @@ public sealed partial class AxiamClient : IDisposable
     private SessionIds? CurrentSessionIds() =>
         Volatile.Read(ref _disposed) != 0 ? null : ReadSessionIds(CurrentAccessToken) ?? _session.Ids;
 
+    /// <summary><see cref="CurrentSessionIds"/> for a request: holds the calling operation to that session.</summary>
+    private SessionIds? HoldSessionIds()
+    {
+        int generation = _refreshGuard.Generation; // first: an id read after a change is then refused, not sent
+        SessionIds? ids = CurrentSessionIds();
+        if (ids is not null)
+        {
+            SessionPin.Hold(_refreshGuard, generation);
+        }
+
+        return ids;
+    }
+
     /// <summary>Whether a session whose access cookie has expired can still be refreshed.</summary>
     // The message handler does the cookies; the jar object stays the transport's own.
     private static void DisableTransportCookies(HttpMessageHandler transport)
@@ -1519,6 +1532,7 @@ public sealed partial class AxiamClient : IDisposable
         CancellationToken cancellationToken = default)
     {
         EnsureNotDisposed();
+        int generation = _refreshGuard.Generation; // before the tenant is read from that session
         if (_session.PrincipalTenantId is not { } stored || !Guid.TryParse(stored, out Guid principalTenantId))
         {
             // FromMessage, not `new`: the constructor is protected so that FromResponse
@@ -1529,20 +1543,25 @@ public sealed partial class AxiamClient : IDisposable
                 + "registration record for your own password");
         }
 
-        return EnrollAsync(password, principalTenantId, cancellationToken);
+        return EnrollAsync(password, principalTenantId, cancellationToken, generation);
     }
 
     /// <summary>
     /// The shared body of the two enrolment methods; they differ only in the tenant the record
-    /// is sealed against.
+    /// is sealed against, and in the session that tenant was taken from.
     /// </summary>
     private async Task<OpaqueEnrollment> EnrollAsync(
         char[] password,
         Guid? principalTenantId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? generation = null)
     {
         EnsureNotDisposed();
         ArgumentNullException.ThrowIfNull(password);
+        if (generation is { } own)
+        {
+            SessionPin.Hold(_refreshGuard, own);
+        }
 
         using RegistrationExchange exchange = OpaqueProtocol.StartRegistration(password);
 
