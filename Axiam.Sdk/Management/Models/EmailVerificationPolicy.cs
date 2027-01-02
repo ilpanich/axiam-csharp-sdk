@@ -17,16 +17,14 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record EmailVerificationPolicy
 {
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c> applies.
+    /// Hours an unverified account may still sign in with a password, never above the
+    /// deployment's <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c>.
     /// </summary>
     [JsonPropertyName("email_verification_grace_period_hours")]
     public required int EmailVerificationGracePeriodHours { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: password sign-in
-    /// refuses an unverified account after the deployment's
-    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c>, whatever this says.
+    /// Whether password sign-in refuses an unverified account once the grace period has passed.
     /// </summary>
     [JsonPropertyName("email_verification_required")]
     public required bool EmailVerificationRequired { get; init; }

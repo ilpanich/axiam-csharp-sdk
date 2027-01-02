@@ -32,7 +32,7 @@ public sealed record UpdateScopeRequest
     public string? Description { get; init; }
 
     /// <summary>
-    /// the server's name field
+    /// At most 256 bytes of UTF-8.
     /// </summary>
     [JsonPropertyName("name")]
     public string? Name { get; init; }

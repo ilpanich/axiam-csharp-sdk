@@ -164,4 +164,70 @@ public sealed class AuditApi
     public Task<IReadOnlyList<AuditLogEntry>> ListSystemAllAsync(string? actorId = null, string? action = null, string? outcome = null, string? resourceId = null, string? from = null, string? to = null, PageRequest? start = null, CancellationToken cancellationToken = default) =>
         ManagementSupport.CollectPagesAsync(start, window =>
             ListSystemAsync(actorId: actorId, action: action, outcome: outcome, resourceId: resourceId, from: from, to: to, page: window, cancellationToken: cancellationToken));
+
+    /// <summary>
+    /// Compares the tenant's audit log with its signatures: names every signed entry that was
+    /// changed or deleted, every entry that was inserted, and every signed batch that was
+    /// changed or removed. One call looks at a bounded part; pass <c>next_cursor</c> back as
+    /// <c>cursor</c> for the next. Not seen: a change of who acted, on what and from where,
+    /// which the signatures leave out for the right to erasure, and the removal of the newest
+    /// batches, which <c>head</c> shows against an earlier answer. Requires
+    /// <c>audit_logs:list</c>. The answer holds ids, times and counts of entries that
+    /// permission reads in full, so it has none of its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>GET /api/v1/audit-logs/verify</c>.
+    /// </para>
+    /// </remarks>
+    /// <param name="from">the optional from filter, or <c>null</c> to omit it.</param>
+    /// <param name="to">the optional to filter, or <c>null</c> to omit it.</param>
+    /// <param name="cursor">the optional cursor filter, or <c>null</c> to omit it.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<AuditVerification> VerifyAsync(string? from = null, string? to = null, string? cursor = null, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/audit-logs/verify";
+        Dictionary<string, string?> query = new Dictionary<string, string?>(StringComparer.Ordinal) { ["from"] = from, ["to"] = to, ["cursor"] = cursor };
+        JsonElement? node = await _transport.SendAsync(
+            "audit.verify",
+            HttpMethod.Get,
+            "/api/v1/audit-logs/verify",
+            path,
+            query,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<AuditVerification>("audit.verify", node);
+    }
+
+    /// <summary>
+    /// As <c>GET /api/v1/audit-logs/verify</c>, for the system entries of the caller's
+    /// organization, with the access rules of <c>GET /api/v1/audit-logs/system</c>. The system
+    /// entries that name no organization are verified on the server, with <c>axiam-server
+    /// verify-audit</c>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Issues <c>GET /api/v1/audit-logs/system/verify</c>.
+    /// </para>
+    /// </remarks>
+    /// <param name="from">the optional from filter, or <c>null</c> to omit it.</param>
+    /// <param name="to">the optional to filter, or <c>null</c> to omit it.</param>
+    /// <param name="cursor">the optional cursor filter, or <c>null</c> to omit it.</param>
+    /// <param name="cancellationToken">cancels the request.</param>
+    /// <returns>the server response</returns>
+    public async Task<AuditVerification> VerifySystemAsync(string? from = null, string? to = null, string? cursor = null, CancellationToken cancellationToken = default)
+    {
+        string path = $"/api/v1/audit-logs/system/verify";
+        Dictionary<string, string?> query = new Dictionary<string, string?>(StringComparer.Ordinal) { ["from"] = from, ["to"] = to, ["cursor"] = cursor };
+        JsonElement? node = await _transport.SendAsync(
+            "audit.verify_system",
+            HttpMethod.Get,
+            "/api/v1/audit-logs/system/verify",
+            path,
+            query,
+            null,
+            cancellationToken).ConfigureAwait(false);
+        return ManagementSupport.Decode<AuditVerification>("audit.verify_system", node);
+    }
 }

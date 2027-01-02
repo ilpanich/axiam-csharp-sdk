@@ -17,10 +17,11 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record CreatePgpKeyRequest
 {
     /// <summary>
-    /// the server's algorithm field
+    /// <c>Rsa4096</c> when omitted. <c>Ed25519</c> can still be chosen, but NIST disallows it
+    /// for new signatures after 2027-12-31.
     /// </summary>
     [JsonPropertyName("algorithm")]
-    public required PgpKeyAlgorithm Algorithm { get; init; }
+    public PgpKeyAlgorithm? Algorithm { get; init; }
 
     /// <summary>
     /// Email for the OpenPGP User ID.

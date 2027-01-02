@@ -865,7 +865,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "{\"cert_type\": \"User\", \"created_at\": \"2026-08-26T00:00:00Z\", \"fingerprint\": \"example\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"issuer_ca_id\": \"11111111-1111-4111-8111-111111111111\", \"key_algorithm\": \"Rsa4096\", \"metadata\": null, \"not_after\": \"2026-08-26T00:00:00Z\", \"not_before\": \"2026-08-26T00:00:00Z\", \"private_key_pem\": \"example\", \"public_cert_pem\": \"example\", \"status\": \"Active\", \"subject\": \"example\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\"}";
         Mount("POST", $"/api/v1/certificates", 201, body);
-        var result = await Client.Management.Certificates.GenerateAsync(body: new CreateCertificateRequest { CertType = CertificateType.User, IssuerCaId = ExampleId, KeyAlgorithm = KeyAlgorithm.Rsa4096, Subject = "example", ValidityDays = 1 });
+        var result = await Client.Management.Certificates.GenerateAsync(body: new CreateCertificateRequest { CertType = CertificateType.User, IssuerCaId = ExampleId, Subject = "example" });
         AssertDecodedEveryField(result, body);
     }
 
@@ -875,7 +875,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "{\"cert_type\": \"User\", \"created_at\": \"2026-08-26T00:00:00Z\", \"fingerprint\": \"example\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"issuer_ca_id\": \"11111111-1111-4111-8111-111111111111\", \"key_algorithm\": \"Rsa4096\", \"metadata\": null, \"not_after\": \"2026-08-26T00:00:00Z\", \"not_before\": \"2026-08-26T00:00:00Z\", \"public_cert_pem\": \"example\", \"status\": \"Active\", \"subject\": \"example\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\"}";
         Mount("POST", $"/api/v1/certificates/sign-csr", 201, body);
-        var result = await Client.Management.Certificates.SignCsrAsync(body: new SignCertificateCsrRequest { CertType = CertificateType.User, CsrPem = "example", IssuerCaId = ExampleId, ValidityDays = 1 });
+        var result = await Client.Management.Certificates.SignCsrAsync(body: new SignCertificateCsrRequest { CertType = CertificateType.User, CsrPem = "example", IssuerCaId = ExampleId });
         AssertDecodedEveryField(result, body);
     }
 
@@ -1022,7 +1022,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     {
         string body = "{\"algorithm\": \"Rsa4096\", \"created_at\": \"2026-08-26T00:00:00Z\", \"fingerprint\": \"example\", \"id\": \"11111111-1111-4111-8111-111111111111\", \"name\": \"example\", \"public_key_armored\": \"example\", \"purpose\": \"AuditSigning\", \"status\": \"Active\", \"tenant_id\": \"11111111-1111-4111-8111-111111111111\"}";
         Mount("POST", $"/api/v1/pgp-keys", 201, body);
-        var result = await Client.Management.PgpKeys.GenerateAsync(body: new CreatePgpKeyRequest { Algorithm = PgpKeyAlgorithm.Rsa4096, Email = "example", Name = "example", Purpose = PgpKeyPurpose.AuditSigning });
+        var result = await Client.Management.PgpKeys.GenerateAsync(body: new CreatePgpKeyRequest { Email = "example", Name = "example", Purpose = PgpKeyPurpose.AuditSigning });
         AssertDecodedEveryField(result, body);
     }
 
@@ -1203,7 +1203,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_ListConfigs()
     {
-        string body = "{\"items\": [{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}], \"total\": 1, \"offset\": 0, \"limit\": 200}";
+        string body = "{\"items\": [{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"enforce_idp_issuer\": true, \"extra_acs_urls\": [], \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"shared_callback_url\": true, \"shared_callback_url_available\": true, \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}], \"total\": 1, \"offset\": 0, \"limit\": 200}";
         Mount("GET", $"/api/v1/federation-configs", 200, body);
         var result = await Client.Management.Federation.ListConfigsAsync(page: PageRequest.Of(50));
         string item = JsonDocument.Parse(body).RootElement.GetProperty("items")[0].GetRawText();
@@ -1216,7 +1216,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_CreateConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"enforce_idp_issuer\": true, \"extra_acs_urls\": [], \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"shared_callback_url\": true, \"shared_callback_url_available\": true, \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("POST", $"/api/v1/federation-configs", 201, body);
         var result = await Client.Management.Federation.CreateConfigAsync(body: new CreateFederationConfigRequest { ClientId = "example", ClientSecret = Sensitive<string>.Wrap("example"), Protocol = "example", Provider = "example" });
         AssertDecodedEveryField(result, body);
@@ -1226,7 +1226,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_GetConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"enforce_idp_issuer\": true, \"extra_acs_urls\": [], \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"shared_callback_url\": true, \"shared_callback_url_available\": true, \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("GET", $"/api/v1/federation-configs/{ExampleId}", 200, body);
         var result = await Client.Management.Federation.GetConfigAsync(id: ExampleId);
         AssertDecodedEveryField(result, body);
@@ -1236,7 +1236,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
     [Fact]
     public async Task Federation_UpdateConfig()
     {
-        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
+        string body = "{\"allow_sha1_signatures\": true, \"allow_tenant_inheritance\": true, \"allowed_algorithms\": [], \"allowed_issuer_tenants\": [], \"attribute_map\": null, \"client_id\": \"example\", \"created_at\": \"2026-08-26T00:00:00Z\", \"effective_scopes\": [], \"enabled\": true, \"enforce_idp_issuer\": true, \"extra_acs_urls\": [], \"has_bundled_mark\": true, \"id\": \"11111111-1111-4111-8111-111111111111\", \"manages_accounts\": true, \"mints_client_secret\": true, \"native_login\": {\"client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1}, \"pkce_required\": true, \"protocol\": \"example\", \"provider\": \"example\", \"provider_kind\": \"example\", \"scopes\": [], \"shared_callback_url\": true, \"shared_callback_url_available\": true, \"tenant_id\": \"11111111-1111-4111-8111-111111111111\", \"token_exchange\": {\"accepted_audiences\": [], \"allowed_client_ids\": [], \"enabled\": true, \"max_token_age_secs\": 1, \"scope_map\": {}, \"single_use\": true, \"subject_mapping\": \"example\"}, \"updated_at\": \"2026-08-26T00:00:00Z\"}";
         Mount("PUT", $"/api/v1/federation-configs/{ExampleId}", 200, body);
         var result = await Client.Management.Federation.UpdateConfigAsync(id: ExampleId, body: new UpdateFederationConfigRequest { ClientSecret = Sensitive<string>.Wrap("example") });
         AssertDecodedEveryField(result, body);
@@ -2130,6 +2130,26 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         await Client.Management.Audit.ListSystemAllAsync(actorId: null, action: null, outcome: null, resourceId: null, from: null, to: null);
     }
 
+    /// <summary>Exercises audit.verify.</summary>
+    [Fact]
+    public async Task Audit_Verify()
+    {
+        string body = "{\"batches_verified\": 1, \"findings\": [], \"rows_aged_out\": 1, \"rows_pending\": 1, \"rows_verified\": 1, \"signing_enabled\": true}";
+        Mount("GET", $"/api/v1/audit-logs/verify", 200, body);
+        var result = await Client.Management.Audit.VerifyAsync(from: null, to: null, cursor: null);
+        AssertDecodedEveryField(result, body);
+    }
+
+    /// <summary>Exercises audit.verify_system.</summary>
+    [Fact]
+    public async Task Audit_VerifySystem()
+    {
+        string body = "{\"batches_verified\": 1, \"findings\": [], \"rows_aged_out\": 1, \"rows_pending\": 1, \"rows_verified\": 1, \"signing_enabled\": true}";
+        Mount("GET", $"/api/v1/audit-logs/system/verify", 200, body);
+        var result = await Client.Management.Audit.VerifySystemAsync(from: null, to: null, cursor: null);
+        AssertDecodedEveryField(result, body);
+    }
+
     /// <summary>Exercises privacy.request_export.</summary>
     [Fact]
     public async Task Privacy_RequestExport()
@@ -2470,6 +2490,8 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
         {
             "audit.list",
             "audit.list_system",
+            "audit.verify",
+            "audit.verify_system",
             "ca_certificates.generate",
             "ca_certificates.generate_signing_ca",
             "ca_certificates.get",
@@ -2685,7 +2707,7 @@ public sealed class ManagementSurfaceGeneratedTests : ManagementTestBase
             "webhooks.list",
             "webhooks.update",
         };
-        Assert.Equal(216, exercised.Length);
+        Assert.Equal(218, exercised.Length);
         Assert.Equal(ExpectedSurface(), exercised);
     }
 }

@@ -143,6 +143,32 @@ public sealed class ManagementSparseBodiesGeneratedTests
     }
 
     /// <summary>
+    /// &#167;27.4 rule 5 for FactorProof: each property sets exactly its own key.
+    /// </summary>
+    [Fact]
+    public void FactorProofSendsOnlyWhatWasSet()
+    {
+        AssertKeys(
+            new FactorProof { Response = JsonDocument.Parse("{}").RootElement },
+            "response");
+        AssertKeys(
+            new FactorProof { StateToken = Sensitive<string>.Wrap("example") },
+            "state_token");
+        AssertKeys(
+            new FactorProof { TotpCode = Sensitive<string>.Wrap("example") },
+            "totp_code");
+        AssertKeys(
+            new FactorProof
+            {
+                Response = JsonDocument.Parse("{}").RootElement,
+                StateToken = Sensitive<string>.Wrap("example"),
+                TotpCode = Sensitive<string>.Wrap("example"),
+            },
+            "response", "state_token", "totp_code");
+        AssertKeys(new FactorProof());
+    }
+
+    /// <summary>
     /// &#167;27.4 rule 5 for NativeLoginTrustRequest: each property sets exactly its own key.
     /// </summary>
     [Fact]
@@ -572,6 +598,15 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateFederationConfigRequest { Enabled = true },
             "enabled");
         AssertKeys(
+            new UpdateFederationConfigRequest { EnforceIdpIssuer = true },
+            "enforce_idp_issuer");
+        AssertKeys(
+            new UpdateFederationConfigRequest { ExtraAcsUrls = Array.Empty<string>() },
+            "extra_acs_urls");
+        AssertKeys(
+            new UpdateFederationConfigRequest { IdpEntityId = JsonNullable<string>.Of("example") },
+            "idp_entity_id");
+        AssertKeys(
             new UpdateFederationConfigRequest { IdpMetadataSigningCertPem = JsonNullable<string>.Of("example") },
             "idp_metadata_signing_cert_pem");
         AssertKeys(
@@ -599,6 +634,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateFederationConfigRequest { Scopes = Array.Empty<string>() },
             "scopes");
         AssertKeys(
+            new UpdateFederationConfigRequest { SharedCallbackUrl = true },
+            "shared_callback_url");
+        AssertKeys(
             new UpdateFederationConfigRequest { TokenEndpoint = JsonNullable<string>.Of("example") },
             "token_endpoint");
         AssertKeys(
@@ -622,6 +660,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 ClientId = "example",
                 ClientSecret = Sensitive<string>.Wrap("example"),
                 Enabled = true,
+                EnforceIdpIssuer = true,
+                ExtraAcsUrls = Array.Empty<string>(),
+                IdpEntityId = JsonNullable<string>.Of("example"),
                 IdpMetadataSigningCertPem = JsonNullable<string>.Of("example"),
                 IdpSigningCertPem = JsonNullable<string>.Of("example"),
                 ManagesAccounts = true,
@@ -631,6 +672,7 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 ProviderSlug = JsonNullable<string>.Of("example"),
                 RequirePkce = true,
                 Scopes = Array.Empty<string>(),
+                SharedCallbackUrl = true,
                 TokenEndpoint = JsonNullable<string>.Of("example"),
                 TokenExchange = new TokenExchangeTrustRequest {  },
                 UserinfoEndpoint = JsonNullable<string>.Of("example"),
@@ -638,9 +680,10 @@ public sealed class ManagementSparseBodiesGeneratedTests
             "allow_sha1_signatures", "allow_tenant_inheritance", "allowed_algorithms",
             "allowed_issuer_tenants", "apple_key_id", "apple_team_id", "attribute_map",
             "authorization_endpoint", "button_icon", "client_id", "client_secret",
-            "enabled", "idp_metadata_signing_cert_pem", "idp_signing_cert_pem",
-            "manages_accounts", "metadata_url", "native_login", "provider",
-            "provider_slug", "require_pkce", "scopes", "token_endpoint", "token_exchange",
+            "enabled", "enforce_idp_issuer", "extra_acs_urls", "idp_entity_id",
+            "idp_metadata_signing_cert_pem", "idp_signing_cert_pem", "manages_accounts",
+            "metadata_url", "native_login", "provider", "provider_slug", "require_pkce",
+            "scopes", "shared_callback_url", "token_endpoint", "token_exchange",
             "userinfo_endpoint");
         AssertKeys(new UpdateFederationConfigRequest());
         // §27.4 rule 5: an explicit null is sent as null, not omitted.
@@ -655,6 +698,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
         // §27.4 rule 5: an explicit null is sent as null, not omitted.
         AssertJson(new UpdateFederationConfigRequest { ButtonIcon = JsonNullable<string>.Null },
             "{\"button_icon\":null}");
+        // §27.4 rule 5: an explicit null is sent as null, not omitted.
+        AssertJson(new UpdateFederationConfigRequest { IdpEntityId = JsonNullable<string>.Null },
+            "{\"idp_entity_id\":null}");
         // §27.4 rule 5: an explicit null is sent as null, not omitted.
         AssertJson(new UpdateFederationConfigRequest { IdpMetadataSigningCertPem = JsonNullable<string>.Null },
             "{\"idp_metadata_signing_cert_pem\":null}");
@@ -784,6 +830,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             new UpdateOAuth2ClientRequest { GrantTypes = Array.Empty<string>() },
             "grant_types");
         AssertKeys(
+            new UpdateOAuth2ClientRequest { IdTokenSignedResponseAlg = "example" },
+            "id_token_signed_response_alg");
+        AssertKeys(
             new UpdateOAuth2ClientRequest { Jwks = "example" },
             "jwks");
         AssertKeys(
@@ -840,6 +889,7 @@ public sealed class ManagementSparseBodiesGeneratedTests
                 DpopBoundAccessTokens = true,
                 DpopRequireNonce = true,
                 GrantTypes = Array.Empty<string>(),
+                IdTokenSignedResponseAlg = "example",
                 Jwks = "example",
                 JwksUri = "example",
                 Name = "example",
@@ -859,8 +909,9 @@ public sealed class ManagementSparseBodiesGeneratedTests
             "backchannel_client_notification_endpoint", "backchannel_logout_uri",
             "backchannel_token_delivery_mode", "backchannel_user_code_parameter",
             "browser_sso", "default_idp", "dpop_bound_access_tokens", "dpop_require_nonce",
-            "grant_types", "jwks", "jwks_uri", "name", "post_logout_redirect_uris",
-            "profile", "redirect_uris", "require_par", "scopes", "self_signed_tls_client_auth_thumbprints",
+            "grant_types", "id_token_signed_response_alg", "jwks", "jwks_uri",
+            "name", "post_logout_redirect_uris", "profile", "redirect_uris",
+            "require_par", "scopes", "self_signed_tls_client_auth_thumbprints",
             "tls_client_auth_san_dns", "tls_client_auth_san_uri", "tls_client_auth_subject_dn",
             "tls_client_certificate_bound_access_tokens", "token_endpoint_auth_method");
         AssertKeys(new UpdateOAuth2ClientRequest());
@@ -1181,7 +1232,7 @@ public sealed class ManagementSparseBodiesGeneratedTests
         int cases = typeof(ManagementSparseBodiesGeneratedTests)
             .GetMethods()
             .Count(m => m.Name.EndsWith("SendsOnlyWhatWasSet", StringComparison.Ordinal));
-        Assert.Equal(23, cases);
+        Assert.Equal(24, cases);
     }
 
     /// <summary>

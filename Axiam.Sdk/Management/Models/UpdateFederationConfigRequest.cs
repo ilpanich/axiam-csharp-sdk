@@ -110,6 +110,29 @@ public sealed record UpdateFederationConfigRequest
     public bool? Enabled { get; init; }
 
     /// <summary>
+    /// SAML only: <c>true</c> refuses responses with another issuer than <c>idp_entity_id</c>,
+    /// for a provider from before 1.10.0. It cannot be turned off again.
+    /// </summary>
+    [JsonPropertyName("enforce_idp_issuer")]
+    public bool? EnforceIdpIssuer { get; init; }
+
+    /// <summary>
+    /// SAML only: replaces the extra ACS URLs; see the create request.
+    /// </summary>
+    [JsonPropertyName("extra_acs_urls")]
+    public IReadOnlyList<string>? ExtraAcsUrls { get; init; }
+
+    /// <summary>
+    /// SAML only: the IdP's entity ID. Explicit <c>null</c> clears it, and the next fetch of
+    /// the metadata fills it again; omitted leaves it. A change is audited
+    /// (<c>federation.identity_source_changed</c>). -- THREE states (&#167;27.4 rule 5, null is
+    /// not absent): <c>null</c> (unset) is an absent member, <c>JsonNullable.Null</c> is an
+    /// explicit JSON <c>null</c>, anything else a value.
+    /// </summary>
+    [JsonPropertyName("idp_entity_id")]
+    public JsonNullable<string>? IdpEntityId { get; init; }
+
+    /// <summary>
     /// SAML only: the IdP metadata signing certificate (#530). Explicit <c>null</c> clears it;
     /// omitted leaves it. Clearing it is audited
     /// (<c>federation.metadata_signing_cert_cleared</c>), and so is replacing it with a
@@ -176,6 +199,15 @@ public sealed record UpdateFederationConfigRequest
     /// </summary>
     [JsonPropertyName("scopes")]
     public IReadOnlyList<string>? Scopes { get; init; }
+
+    /// <summary>
+    /// Migration flag for a provider from before 1.10.0: <c>true</c> keeps the callback URL
+    /// such providers share, <c>false</c> moves this one to its own, which has to be registered
+    /// at the provider first. <c>true</c> is refused for a provider created since. A change is
+    /// audited (<c>federation.shared_callback_url_changed</c>).
+    /// </summary>
+    [JsonPropertyName("shared_callback_url")]
+    public bool? SharedCallbackUrl { get; init; }
 
     /// <summary>
     /// OAuth2-variant token endpoint. Explicit <c>null</c> clears it. -- THREE states

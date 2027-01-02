@@ -23,6 +23,13 @@ public sealed record GrantScopeConsent
     public required string ClientId { get; init; }
 
     /// <summary>
+    /// The RFC 8707 <c>resource</c> of the authorization request, if it names one. Recorded for
+    /// a self-registered client only, whose consent covers that target and no other.
+    /// </summary>
+    [JsonPropertyName("resource")]
+    public string? Resource { get; init; }
+
+    /// <summary>
     /// The sensitive scopes being consented to. Order does not matter; the record is written in
     /// the canonical order so that the same consent has one name.
     /// </summary>

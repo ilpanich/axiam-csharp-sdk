@@ -17,13 +17,14 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record CertificatePolicy
 {
     /// <summary>
-    /// the server's default_cert_validity_days field
+    /// Validity of a certificate whose request names none, held to the cap.
     /// </summary>
     [JsonPropertyName("default_cert_validity_days")]
     public required int DefaultCertValidityDays { get; init; }
 
     /// <summary>
-    /// the server's max_cert_validity_days field
+    /// The longest validity an issued certificate may have; it only lowers the deployment's
+    /// ceiling.
     /// </summary>
     [JsonPropertyName("max_cert_validity_days")]
     public required int MaxCertValidityDays { get; init; }

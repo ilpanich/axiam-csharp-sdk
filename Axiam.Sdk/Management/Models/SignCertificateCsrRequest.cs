@@ -67,8 +67,8 @@ public sealed record SignCertificateCsrRequest
     public string? UserId { get; init; }
 
     /// <summary>
-    /// Validity duration in days.
+    /// See [<c>CreateCertificateRequest::validity_days</c>].
     /// </summary>
     [JsonPropertyName("validity_days")]
-    public required int ValidityDays { get; init; }
+    public int? ValidityDays { get; init; }
 }

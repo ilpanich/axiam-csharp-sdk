@@ -87,6 +87,7 @@ EXPLICIT_NULL_FIELDS = {
         "metadata_url", "idp_signing_cert_pem", "idp_metadata_signing_cert_pem",
         "provider_slug", "authorization_endpoint", "token_endpoint",
         "userinfo_endpoint", "apple_team_id", "apple_key_id", "button_icon",
+        "idp_entity_id",  # contract 1.77, §27.19 (b)
     )
 }
 
@@ -104,6 +105,19 @@ ABSENT_READS_AS: dict[tuple[str, str], str] = {
     ("TokenExchangeTrustResponse", "allowed_client_ids"): "[]",
     # Contract 1.76 (§27.18 (c)): a server before 1.76 sends no history.
     ("AccountLockReport", "address_history"): "[]",
+}
+
+# Contract 1.77 (§27.19): these response members are optional to a decoder although the spec
+# lists them as required, because an older server omits them. Absent stays null (unknown).
+OPTIONAL_TO_DECODER: dict[str, frozenset[str]] = {
+    "AuditChainHead": frozenset({"digest", "sequence", "signed_at"}),
+    "AuditFinding": frozenset({"kind"}),
+    "AuditVerification": frozenset({"batches_verified", "findings", "rows_aged_out", "rows_pending",
+                                    "rows_verified", "signing_enabled"}),
+    "FederationCallbackUrlsResponse": frozenset({"provider_spa_callback_urls"}),
+    "FederationConfigResponse": frozenset({"enforce_idp_issuer", "extra_acs_urls", "shared_callback_url",
+                                           "shared_callback_url_available"}),
+    "RequestAuditHealth": frozenset({"anonymous_dropped"}),
 }
 
 # Members that are personal data: the record's ToString names them without their values
@@ -737,7 +751,9 @@ def emit_single_key_union(name: str, schema: Any, arms: list[tuple[str, Any]]) -
 
 def sensitive_map() -> dict[str, set[str]]:
     """Which fields of which schemas carry a secret, per the registry."""
-    out: dict[str, set[str]] = {}
+    # CONTRACT §5.2 rule 4: a second factor's code and state are secrets. The registry names the
+    # top-level members of a body only, and `FactorProof` is nested.
+    out: dict[str, set[str]] = {"FactorProof": {"totp_code", "state_token"}}
     for ns in REGISTRY["namespaces"].values():
         for op in ns["operations"].values():
             if op["request_schema"] and op["sensitive_request_fields"]:
@@ -1004,6 +1020,7 @@ def field_list(schema_name: str, secrets: set[str]) -> tuple[list[dict[str, Any]
                      if (schema_name, wire) in EXPLICIT_NULL_FIELDS
                      else cs_type(props[wire])),
             "required": (False if is_response_side_inherit or (schema_name, wire) in ABSENT_READS_AS
+                         or wire in OPTIONAL_TO_DECODER.get(schema_name, ())
                          else wire in required),
             "default_literal": ("true" if is_response_side_inherit
                                 else ABSENT_READS_AS.get((schema_name, wire))),

@@ -17,6 +17,13 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record OidcCallbackRequest
 {
     /// <summary>
+    /// The provider id at the end of the callback path the browser came back to (T-65).
+    /// Required when the provider has a callback URL of its own.
+    /// </summary>
+    [JsonPropertyName("callback_config_id")]
+    public Guid? CallbackConfigId { get; init; }
+
+    /// <summary>
     /// Authorization code returned by the external IdP.
     /// </summary>
     [JsonPropertyName("code")]
@@ -27,6 +34,13 @@ public sealed record OidcCallbackRequest
     /// </summary>
     [JsonPropertyName("config_id")]
     public required Guid ConfigId { get; init; }
+
+    /// <summary>
+    /// The <c>iss</c> parameter of the provider's answer (RFC 9207), as received. Required when
+    /// the provider announces that it sends it.
+    /// </summary>
+    [JsonPropertyName("iss")]
+    public string? Iss { get; init; }
 
     /// <summary>
     /// Client-supplied nonce (SECHRD-07/D-04: retained for backward compatibility with older

@@ -32,7 +32,8 @@ public sealed record UpdateRole
     public string? Description { get; init; }
 
     /// <summary>
-    /// the server's is_global field
+    /// Whether the role is global: see [<c>Role::is_global</c>]. It reaches every tenant of the
+    /// organization when assigned in the organization scope.
     /// </summary>
     [JsonPropertyName("is_global")]
     public bool? IsGlobal { get; init; }

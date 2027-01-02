@@ -79,6 +79,10 @@ public enum TemplateKind
     [WireName("password_changed")]
     PasswordChanged,
 
+    /// <summary>The server's <c>sign_in_factor_changed</c> value.</summary>
+    [WireName("sign_in_factor_changed")]
+    SignInFactorChanged,
+
     /// <summary>
     /// A value this SDK’s copy of the spec does not list.
     /// </summary>

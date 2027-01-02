@@ -131,9 +131,16 @@ public sealed class UsersApi
     }
 
     /// <summary>
-    /// Issues <c>PUT /api/v1/users/{user_id}</c>.
+    /// <c>metadata</c> is merged into the stored object (RFC 7386): an absent key keeps its
+    /// value, <c>null</c> removes it. On the own account the keys a provisioning source writes
+    /// (<c>scim</c>, <c>oidc</c>, <c>federation_config_id</c>, <c>external_subject</c>,
+    /// <c>provisioned_by</c>) are ignored, and <c>username</c> cannot be changed once SCIM or a
+    /// directory serves the tenant.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Issues <c>PUT /api/v1/users/{user_id}</c>.
+    /// </para>
     /// <para>
     /// A SPARSE update: the properties you leave unset are omitted from the wire body entirely
     /// and left unchanged (&#167;27.4 rule 5).
@@ -223,9 +230,10 @@ public sealed class UsersApi
 
     /// <summary>
     /// Remove a specific MFA method. Returns 400 if it is the last method and MFA is enabled.
-    /// **The person's own act (SR4-1).** On the caller's OWN account a token AXIAM minted for
-    /// an OAuth2 client is refused <c>403</c> (a console sign-in is required); an administrator
-    /// with <c>users:admin</c> acting on another user is not.
+    /// Mails the account and ends its sessions and OAuth2 refresh tokens, except the session of
+    /// a caller who owns it. **The person's own act (SR4-1).** On the caller's OWN account a
+    /// token AXIAM minted for an OAuth2 client is refused <c>403</c> (a console sign-in is
+    /// required); an administrator with <c>users:admin</c> acting on another user is not.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -282,7 +290,8 @@ public sealed class UsersApi
     /// <c>users:admin</c> is unaffected — an administrator resetting a locked-out user is what
     /// the endpoint exists for. **The person's own act (SR4-1).** On the caller's own account a
     /// token AXIAM minted for an OAuth2 client is refused <c>403</c>; an administrator acting
-    /// on another user keeps accepting one.
+    /// on another user keeps accepting one. The way back for a person who lost the only factor:
+    /// an administrator needs no proof of it, the person does. The account is mailed.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -479,14 +488,16 @@ public sealed class UsersApi
     /// reviewer chose (<c>outcome</c>, O-7b D-b): the report's <c>old_email</c>
     /// (<c>restore_previous</c>) or its <c>new_email</c> (<c>reject_report</c>), and no other.
     /// In order: the lock's credential wipe is completed (every TOTP secret and WebAuthn
-    /// credential, every session and refresh token); the account is put on the chosen address,
-    /// marked verified, its password replaced by an unusable one, and a <c>Locked</c> account
-    /// returned to the status it had before the report: <c>Inactive</c> or <c>Locked</c> stay
-    /// so, any other status and one that was not recorded become <c>Active</c>. An account
-    /// whose erasure is pending stays <c>Inactive</c>, and cancelling the erasure restores that
-    /// status. An account that had no password of its own still has none. The report is
-    /// resolved LAST (L3), so an unlock that fails part-way leaves it open and can simply be
-    /// retried; then the reset mail is sent.
+    /// credential, every session and refresh token); then, in one transaction that requires the
+    /// report to be open, the account is put on the chosen address, marked verified, its
+    /// password replaced by an unusable one, and a <c>Locked</c> account returned to the status
+    /// it had before the report: <c>Inactive</c> or <c>Locked</c> stay so, any other status and
+    /// one that was not recorded become <c>Active</c>. An account whose erasure is pending
+    /// stays <c>Inactive</c>, and cancelling the erasure restores that status. An account that
+    /// had no password of its own still has none, and the report is resolved. An unlock that
+    /// fails before that transaction committed leaves the report open and can simply be
+    /// retried; one that loses to another reviewer changes nothing and answers <c>409</c>. Then
+    /// the reset mail is sent.
     /// </summary>
     /// <remarks>
     /// <para>

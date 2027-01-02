@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: contract 1.77 vendored (CONTRACT.md §34.21)
+
+- `CONTRACT.md` (1.77), `openapi.json`, `management-registry.json`, `proto/` and the new
+  `conformance-vectors.json` are vendored; the §27 layer has 218 operations in 30 namespaces.
+- The response members 1.10.0 adds are nullable: a server up to 1.9.x omits them (§27.19).
+- `FactorProof.TotpCode` and `StateToken` are `Sensitive<string>` (§5.2 rule 4).
+
 ### Security
 
 - `SECURITY.md` states how to report a vulnerability and which releases are supported.

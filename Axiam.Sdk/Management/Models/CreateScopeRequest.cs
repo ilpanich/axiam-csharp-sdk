@@ -23,7 +23,7 @@ public sealed record CreateScopeRequest
     public required string Description { get; init; }
 
     /// <summary>
-    /// the server's name field
+    /// At most 256 bytes of UTF-8.
     /// </summary>
     [JsonPropertyName("name")]
     public required string Name { get; init; }

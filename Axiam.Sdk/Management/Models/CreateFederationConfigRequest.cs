@@ -97,6 +97,21 @@ public sealed record CreateFederationConfigRequest
     public required Sensitive<string> ClientSecret { get; init; }
 
     /// <summary>
+    /// SAML only: Assertion Consumer Service URLs outside AXIAM that the signed-in link
+    /// (<c>/api/v1/federation/saml/authn-request</c>) may use, compared exactly. The server's
+    /// own ACS URL needs no entry.
+    /// </summary>
+    [JsonPropertyName("extra_acs_urls")]
+    public IReadOnlyList<string>? ExtraAcsUrls { get; init; }
+
+    /// <summary>
+    /// SAML only: the IdP's entity ID, which the <c>Issuer</c> of its responses has to equal.
+    /// Omitted, it is taken from the metadata at the first sign-in.
+    /// </summary>
+    [JsonPropertyName("idp_entity_id")]
+    public string? IdpEntityId { get; init; }
+
+    /// <summary>
     /// SAML only: the PEM certificate the IdP signs its metadata document with (#530). When
     /// set, the metadata must carry one SHA-2 signature on its <c>EntityDescriptor</c> root
     /// that verifies against it, or no sign-in starts. Omitted: the metadata is not

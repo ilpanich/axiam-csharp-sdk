@@ -17,8 +17,8 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record MfaPolicy
 {
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c> applies.
+    /// Lifetime of MFA and WebAuthn challenges, at least 60 seconds and never above the
+    /// deployment's <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("mfa_challenge_lifetime_secs")]
     public required long MfaChallengeLifetimeSecs { get; init; }

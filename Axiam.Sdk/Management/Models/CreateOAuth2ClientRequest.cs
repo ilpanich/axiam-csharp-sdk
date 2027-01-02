@@ -44,8 +44,8 @@ public sealed record CreateOAuth2ClientRequest
     public AuthnRequestParamsMode? AuthnRequestParams { get; init; }
 
     /// <summary>
-    /// G-7 — CIBA Core §4: <c>PS256</c>, <c>ES256</c> or <c>EdDSA</c>. When set, every
-    /// backchannel authentication request must be a signed <c>request</c> JWT under this
+    /// G-7 — CIBA Core §4: <c>PS256</c>, <c>ES256</c>, <c>EdDSA</c> or <c>ES384</c>. When set,
+    /// every backchannel authentication request must be a signed <c>request</c> JWT under this
     /// algorithm, verified against <c>jwks</c> or <c>jwks_uri</c> (exactly one is required; an
     /// inline <c>jwks</c> must hold a key of the algorithm). Required for a <c>fapi2</c> client
     /// holding the CIBA grant.
@@ -137,6 +137,16 @@ public sealed record CreateOAuth2ClientRequest
     /// </summary>
     [JsonPropertyName("grant_types")]
     public required IReadOnlyList<string> GrantTypes { get; init; }
+
+    /// <summary>
+    /// #1109 — OIDC Dynamic Client Registration §2: the algorithm of this client's ID and
+    /// logout tokens, <c>EdDSA</c> or <c>ES384</c>. <c>400</c> unless a key of this deployment
+    /// signs it (<c>id_token_signing_alg_values_supported</c>). Omit for the deployment's own
+    /// choice. When the deployment later stops signing it, the client's grants are refused with
+    /// <c>unauthorized_client</c>.
+    /// </summary>
+    [JsonPropertyName("id_token_signed_response_alg")]
+    public string? IdTokenSignedResponseAlg { get; init; }
 
     /// <summary>
     /// RFC 7591 §2 — the client's public key set, inline, for <c>private_key_jwt</c>. Exactly

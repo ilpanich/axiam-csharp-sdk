@@ -200,9 +200,10 @@ public sealed class DirectoryApi
     /// The directory resolves the entry from the account's own username; the caller supplies
     /// only the account. Marks the account, deletes its WebAuthn credentials and federation
     /// links, revokes its <c>User</c>-type certificates and then all its sessions and OAuth2
-    /// refresh tokens (TOTP is kept): **the owner is signed out everywhere**. Idempotent: an
-    /// account already linked to that entry gets <c>200</c> with <c>was_already_linked:
-    /// true</c> and the revocations run again.
+    /// refresh tokens (TOTP is kept; without it MFA is switched off, because no second factor
+    /// is left): **the owner is signed out everywhere**. Idempotent: an account already linked
+    /// to that entry gets <c>200</c> with <c>was_already_linked: true</c> and the revocations
+    /// run again.
     /// </summary>
     /// <remarks>
     /// <para>

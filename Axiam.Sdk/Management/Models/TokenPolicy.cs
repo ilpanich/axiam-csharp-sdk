@@ -17,15 +17,15 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record TokenPolicy
 {
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS</c> applies.
+    /// Lifetime of new access tokens, at least 60 seconds and never above the deployment's
+    /// <c>AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("access_token_lifetime_secs")]
     public required long AccessTokenLifetimeSecs { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS</c> applies.
+    /// Lifetime of new refresh tokens and sessions, at least 60 seconds and never above the
+    /// deployment's <c>AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("refresh_token_lifetime_secs")]
     public required long RefreshTokenLifetimeSecs { get; init; }

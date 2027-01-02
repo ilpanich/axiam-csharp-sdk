@@ -100,6 +100,12 @@ public sealed record OAuth2ClientResponse
     public required Guid Id { get; init; }
 
     /// <summary>
+    /// the server's id_token_signed_response_alg field
+    /// </summary>
+    [JsonPropertyName("id_token_signed_response_alg")]
+    public TokenSigningAlg? IdTokenSignedResponseAlg { get; init; }
+
+    /// <summary>
     /// X5.1 — echoed so an operator can confirm which key source is registered. The document
     /// itself is public key material, so returning it leaks nothing; a <c>jwks_uri</c> is
     /// likewise public by construction.

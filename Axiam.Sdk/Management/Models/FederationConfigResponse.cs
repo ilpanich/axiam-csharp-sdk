@@ -98,6 +98,19 @@ public sealed record FederationConfigResponse
     public required bool Enabled { get; init; }
 
     /// <summary>
+    /// SAML only: whether a response with another issuer is refused. <c>false</c> for a
+    /// provider from before 1.10.0 until it is turned on.
+    /// </summary>
+    [JsonPropertyName("enforce_idp_issuer")]
+    public bool? EnforceIdpIssuer { get; init; }
+
+    /// <summary>
+    /// SAML only: the ACS URLs outside AXIAM the signed-in link may use.
+    /// </summary>
+    [JsonPropertyName("extra_acs_urls")]
+    public IReadOnlyList<string>? ExtraAcsUrls { get; init; }
+
+    /// <summary>
     /// Whether AXIAM ships this provider's own mark. When true the button uses it and
     /// <c>button_icon</c> is refused; when false the button reads "Sign in with
     /// &lt;provider&gt;" and may carry a custom icon.
@@ -110,6 +123,12 @@ public sealed record FederationConfigResponse
     /// </summary>
     [JsonPropertyName("id")]
     public required Guid Id { get; init; }
+
+    /// <summary>
+    /// SAML only: the IdP's entity ID; <c>null</c> until the metadata was fetched.
+    /// </summary>
+    [JsonPropertyName("idp_entity_id")]
+    public string? IdpEntityId { get; init; }
 
     /// <summary>
     /// SAML only: the certificate the IdP's metadata must be signed with (#530); <c>null</c>
@@ -182,6 +201,19 @@ public sealed record FederationConfigResponse
     /// </summary>
     [JsonPropertyName("scopes")]
     public required IReadOnlyList<string> Scopes { get; init; }
+
+    /// <summary>
+    /// Whether the provider returns the browser to the callback URL that providers from before
+    /// 1.10.0 share, instead of to its own.
+    /// </summary>
+    [JsonPropertyName("shared_callback_url")]
+    public bool? SharedCallbackUrl { get; init; }
+
+    /// <summary>
+    /// Whether <c>shared_callback_url</c> may be turned on.
+    /// </summary>
+    [JsonPropertyName("shared_callback_url_available")]
+    public bool? SharedCallbackUrlAvailable { get; init; }
 
     /// <summary>
     /// the server's tenant_id field

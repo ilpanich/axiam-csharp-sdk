@@ -26,15 +26,14 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record TenantSettingsOverride
 {
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS</c> applies.
+    /// Lifetime of new access tokens, at least 60 seconds and never above the deployment's
+    /// <c>AXIAM__AUTH__ACCESS_TOKEN_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("access_token_lifetime_secs")]
     public long? AccessTokenLifetimeSecs { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the tenant's
-    /// notification rules decide what is mailed.
+    /// Whether the tenant's notification rules send mail.
     /// </summary>
     [JsonPropertyName("admin_notifications_enabled")]
     public bool? AdminNotificationsEnabled { get; init; }
@@ -95,16 +94,14 @@ public sealed record TenantSettingsOverride
     public string? DynamicRegistration { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c> applies.
+    /// Hours an unverified account may still sign in with a password, never above the
+    /// deployment's <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c>.
     /// </summary>
     [JsonPropertyName("email_verification_grace_period_hours")]
     public int? EmailVerificationGracePeriodHours { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: password sign-in
-    /// refuses an unverified account after the deployment's
-    /// <c>AXIAM__AUTH__EMAIL_VERIFICATION_GRACE_PERIOD_HOURS</c>, whatever this says.
+    /// Whether password sign-in refuses an unverified account once the grace period has passed.
     /// </summary>
     [JsonPropertyName("email_verification_required")]
     public bool? EmailVerificationRequired { get; init; }
@@ -152,8 +149,8 @@ public sealed record TenantSettingsOverride
     public long? MaxLockoutDurationSecs { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c> applies.
+    /// Lifetime of MFA and WebAuthn challenges, at least 60 seconds and never above the
+    /// deployment's <c>AXIAM__AUTH__MFA_CHALLENGE_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("mfa_challenge_lifetime_secs")]
     public long? MfaChallengeLifetimeSecs { get; init; }
@@ -201,8 +198,8 @@ public sealed record TenantSettingsOverride
     public RefreshReuseResponse? RefreshReuseResponse { get; init; }
 
     /// <summary>
-    /// Stored and returned by the settings API, but not read by the server: the deployment's
-    /// <c>AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS</c> applies.
+    /// Lifetime of new refresh tokens and sessions, at least 60 seconds and never above the
+    /// deployment's <c>AXIAM__AUTH__REFRESH_TOKEN_LIFETIME_SECS</c>.
     /// </summary>
     [JsonPropertyName("refresh_token_lifetime_secs")]
     public long? RefreshTokenLifetimeSecs { get; init; }

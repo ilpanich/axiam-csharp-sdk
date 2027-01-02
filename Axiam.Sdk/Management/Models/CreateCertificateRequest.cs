@@ -29,10 +29,11 @@ public sealed record CreateCertificateRequest
     public required Guid IssuerCaId { get; init; }
 
     /// <summary>
-    /// the server's key_algorithm field
+    /// <c>EcdsaP384</c> when omitted. <c>Ed25519</c> can still be chosen, but NIST disallows it
+    /// for new signatures after 2027-12-31.
     /// </summary>
     [JsonPropertyName("key_algorithm")]
-    public required KeyAlgorithm KeyAlgorithm { get; init; }
+    public KeyAlgorithm? KeyAlgorithm { get; init; }
 
     /// <summary>
     /// the server's metadata field
@@ -76,8 +77,9 @@ public sealed record CreateCertificateRequest
     public string? UserId { get; init; }
 
     /// <summary>
-    /// Validity duration in days.
+    /// Validity duration in days, at most the tenant's cap. Without it the tenant's
+    /// <c>default_cert_validity_days</c> applies, held to that cap.
     /// </summary>
     [JsonPropertyName("validity_days")]
-    public required int ValidityDays { get; init; }
+    public int? ValidityDays { get; init; }
 }

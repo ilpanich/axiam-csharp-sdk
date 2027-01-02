@@ -35,7 +35,9 @@ public sealed record Role
     public required Guid Id { get; init; }
 
     /// <summary>
-    /// Global roles grant permissions across all resources.
+    /// A global role applies to every resource, whatever resource its assignment names: in the
+    /// tenant it is assigned in and, assigned in the organization scope, in every tenant of the
+    /// organization that the assignment's <c>tenant_scope</c> admits.
     /// </summary>
     [JsonPropertyName("is_global")]
     public required bool IsGlobal { get; init; }

@@ -103,6 +103,10 @@ public enum NotificationEventType
     [WireName("scim_delivery_failed")]
     ScimDeliveryFailed,
 
+    /// <summary>The server's <c>audit_signing_failed</c> value.</summary>
+    [WireName("audit_signing_failed")]
+    AuditSigningFailed,
+
     /// <summary>
     /// A value this SDK’s copy of the spec does not list.
     /// </summary>

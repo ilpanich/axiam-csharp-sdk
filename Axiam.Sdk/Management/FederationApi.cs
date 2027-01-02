@@ -216,7 +216,8 @@ public sealed class FederationApi
     /// An administrator's unlink. It keeps no last-way-in rule — an administrator may remove an
     /// account's only sign-in method, for instance to cut off a compromised provider account —
     /// and its audit row (<c>federation.identity_unlinked</c>, <c>by_administrator: true</c>)
-    /// records that the rule was not applied (U-bundle review L3).
+    /// records that the rule was not applied (U-bundle review L3). Ends the sessions and OAuth2
+    /// refresh tokens of the account, so that the provider account cut off keeps none (TA-30).
     /// </summary>
     /// <remarks>
     /// <para>

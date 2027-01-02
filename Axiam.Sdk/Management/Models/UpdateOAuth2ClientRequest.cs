@@ -103,6 +103,12 @@ public sealed record UpdateOAuth2ClientRequest
     public IReadOnlyList<string>? GrantTypes { get; init; }
 
     /// <summary>
+    /// #1109 — see the create DTO. <c>""</c> clears.
+    /// </summary>
+    [JsonPropertyName("id_token_signed_response_alg")]
+    public string? IdTokenSignedResponseAlg { get; init; }
+
+    /// <summary>
     /// X5.1 — see the create DTO. <c>Some("")</c> clears, so a client can be migrated from an
     /// inline key set to a published one.
     /// </summary>

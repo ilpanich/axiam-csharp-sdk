@@ -17,7 +17,7 @@ namespace Axiam.Sdk.Management.Models;
 public sealed record CreatePermissionRequest
 {
     /// <summary>
-    /// the server's action field
+    /// At most 256 bytes of UTF-8.
     /// </summary>
     [JsonPropertyName("action")]
     public required string Action { get; init; }

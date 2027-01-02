@@ -29,7 +29,8 @@ public sealed record IssueSamlIdpCredential
     public required SamlIdpSlot Slot { get; init; }
 
     /// <summary>
-    /// 1 to 730, default 365; never beyond the CA's own expiry.
+    /// 1 to 730, default 365, both lowered by the tenant's certificate settings; never beyond
+    /// the CA's own expiry.
     /// </summary>
     [JsonPropertyName("validity_days")]
     public long? ValidityDays { get; init; }
