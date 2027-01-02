@@ -44,6 +44,8 @@
 
   <ItemGroup>
     <Compile Include="../Axiam.Sdk.Tests/Fixtures/TestSession.cs" Link="Fixtures/TestSession.cs" />
+    <Compile Include="../Axiam.Sdk.Tests/Conformance/Vectors.cs" Link="Fixtures/Vectors.cs" />
+    <None Include="../Axiam.Sdk.Tests/Fixtures/conformance-vectors.json" Link="Fixtures/conformance-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -318,6 +318,15 @@ authenticated principal, your cookie principal included; where only an AXIAM tok
 or test `User.Identity.AuthenticationType == "Axiam"`. Keep `UseAuthentication()` before
 `AxiamAuthMiddleware`, or its default scheme replaces the verified identity.
 
+**Guards on types (§11.2 rule 14).** `[Authorize]` and `[AxiamAccess]` on a controller, on a base
+class at any depth, or on a method a controller overrides hold for the inheriting actions: ASP.NET
+Core reads them so. The attributes cannot be put on an interface. One written on an interface
+**member** compiles and is **not read** by ASP.NET Core, and neither is one on a class whose method
+is mapped as a minimal-API handler: declare it on the controller, the action or the mapped delegate.
+
+**Method override (§3).** The CSRF check is not skipped for a request that carries
+`X-HTTP-Method-Override` or a form body, whatever `UseHttpMethodOverride` turned its method into.
+
 **SignalR.** Put `[Authorize]` on the hub. An AXIAM policy on a hub **method** is always denied: a method
 invocation carries no HTTP request to read the resource id from. The connection keeps the principal it was
 opened with for as long as it lives, also after its token has expired or been revoked, so close long-lived

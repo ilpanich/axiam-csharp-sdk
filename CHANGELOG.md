@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### The method on the wire decides CSRF (contract 1.77, §3)
+
+- `AxiamAuthMiddleware` asks a cookie-authenticated request for the CSRF token when it carries
+  `X-HTTP-Method-Override` or a form body, even if `UseHttpMethodOverride` made it a `GET`.
+
 ### `ES384` and the DPoP algorithms (contract 1.77, §12.4 rule 1, §21.7.2)
 
 - Access, ID and logout tokens and SETs are verified with `ES384` as well as `EdDSA`, the algorithm

@@ -197,7 +197,7 @@ public sealed class AxiamAuthMiddleware
             return;
         }
 
-        if (fromCookie && !SafeMethods.Contains(context.Request.Method) && !IsCsrfValid(context))
+        if (fromCookie && !IsSafeOnTheWire(context.Request) && !IsCsrfValid(context))
         {
             // CONTRACT.md §28.5 rule 5: a §3a CSRF refusal is not a `no_grant` scope
             // denial — it carries no challenge.
@@ -336,6 +336,14 @@ public sealed class AxiamAuthMiddleware
         string? cookie = context.Request.Cookies[AccessCookieName];
         return string.IsNullOrEmpty(cookie) ? (null, false) : (cookie, true);
     }
+
+    // CONTRACT.md §3 (contract 1.77): the method on the wire decides, and a method override never
+    // makes a request safe. UseHttpMethodOverride keeps no record of the original method, so the
+    // override header, or a form body on a "safe" method (its `_method` field), counts as unsafe.
+    private static bool IsSafeOnTheWire(HttpRequest request) =>
+        SafeMethods.Contains(request.Method) &&
+        !request.Headers.ContainsKey("X-HTTP-Method-Override") &&
+        !request.HasFormContentType;
 
     /// <summary>
     /// Cookie double-submit check (CONTRACT.md &#167;3): the <c>X-CSRF-Token</c> header
