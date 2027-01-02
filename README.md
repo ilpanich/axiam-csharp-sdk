@@ -24,6 +24,18 @@ Official C# client SDK for [AXIAM](https://github.com/ilpanich/axiam) — Access
 
 ## Contract conformance
 
+This SDK conforms to **contract 1.77** (§34.21): the management surface of 218 operations in 30
+namespaces and the normative clauses that name it, with their tests, the vectors of
+`conformance-vectors.json` among them. Two groups do not bind it: every UUID path parameter is a
+`Guid`, so no other text reaches a path (`management_ids`), and it has no helper that parses a mailed
+link (`mailed_links`). The changelog's Unreleased section lists what changes for a caller.
+
+- **Batches.** `BatchCheckAsync` splits a list of more than 100 checks into requests of at most 100,
+  sent in order; when one fails, the call fails. An `action` or `scope` over 256 bytes of UTF-8 is
+  sent as it is and refused by the server.
+- **Introspection.** `VerifyPossession` is `false` for a token that is not valid or active, whatever
+  its `cnf`.
+
 This SDK conforms to **contract 1.76** (§34.20): the management surface of 216 operations in 30
 namespaces, with the `email_templates` namespace and `Privacy.GetOidcConsentClientAsync`, which need
 **AXIAM 1.9.0** or later (see [What contract 1.76 changes](#what-contract-176-changes)).
@@ -2300,6 +2312,10 @@ account-enumeration oracle its uniform response exists to prevent. Likewise a `4
 `PasswordResetContextAsync` means unknown, expired **or** already-consumed, and the SDK does not
 distinguish them either (§25.4 rule 3).
 
+A mailed link carries its token in the **fragment** (`…/reset-password?tenant_id=…#token=…`, §25.4
+rule 4). An application with its own page reads it there, and falls back to the query only for a
+link of an older server; where both are present, the fragment wins.
+
 `VerifyEmailAsync` and `ResendVerificationAsync` are unauthenticated — a user whose address is
 unverified may have no session at all — and carry the tenant as a **body** field, since §12.1 rule 2's
 `?tenant_id=` convention is scoped to the `/oauth2` endpoints.
@@ -2731,6 +2747,11 @@ if (!plan.IsConverged)
   rollback would be a second unreviewed batch of writes issued at exactly the moment the tenant is
   in an unknown state.
 - **Applying twice is applying once.** A converged tenant plans nothing and takes no writes.
+- **A grant's effect and scopes are compared** (contract 1.77, §27.6.1 item 5). Where they differ
+  from what is stated, `apply` revokes the grant and gives it anew. Between the two calls the role
+  holds neither; when the second fails, `StepOutcome.HoldsNeitherGrant` is `true`. **Losing a `deny`
+  widens access**, so read the `plan` and run `apply` again after a failure. An empty
+  `GrantSpec.Scopes` states the whole resource; `null` states nothing.
 
 **§27.6.1 additions (contract 1.51): resource metadata, two-shape role bindings, service
 accounts.**
