@@ -402,33 +402,49 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     /// gRPC failure through <see cref="ErrorMapper.FromGrpcStatus"/>. Shared by the bool and
     /// full-decision entry points.
     /// </summary>
+    // §11.2 rule 15: the server evaluates at most 100 items, so a longer list is split, sent in order.
+    // One request that fails fails the whole call.
     private async Task<BatchCheckAccessResponse> SendBatchCheckAsync(IEnumerable<AccessCheck> checks, CancellationToken cancellationToken)
     {
-        var wireRequest = new BatchCheckAccessRequest();
+        var wireChecks = new List<CheckAccessRequest>();
         foreach (AccessCheck check in checks)
         {
             CheckAccessRequest wire = await BuildWireRequestAsync(check.Action, check.ResourceId, check.Scope, check.SubjectId, cancellationToken)
                 .ConfigureAwait(false);
-            wireRequest.Requests.Add(wire);
+            wireChecks.Add(wire);
         }
 
-        try
+        var all = new BatchCheckAccessResponse();
+        int sent = 0;
+        do
         {
-            using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
-                wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
-            BatchCheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
-            if (response.Results.Count != wireRequest.Requests.Count)
+            var wireRequest = new BatchCheckAccessRequest();
+            wireRequest.Requests.AddRange(wireChecks.GetRange(sent, Math.Min(MaxBatchItems, wireChecks.Count - sent)));
+            sent += wireRequest.Requests.Count;
+
+            try
             {
-                throw NetworkError.FromMessage("BatchCheckAccess answered another number of results than it was asked for");
-            }
+                using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
+                    wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
+                BatchCheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
+                if (response.Results.Count != wireRequest.Requests.Count)
+                {
+                    throw NetworkError.FromMessage("BatchCheckAccess answered another number of results than it was asked for");
+                }
 
-            return response;
+                all.Results.AddRange(response.Results);
+            }
+            catch (RpcException ex)
+            {
+                throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
+            }
         }
-        catch (RpcException ex)
-        {
-            throw ErrorMapper.FromGrpcStatus(ex.StatusCode, DescriptionOf(ex));
-        }
+        while (sent < wireChecks.Count);
+
+        return all;
     }
+
+    private const int MaxBatchItems = 100;
 
     private static string DescriptionOf(RpcException ex) => ex.Status.Detail is { Length: > 0 } detail ? detail : ex.StatusCode.ToString();
 }

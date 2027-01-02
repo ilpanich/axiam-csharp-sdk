@@ -261,7 +261,9 @@ public sealed class AuthzRestClient
 
     /// <summary>
     /// <c>POST /api/v1/authz/check/batch</c> returning the <b>full</b> decisions, including each
-    /// <c>reason_code</c> (CONTRACT.md &#167;11 rule 9). Results preserve input order.
+    /// <c>reason_code</c> (CONTRACT.md &#167;11 rule 9). Results preserve input order. A list of more
+    /// than 100 checks is sent as several requests of at most 100 (&#167;11.2 rule 15); when one
+    /// fails, the whole call fails.
     /// </summary>
     /// <param name="checks">The checks to evaluate.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
@@ -279,14 +281,28 @@ public sealed class AuthzRestClient
         // per-check, so a batch would split into n entries with n keys, which changes
         // what a partial hit means. §17 says nothing about batch, so this takes the
         // conservative reading rather than inventing semantics.
-        return await RetryPolicy.ExecuteAsync(
-            "BatchCheck",
-            _options,
-            _telemetry,
-            _jitter,
-            attempt => SendBatchAsync(wireChecks, attempt, cancellationToken),
-            cancellationToken).ConfigureAwait(false);
+        // §11.2 rule 15: the server evaluates at most 100 items, so a longer list is split, sent in
+        // order. One request that fails fails the whole call.
+        var decisions = new List<AccessDecision>(wireChecks.Count);
+        int sent = 0;
+        do
+        {
+            List<CheckAccessWireRequest> part = wireChecks.GetRange(sent, Math.Min(MaxBatchItems, wireChecks.Count - sent));
+            sent += part.Count;
+            decisions.AddRange(await RetryPolicy.ExecuteAsync(
+                "BatchCheck",
+                _options,
+                _telemetry,
+                _jitter,
+                attempt => SendBatchAsync(part, attempt, cancellationToken),
+                cancellationToken).ConfigureAwait(false));
+        }
+        while (sent < wireChecks.Count);
+
+        return decisions;
     }
+
+    private const int MaxBatchItems = 100;
 
     /// <summary>One §16 attempt at the batch call, with its §19 request pair.</summary>
     private async Task<IReadOnlyList<AccessDecision>> SendBatchAsync(

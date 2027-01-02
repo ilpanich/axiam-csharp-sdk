@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Limits of a check (contract 1.77, §11.2 rule 15, §8)
+
+- `BatchCheckAsync` and `BatchCheckDecisionsAsync`, REST and gRPC, send a list of more than 100
+  checks as several requests; the server refuses a longer one.
+- `AxiamAuthzRequester.CheckAsync` refuses a request over 1 MiB before it publishes it.
+- A `400`, `404` or other `4xx` is no longer retried (§16.3); only a transport failure, `408`, `429`
+  and `5xx` are.
+
 ### UMA Protection API (contract 1.77, §20.2 rule 1)
 
 - The PAT is the only credential of a Protection API call. On a signed-in client the session token

@@ -217,11 +217,9 @@ internal static class RetryPolicy
             {
                 return await operation(attempt).ConfigureAwait(false);
             }
-            // CONTRACT.md §27.4 rule 7 puts ValidationError under NetworkError, which
-            // would otherwise make a rejected request body retry-eligible. The bytes
-            // are wrong; sending them again earns the same refusal three times as
-            // slowly. Callers that need that distinction pass `retryable`.
-            catch (NetworkError ex) when (attempt < attempts && (retryable?.Invoke(ex) ?? true))
+            // §16.3: a 4xx other than 408 and 429 is the server's decision, although §2 makes some of
+            // them a NetworkError (a ValidationError included). Callers may narrow it with `retryable`.
+            catch (NetworkError ex) when (attempt < attempts && (retryable ?? IsTransient)(ex))
             {
                 TimeSpan wait = DelayFor(
                     attempt,

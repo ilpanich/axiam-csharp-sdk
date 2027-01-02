@@ -226,6 +226,8 @@ public sealed class AxiamAuthzRequester : IAsyncDisposable
     /// <summary>The prefix of the server's own queues; it does not honour a <c>reply_to</c> that starts with it (&#167;8 rule 5).</summary>
     private const string ServerQueuePrefix = "axiam.";
 
+    private const int MaxBodyBytes = 1 << 20;
+
     private static readonly byte[] SignatureMember = Encoding.ASCII.GetBytes(",\"hmac_signature\":\"");
     private const int SignatureHexLength = 64;
 
@@ -809,6 +811,13 @@ public sealed class AxiamAuthzRequester : IAsyncDisposable
         Encoding.ASCII.GetBytes(signature, 0, SignatureHexLength, wire, canonical.Length - 1 + SignatureMember.Length);
         wire[^2] = (byte)'"';
         wire[^1] = (byte)'}';
+
+        // §8 (contract 1.77): the server takes no body over 1 MiB, and gives it no answer.
+        if (wire.Length > MaxBodyBytes)
+        {
+            throw new ArgumentException("the request is over 1 MiB, which the server does not read");
+        }
+
         return wire;
     }
 
