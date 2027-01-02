@@ -1,4 +1,5 @@
 using System.Net;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -121,7 +122,7 @@ public sealed class OpaqueLoginTests : IDisposable
         private static string Read(HttpRequestMessage request) =>
             request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
 
-        private HttpResponseMessage LoginStart(HttpRequestMessage request)
+        public HttpResponseMessage LoginStart(HttpRequestMessage request)
         {
             LoginStartBodies.Add(Read(request));
             if (LoginStartStatus != HttpStatusCode.OK)
@@ -557,4 +558,152 @@ public sealed class OpaqueLoginTests : IDisposable
         Assert.Contains("libaxiam_opaque_ffi", error.Message, StringComparison.Ordinal);
         Assert.Empty(handler.Requests);
     }
+
+    // -----------------------------------------------------------------
+    // §9 tests 24 and 25 (contract 1.77) -- a sign-in that is overtaken
+    // -----------------------------------------------------------------
+
+    public static TheoryData<string, bool, string> Overtaken()
+    {
+        var data = new TheoryData<string, bool, string>();
+        foreach (string during in new[] { "login/start", "key stretching" })
+        {
+            foreach (string change in new[] { "logout", "close", "login" })
+            {
+                data.Add(during, false, change);
+                data.Add(during, true, change);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Overtaken))]
+    public async Task Row25_AnOvertakenOpaqueLoginSendsNothingMore(string during, bool fallback, string change)
+    {
+        using var reached = new ManualResetEventSlim();
+        using var released = new ManualResetEventSlim();
+        void Hold()
+        {
+            reached.Set();
+            released.Wait(TimeSpan.FromSeconds(10));
+        }
+
+        if (fallback)
+        {
+            _lib.Fail("login_finish");
+        }
+
+        var fake = new FakeOpaqueServer { Mode = "optional" };
+        using var handler = new RoutingHandler();
+        fake.Map(handler);
+        if (during == "login/start")
+        {
+            handler.Map(LoginStartPath, request =>
+            {
+                Hold();
+                return fake.LoginStart(request);
+            });
+        }
+        else
+        {
+            _lib.WhileFinishingLogin = Hold;
+        }
+
+        using AxiamClient client = Client(handler);
+        Task<LoginResult> overtaken = client.LoginOpaqueAsync(User, (char[])Password.Clone());
+        Assert.True(reached.Wait(TimeSpan.FromSeconds(10)));
+        switch (change)
+        {
+            case "logout":
+                await Assert.ThrowsAsync<AuthError>(() => client.LogoutAsync()); // nobody is signed in yet
+                break;
+            case "close":
+                client.Dispose();
+                break;
+            default:
+                await client.LoginAsync("bob", "pw");
+                break;
+        }
+
+        released.Set();
+        Exception? error = await Record.ExceptionAsync(() => overtaken);
+
+        // A closed client may answer with its own error, or with that of the request it aborted.
+        Assert.True(error is AuthError || (change == "close" && (error is ClientClosedError or NetworkError)), $"{error}");
+        Assert.Empty(fake.LoginFinishBodies);
+        Assert.Equal(change == "login" ? ["bob"] : [], fake.PasswordLoginBodies.Select(b => Field(b, "username_or_email")));
+        Assert.Equal(change == "login" ? "fallback-token" : null, client.CurrentAccessToken);
+    }
+
+    /// <summary>The fallback is the sign-in it belongs to, not a later one: it takes no new place in the order.</summary>
+    [Fact]
+    public async Task Row25_ThePasswordFallbackKeepsThePlaceOfItsSignIn()
+    {
+        _lib.Fail("login_finish");
+        var fake = new FakeOpaqueServer { Mode = "optional" };
+        using var handler = new RoutingHandler();
+        fake.Map(handler);
+        using AxiamClient client = Client(handler);
+        object guard = Private(client, "_refreshGuard");
+
+        await client.LoginOpaqueAsync(User, (char[])Password.Clone());
+
+        Assert.Equal(1, handler.CountFor(PasswordLoginPath));
+        Assert.Equal(1L, Private(guard, "_latestChange"));
+    }
+
+    [Fact]
+    public async Task Row24_ALogoutAfterAnOpaqueLoginNamesItsSession()
+    {
+        static string Jwt(string jti) =>
+            "e30." + Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
+            {
+                jti,
+                tenant_id = TenantGuid,
+                org_id = TenantGuid,
+                exp = DateTimeOffset.UtcNow.AddMinutes(15).ToUnixTimeSeconds(),
+            }))).TrimEnd('=').Replace('+', '-').Replace('/', '_') + ".sig";
+        static HttpResponseMessage SignedIn(string jti)
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+            response.Headers.Add("Set-Cookie", $"axiam_access={Jwt(jti)}; Path=/");
+            response.Headers.Add("Set-Cookie", $"axiam_refresh=refresh-{jti}; Path=/api/v1/auth/refresh");
+            response.Headers.Add("Set-Cookie", $"axiam_csrf=csrf-{jti}; Path=/");
+            return response;
+        }
+
+        using var reached = new ManualResetEventSlim();
+        using var released = new ManualResetEventSlim();
+        var fake = new FakeOpaqueServer();
+        using var handler = new RoutingHandler();
+        fake.Map(handler);
+        handler.Map(PasswordLoginPath, _ => SignedIn("a"));
+        handler.Map(LoginFinishPath, _ => SignedIn("b"));
+        handler.Map("/api/v1/auth/refresh", _ =>
+        {
+            reached.Set();
+            released.Wait(TimeSpan.FromSeconds(10));
+            return SignedIn("a2");
+        });
+        handler.Map("/api/v1/auth/logout", _ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        using AxiamClient client = Client(handler);
+        await client.LoginAsync(User, "pw");
+        Task refreshing = client.RefreshAsync();
+        Assert.True(reached.Wait(TimeSpan.FromSeconds(10)));
+        Task signingIn = client.LoginOpaqueAsync(User, (char[])Password.Clone());
+        released.Set();
+        await signingIn;
+        await client.LogoutAsync();
+
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+        HttpRequestMessage logout = Assert.Single(handler.Requests, r => r.RequestUri!.AbsolutePath == "/api/v1/auth/logout");
+        Assert.Equal(Jwt("b"), logout.Headers.Authorization!.Parameter);
+        Assert.Equal("csrf-b", Assert.Single(logout.Headers.GetValues("X-CSRF-Token")));
+        Assert.Null(client.CurrentAccessToken);
+    }
+
+    private static object Private(object target, string name) =>
+        target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(target)!;
 }

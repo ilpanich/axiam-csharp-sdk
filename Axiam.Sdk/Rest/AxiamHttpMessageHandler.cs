@@ -310,6 +310,9 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
     // A request that carries its own copy of credentials the client has already dropped (logout).
     internal static readonly HttpRequestOptionsKey<bool> DetachedKey = new("axiam-sdk-detached");
 
+    // Test seam: run with the request's path between the session check and the attachment of the credentials.
+    internal Action<string?>? BeforeAttachForTesting { get; set; }
+
     internal string? CsrfToken => _csrfToken ?? ReadCsrfTokenFromCookieJar();
 
     /// <summary>Constructs the handler. Register as the outermost link of the client's
@@ -433,7 +436,18 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
         // §9 rule 10: a sign-in (the OPAQUE start included) carries nothing of the session before it.
         bool signingIn = change is not null && path != RefreshPath && path != LogoutPath;
 
+        if (signingIn)
+        {
+            _refreshGuard.RequireLatestChange();
+        }
+
+        BeforeAttachForTesting?.Invoke(path);
         ApplyHeaders(request, renewed, signingIn);
+        if (change is null && generation >= 0)
+        {
+            SessionPin.Check(_refreshGuard, generation); // again: the credentials just attached may be the next session's
+        }
+
         string? sent = request.Headers.Authorization is { Scheme: "Bearer", Parameter: { } bearer } ? bearer : null;
 
         HttpResponseMessage response = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);

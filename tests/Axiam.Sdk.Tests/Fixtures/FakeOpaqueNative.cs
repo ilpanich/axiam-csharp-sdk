@@ -56,6 +56,9 @@ internal sealed class FakeOpaqueNative : IOpaqueNative, IDisposable
     /// <summary>Allocations handed out and never freed.</summary>
     public int AllocationsAlive => _allocations.Count;
 
+    /// <summary>Runs while <c>LoginFinish</c> stretches the key.</summary>
+    public Action? WhileFinishingLogin { get; set; }
+
     /// <summary>Makes an entry point return zero instead of working.</summary>
     public void Fail(string entryPoint) => _failing.Add(entryPoint);
 
@@ -235,6 +238,7 @@ internal sealed class FakeOpaqueNative : IOpaqueNative, IDisposable
     public nint LoginFinish(nint state, byte[] password, byte[] ke2, nint ksf)
     {
         ConsumeState(state, "login");
+        WhileFinishingLogin?.Invoke();
         if (Failed("login_finish", "the envelope did not open"))
         {
             return nint.Zero;

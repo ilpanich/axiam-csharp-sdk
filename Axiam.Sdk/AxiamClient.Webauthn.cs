@@ -340,6 +340,7 @@ public sealed partial class AxiamClient
         // §17.1 rule 9 / §24.3 rule 4: memo entries are keyed by subject, and this call
         // changes the subject — exactly as MfaSetupConfirmAsync's own call to this does.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
+        _refreshGuard.RequireLatestChange();
         using HttpResponseMessage http = await PostAnonymousRawJsonAsync(
             WebauthnSetupRegisterFinishPath, body, cancellationToken).ConfigureAwait(false);
         AdoptAnonymousSession(http);

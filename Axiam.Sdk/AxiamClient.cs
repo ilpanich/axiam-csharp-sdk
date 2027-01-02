@@ -873,7 +873,12 @@ public sealed partial class AxiamClient : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
+        return await PasswordLoginAsync(email, password, cancellationToken).ConfigureAwait(false);
+    }
 
+    // The password request of a sign-in that has its place in the order already (§9 rule 9).
+    private async Task<LoginResult> PasswordLoginAsync(string email, string password, CancellationToken cancellationToken)
+    {
         var body = new Dictionary<string, object?>
         {
             ["username_or_email"] = email,
@@ -1407,13 +1412,10 @@ public sealed partial class AxiamClient : IDisposable
             // Only AuthError falls through here. A NetworkError from Finish() is a configuration
             // fault (an unknown KSF, an out-of-range cost), not a credential check, and must not
             // put a plaintext password on the wire.
-            // The password must not go out after a logout, a close or another login (§9 rule 8).
-            if (_refreshGuard.ChangeOfThisFlow is { } own && !_refreshGuard.IsLatestChange(own))
-            {
-                throw new AuthError("a later logout, login or close replaced this sign-in");
-            }
-
-            return await LoginAsync(usernameOrEmail, new string(password), cancellationToken)
+            // The password must not go out after a logout, a close or another login (§9 rule 9). The retry is
+            // still this sign-in, with the place this one took.
+            _refreshGuard.RequireLatestChange();
+            return await PasswordLoginAsync(usernameOrEmail, new string(password), cancellationToken)
                 .ConfigureAwait(false);
         }
 

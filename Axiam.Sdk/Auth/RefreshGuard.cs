@@ -54,6 +54,16 @@ public sealed class RefreshGuard : IDisposable
 
     internal bool IsLatestChange(long change) => !IsClosed && change == Volatile.Read(ref _latestChange);
 
+    /// <summary>CONTRACT.md &#167;9 rule 9: asked before each request of a sign-in. One that a later sign-in, a logout
+    /// or a close has overtaken sends nothing more.</summary>
+    internal void RequireLatestChange()
+    {
+        if (ChangeOfThisFlow is { } own && !IsLatestChange(own))
+        {
+            throw new AuthError("a later logout, login or close replaced this sign-in");
+        }
+    }
+
     // Test seam (InternalsVisibleTo): awaited after a refresh's outcome has been accepted and before the
     // caller gets it, so that a test can place a login between the guard's return and the replay.
     internal Func<Task>? AfterRefreshForTesting { get; set; }

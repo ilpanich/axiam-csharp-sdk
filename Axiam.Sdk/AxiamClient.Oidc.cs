@@ -907,6 +907,7 @@ public sealed partial class AxiamClient
     public async Task<SsoCompleteResult> SsoCompleteAsync(SsoCompleteParams @params, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(@params);
+        EnsureNotDisposed();
         // CONTRACT.md §5.2 rule 1 "For C-12" item 5: this establishes a session,
         // possibly as a different principal than whatever this client last held — the
         // same reasoning LoginAsync/VerifyMfaAsync/etc. already apply to their own
@@ -1078,6 +1079,7 @@ public sealed partial class AxiamClient
     public async Task<SsoCompleteResult> SsoCompleteOauth2Async(SsoCompleteOauth2Params @params, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(@params);
+        EnsureNotDisposed();
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);
@@ -1114,6 +1116,7 @@ public sealed partial class AxiamClient
     public async Task<SsoCompleteResult> SsoCompleteHandoffAsync(SsoCompleteHandoffParams @params, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(@params);
+        EnsureNotDisposed();
         // §5.2 rule 1 "For C-12" item 5 — see SsoCompleteAsync's remark; the same
         // reasoning applies to every session-establishing federation completion.
         using IDisposable change = await BeginSessionChangeAsync(cancellationToken).ConfigureAwait(false);

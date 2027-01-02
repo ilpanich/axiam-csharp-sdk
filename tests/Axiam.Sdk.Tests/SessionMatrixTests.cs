@@ -961,6 +961,33 @@ public sealed class SessionMatrixTests
     }
 
     [Fact]
+    public async Task Row12_ASessionThatChangesWhileTheCredentialsAreAttachedStopsTheOperation()
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        Field<Axiam.Sdk.Rest.AxiamHttpMessageHandler>(client, "_authHandler").BeforeAttachForTesting = path =>
+        {
+            if (path != CheckPath)
+            {
+                return;
+            }
+
+            Task login;
+            using (ExecutionContext.SuppressFlow())
+            {
+                login = Task.Run(() => client.LoginAsync("bob@example.com", "pw"));
+            }
+
+            login.GetAwaiter().GetResult();
+        };
+
+        await Assert.ThrowsAsync<AuthError>(() => Check(client).WaitAsync(Wait));
+
+        Assert.Equal(0, server.Count(CheckPath)); // it would have gone out as B
+        AssertIs("bob", client);
+    }
+
+    [Fact]
     public async Task Row12_AManifestPlanStopsWhenTheSessionChanges()
     {
         using var server = new Server();
@@ -1019,6 +1046,98 @@ public sealed class SessionMatrixTests
         WireRequest refresh = Assert.Single(server.Wire.For(RefreshPath));
         Assert.Contains(TenantId, refresh.Body);
         Assert.Contains(OrgId, refresh.Body);
+    }
+
+    // ---- 24, 25 (contract 1.77): refresh, sign-in and logout that overlap ----
+    // A sign-in waits for the refresh of the session before it, so "A's refresh is answered after B's sign-in"
+    // cannot occur. The device-certificate sign-in returns a client of its own. OPAQUE: OpaqueLoginTests.
+
+    private static Func<WireRequest, ServerReply?> SigningInBob => r =>
+        r.Path.StartsWith("/api/v1/auth/", StringComparison.Ordinal) && r.Path is not (RefreshPath or LogoutPath)
+            ? Session("bob", r.Path.Contains("webauthn/authenticate", StringComparison.Ordinal) ? PasskeyBody : "{}")
+            : null;
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task Row24_ALogoutNamesTheSessionThatIsCurrentWhenItIsCalled(string kind)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = SigningInBob;
+        Held refresh = server.Hold(RefreshPath);
+        Task refreshing = Task.Run(() => client.RefreshAsync());
+        refresh.Arrived();
+        Task signingIn = SignInAsync(client, kind);
+        refresh.Release();
+        await signingIn.WaitAsync(Wait);
+        await client.LogoutAsync().WaitAsync(Wait);
+
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+        WireRequest logout = Assert.Single(server.Wire.For(LogoutPath));
+        Assert.EndsWith(".bob", logout.Headers["authorization"]);
+        Assert.Contains($"axiam_access={Jwt("bob")[..20]}", logout.Headers["cookie"]);
+        Assert.Equal("csrf-bob", logout.Headers["x-csrf-token"]);
+        Assert.Contains("\"bob\"", logout.Body);
+        Assert.Equal(1, server.Count(RefreshPath));
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task Row24_ASignInThatALogoutOvertakesWhileItWaitsSendsNothing(string kind)
+    {
+        using var server = new Server();
+        using AxiamClient client = await AsAsync(server, "alice");
+        server.Answer = SigningInBob;
+        Held refresh = server.Hold(RefreshPath);
+        Task refreshing = Task.Run(() => client.RefreshAsync());
+        refresh.Arrived();
+        int before = server.Wire.Requests.Count;
+        Task signingIn = SignInAsync(client, kind);
+        Task leaving = client.LogoutAsync();
+        refresh.Release();
+        await leaving.WaitAsync(Wait);
+
+        await Assert.ThrowsAsync<AuthError>(() => signingIn.WaitAsync(Wait));
+        await Assert.ThrowsAsync<AuthError>(() => refreshing);
+        Assert.Equal([LogoutPath], server.Wire.Requests.Skip(before).Select(r => r.Path)); // a sign-in would leave a session behind
+        Assert.EndsWith(".refreshed", server.Wire.For(LogoutPath)[0].Headers["authorization"]);
+        AssertHoldsNothing(client);
+    }
+
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task Row25_AClosedClientSendsNoSignIn(string kind)
+    {
+        using var server = new Server();
+        AxiamClient client = await AsAsync(server, "alice");
+        int before = server.Wire.Requests.Count;
+        client.Dispose();
+
+        await Assert.ThrowsAsync<ClientClosedError>(() => SignInAsync(client, kind));
+
+        Assert.Equal(before, server.Wire.Requests.Count);
+        AssertHoldsNothing(client);
+    }
+
+    /// <summary>A closed view of an open client sends nothing either, and does not end what the others do.</summary>
+    [Theory]
+    [MemberData(nameof(SignIns))]
+    public async Task Row25_AClosedViewLeavesTheSignInOfTheClientAlone(string kind)
+    {
+        using var server = new Server();
+        using AxiamClient client = NewClient(server);
+        AxiamClient view = client.ActingTenant(Guid.NewGuid());
+        view.Dispose();
+        Held login = server.Hold(LoginPath);
+        Task signingIn = client.LoginAsync("bob@example.com", "pw");
+        login.Arrived();
+
+        await Assert.ThrowsAsync<ClientClosedError>(() => SignInAsync(view, kind));
+
+        login.Release();
+        await signingIn.WaitAsync(Wait);
+        AssertIs("bob", client);
     }
 
     // ---- §5.2 rule 4: a password or a single-use proof is sent once ----

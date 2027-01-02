@@ -15,6 +15,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `400`, `404` or other `4xx` is no longer retried (§16.3); only a transport failure, `408`, `429`
   and `5xx` are.
 
+### Overlapping sign-in, refresh and logout (contract 1.77, §9 rule 9)
+
+- A sign-in that a logout, a close or a later sign-in overtakes sends nothing more: not its request when
+  it was still waiting for a refresh (the server then held a session nobody used), and not the OPAQUE
+  `login/finish`. The password fallback of `LoginOpaqueAsync` keeps the place of its sign-in.
+- A page walk, a manifest operation, a retry or a polling loop is also stopped when the session changes
+  while the credentials of its next request are attached; that one request could go out as the new user.
+- The SSO completions on a closed view of an open client no longer end a sign-in of that client.
+
 ### UMA Protection API (contract 1.77, §20.2 rule 1)
 
 - The PAT is the only credential of a Protection API call. On a signed-in client the session token
