@@ -298,8 +298,9 @@ public class RevocationFeedTests
 
         Assert.Null(await verifier.VerifyAsync(jwt, Tenant));
 
-        // Force the interval to have elapsed, so the next verification really re-polls.
+        // Poll again with the interval elapsed; the poll itself is in the background (§10.4 rule 2).
         feed.TimeProvider = () => DateTimeOffset.UtcNow.AddMinutes(10);
+        await feed.RefreshAsync();
 
         Assert.Null(await verifier.VerifyAsync(jwt, Tenant));
         Assert.Equal(2, handler.FeedCount);

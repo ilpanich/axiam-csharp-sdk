@@ -101,6 +101,83 @@ public sealed class SsfReceiverTests : IDisposable
     private static async Task<SetFailureReason> Refused(SsfReceiver receiver, string set) =>
         (await Assert.ThrowsAsync<SetVerificationError>(() => receiver.VerifySetAsync(set))).FailureReason;
 
+    /// <summary>&#167;32.7 "Cancellation" (contract 1.77): aborted pushes are no failed fetch and share one flight.</summary>
+    [Fact]
+    public async Task TenAbortedPushesDoNotStopAGenuineSet()
+    {
+        var release = new TaskCompletionSource<HttpResponseMessage>();
+        int fetches = 0;
+        using var handler = new GatedHandler(() =>
+        {
+            Interlocked.Increment(ref fetches);
+            return release.Task;
+        });
+        using AxiamClient client = AxiamClient.CreateForTesting(
+            Base, OidcTestKit.TenantGuid, new AxiamClientOptions { BaseUrl = Base, TenantId = OidcTestKit.TenantGuid }, handler);
+        SsfReceiver receiver = ReceiverOver(client);
+
+        for (int i = 0; i < 10; i++)
+        {
+            using var caller = new CancellationTokenSource();
+            Task<SecurityEvent> aborted = receiver.VerifySetAsync(Set(_key, Claims()), caller.Token);
+            await caller.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => aborted);
+        }
+
+        Task<SecurityEvent> genuine = receiver.VerifySetAsync(Set(_key, Claims()));
+        release.SetResult(CapturingHandler.Json(200, Jwks(_key)));
+
+        await genuine;
+        Assert.Equal(1, fetches);
+    }
+
+    private sealed class GatedHandler(Func<Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken) => answer();
+    }
+
+    /// <summary>&#167;34.2 P1 (contract 1.77): a cancelled poll returns the events it has recorded.</summary>
+    [Fact]
+    public async Task ACancelledPollReturnsWhatItRecorded()
+    {
+        using var caller = new CancellationTokenSource();
+        var store = new CancellingStore(caller);
+        JsonObject first = Claims();
+        JsonObject second = Claims();
+        var sets = new JsonObject
+        {
+            [first["jti"]!.GetValue<string>()] = Set(_key, first),
+            [second["jti"]!.GetValue<string>()] = Set(new SigningKey(), second),
+        };
+        _handler.Map("POST", "/ssf/v1/poll/s1", _ => CapturingHandler.Json(
+            200, new JsonObject { ["sets"] = sets }.ToJsonString()));
+        SsfReceiver receiver = new(_client, new SsfReceiverOptions
+        {
+            Issuer = Issuer,
+            Audience = Audience,
+            Keys = SsfKeySource.FromJwksUri($"https://axiam.test{JwksPath}"),
+            AccessTokenProvider = _ => Task.FromResult(Sensitive<string>.Wrap("t")),
+            ReplayStore = store,
+            TimeProvider = _clock,
+        });
+
+        SsfPollResult result = await receiver.PollAsync("s1", cancellationToken: caller.Token);
+
+        Assert.Equal(first["jti"]!.GetValue<string>(), Assert.Single(result.Events).Jti);
+        Assert.Single(result.Unjudged);
+    }
+
+    /// <summary>Cancels the caller as soon as the first <c>jti</c> is recorded.</summary>
+    private sealed class CancellingStore(CancellationTokenSource caller) : IReplayStore
+    {
+        public bool CheckAndRecord(string jti, TimeSpan window)
+        {
+            caller.Cancel();
+            return true;
+        }
+    }
+
     /// <summary>&#167;32.8 helper (1): a SET signed by the JWKS key verifies, every field the claim's; array aud and the long typ too.</summary>
     [Fact]
     public async Task AValidSetVerifiesWithEveryField()

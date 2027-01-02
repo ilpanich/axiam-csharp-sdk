@@ -53,7 +53,10 @@ public sealed class SsfReceiver
     private readonly SsfReceiverOptions _options;
     private readonly IReplayStore _replay;
     private readonly TimeProvider _time;
-    private readonly SemaphoreSlim _jwksLock = new(1, 1);
+    private readonly object _jwksLock = new();
+
+    /// <summary>The key fetch under way, if any. Guarded by <see cref="_jwksLock"/>.</summary>
+    private Task? _keyFetch;
     private Dictionary<string, byte[]>? _keys;
     private DateTimeOffset _fetchedAt;
     private readonly TimeSpan _keyCacheLifetime;
@@ -478,13 +481,13 @@ public sealed class SsfReceiver
                 {
                     refused.Add(new RefusedSet(entry.Name, e.FailureReason));
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException && verified.Count > 0)
+                catch (Exception) when (verified.Count > 0)
                 {
                     // CONTRACT.md §34.2 P1/P3: a failure that is no verdict (a key fetch, the
                     // store) leaves this SET unjudged — not returned, not recorded — and the
                     // batch asks the store nothing more. The SETs already recorded MUST be
                     // returned, so the poll returns rather than raising; with none recorded
-                    // yet, the failure propagates.
+                    // yet, the failure propagates. A cancelled poll is the same (contract 1.77).
                     batch.Cause ??= SsfUnjudgedCause.KeyFetch;
                     batch.AskStore = false;
                     unjudged.Add(entry.Name);
@@ -502,56 +505,96 @@ public sealed class SsfReceiver
 
     private async Task<byte[]?> KeyForKidAsync(string kid, CancellationToken cancellationToken)
     {
-        await _jwksLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        // A cold fill or the refresh of an expired cache, then at most one refetch for an unknown
+        // kid. A fetch under way is joined, never repeated; it is no caller's, so a cancelled
+        // caller leaves it running and counts as no failure (§32.7, §34.2 P6).
+        Task? fill = null;
+        lock (_jwksLock)
         {
             DateTimeOffset now = _time.GetUtcNow();
             if (_keys is null || now - _fetchedAt > _keyCacheLifetime)
             {
-                // A cold fill or the refresh of an expired cache. Within the minute after a failed
-                // fetch it makes no fetch: no verdict (§34.2 P6), so an outage is not a fetch per SET.
-                if (_lastFailedFetch is { } failed && now - failed < ForcedRefetchInterval)
+                // Within the minute after a failed fetch it makes no fetch: no verdict (§34.2
+                // P6), so an outage is not a fetch per SET.
+                if (_keyFetch is null or { IsCompleted: true } &&
+                    _lastFailedFetch is { } failed && now - failed < ForcedRefetchInterval)
                 {
                     throw NetworkError.FromMessage(
                         "SSF JWKS fetch failed less than a minute ago; not fetching again yet");
                 }
 
                 _keys = null;
-                await FetchCountingFailureAsync(now, cancellationToken).ConfigureAwait(false);
+                fill = KeyFetch(now);
             }
+        }
 
-            if (_keys!.TryGetValue(kid, out byte[]? key))
+        if (fill is not null)
+        {
+            await fill.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        Task refetch;
+        lock (_jwksLock)
+        {
+            if (_keys is not null && _keys.TryGetValue(kid, out byte[]? key))
             {
                 return key;
             }
 
-            // One forced refetch for an unknown kid, and forced refetches at most once a minute:
-            // a stream of SETs naming made-up kids must not become a stream of JWKS fetches.
-            if (_lastCountedFetch is { } last && now - last < ForcedRefetchInterval)
+            // Forced refetches at most once a minute: a stream of SETs naming made-up kids must
+            // not become a stream of JWKS fetches.
+            DateTimeOffset now = _time.GetUtcNow();
+            if (_keyFetch is null or { IsCompleted: true })
             {
-                return null;
+                if (_lastCountedFetch is { } last && now - last < ForcedRefetchInterval)
+                {
+                    return null;
+                }
+
+                _lastCountedFetch = now;
             }
 
-            _lastCountedFetch = now;
-            await FetchCountingFailureAsync(now, cancellationToken).ConfigureAwait(false);
-            return _keys!.TryGetValue(kid, out key) ? key : null;
+            refetch = KeyFetch(now);
         }
-        finally
+
+        await refetch.WaitAsync(cancellationToken).ConfigureAwait(false);
+        lock (_jwksLock)
         {
-            _jwksLock.Release();
+            return _keys is not null && _keys.TryGetValue(kid, out byte[]? key) ? key : null;
         }
     }
 
-    private async Task FetchCountingFailureAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>The key fetch under way, started if there is none. The caller holds <see cref="_jwksLock"/>.</summary>
+    private Task KeyFetch(DateTimeOffset now)
     {
+        if (_keyFetch is null or { IsCompleted: true })
+        {
+            _keyFetch = Task.Run(() => FetchCountingFailureAsync(now));
+        }
+
+        return _keyFetch;
+    }
+
+    private async Task FetchCountingFailureAsync(DateTimeOffset now)
+    {
+        using var deadline = new CancellationTokenSource(JwksVerifier.FetchTimeout);
         try
         {
-            await FetchKeysAsync(cancellationToken).ConfigureAwait(false);
+            await FetchKeysAsync(deadline.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex)
         {
-            _lastFailedFetch = now;
-            _lastCountedFetch = now;
+            lock (_jwksLock)
+            {
+                _lastFailedFetch = now;
+                _lastCountedFetch = now;
+            }
+
+            if (ex is OperationCanceledException)
+            {
+                throw NetworkError.FromException(ex, "SSF JWKS fetch timed out");
+            }
+
             throw;
         }
     }
@@ -576,8 +619,11 @@ public sealed class SsfReceiver
             }
         }
 
-        _keys = keys;
-        _fetchedAt = _time.GetUtcNow();
+        lock (_jwksLock)
+        {
+            _keys = keys;
+            _fetchedAt = _time.GetUtcNow();
+        }
     }
 
     private async Task<string> DiscoverJwksUriAsync(CancellationToken cancellationToken)

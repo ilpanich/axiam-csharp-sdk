@@ -1098,7 +1098,8 @@ of every session id revoked within the last access-token lifetime. Polling it na
 window to **one poll interval**, for one cacheable fetch per interval.
 
 ```csharp
-var feed = new RevocationFeed(httpClient, new Uri("https://axiam.example.com"));
+// Over the client's own transport: its custom CA, TLS floor and URL rule.
+var feed = new RevocationFeed(client) { Logger = logger };
 
 var verifier = new JwksVerifier(
     httpClient,
@@ -1114,8 +1115,8 @@ Five properties, each of which is a test in `tests/Axiam.Sdk.Tests/RevocationFee
 | Rule | What it means here |
 |---|---|
 | **Default off** | The parameter is optional and defaults to `null`. Every existing call site compiles unchanged and fetches nothing — asserted by counting requests on the wire, not by reading a flag. |
-| **Never on the request path** | `VerifyAsync` answers from the cached set and refreshes at most once per interval. A revoked session is rejected *after one poll and not before*. |
-| **Never fails closed** | Unreachable, non-`200`, unparseable, unknown `alg`, or more than `MaxEntries` entries — every one behaves exactly as no feed at all, and specifically **not** as an empty list, which would assert that nothing has been revoked. A failed poll leaves the last good set in place. |
+| **Never on the request path** | `VerifyAsync` answers from the held set. A poll that is due runs in the background, one at a time; only the first fetch is waited for, at most 5 s. A revoked session is rejected *after one poll and not before*. |
+| **Never fails closed** | Unreachable, non-`200`, unparseable, unknown `alg`, or more than `MaxEntries` entries — every one behaves exactly as no feed at all, and specifically **not** as an empty list, which would assert that nothing has been revoked. A failed poll leaves the last good set in place until it ages out, the document's `ttl` after the last good fetch. |
 | **Only ever rejects** | Every §10.1 rule runs first and still decides. A token that fails one is rejected whatever the feed says, and the feed is not consulted — nor fetched — for it. |
 | **No `sid`, never matched** | A client-credentials token, an RPT or a token exchange has no session behind it. There is no `jti` fallback: hashing `jti` would match nothing while looking like it worked. |
 
@@ -1127,6 +1128,10 @@ them.
 This is a narrowing, not a control. It shortens the window in which a revoked session is
 still accepted; it does not close it, and a deployment that does not publish the feed is
 unaffected.
+
+The poll honours `ETag`, `Cache-Control: max-age` and `Retry-After`. Three failed polls in a row
+are reported once, and the next success once, to `Logger` and (with `new RevocationFeed(client)`)
+to the telemetry hook as `RevocationFeedEvent`. A cancelled verification stops its own wait only.
 
 ## UMA 2.0 — protecting resources whose owner isn't the caller (CONTRACT.md §20)
 
@@ -2922,7 +2927,15 @@ var receiver = new SsfReceiver(client, new SsfReceiverOptions
         (await client.LoginClientCredentialsAsync(new LoginClientCredentialsParams { Scope = "ssf.manage" }, ct)).AccessToken,
 });
 
-// Push (RFC 8935): verify, and answer 400 {"err": ...} with the RFC 8935 code on a refusal.
+// Push (RFC 8935). First the transmitter's Authorization header, the value set on the stream,
+// compared in constant time: nobody else gets to make this endpoint parse a SET or fetch a key.
+if (!CryptographicOperations.FixedTimeEquals(
+        Encoding.UTF8.GetBytes(request.Headers.Authorization.ToString()), Encoding.UTF8.GetBytes(pushAuthorization)))
+{
+    return Results.Unauthorized();
+}
+
+// Then verify, and answer 400 {"err": ...} with the RFC 8935 code on a refusal.
 try
 {
     SecurityEvent e = await receiver.VerifySetAsync(compactSet);
@@ -2962,6 +2975,9 @@ await receiver.PollAsync(streamId, new SsfPollOptions
 - **`iat` is bounded on both sides**: no older than the replay window and no more than 300 s ahead,
   so keep the clock synchronized. The default `MemoryReplayStore` forgets everything on restart and is
   not shared between instances: use a persistent, shared `IReplayStore` in production.
+- **Cancellation is no failure.** SETs that need the same key fetch share it, and it is no caller's:
+  cancelling `VerifySetAsync` neither counts as a failed fetch nor opens the once-a-minute limit. A
+  cancelled `PollAsync` returns the events it had recorded, with the rest in `Unjudged`.
 - **A verified SET is recorded.** The replay window defaults to, and cannot be set below, seven
   days (`IReplayStore` is pluggable; `MemoryReplayStore` is the default — bounded in time by the
   window, unbounded in count). A store has three answers (§34.2 P4): first sighting (`true`),

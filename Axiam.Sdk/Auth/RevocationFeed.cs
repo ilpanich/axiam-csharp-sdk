@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using Axiam.Sdk.Core;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -28,7 +31,9 @@ namespace Axiam.Sdk.Auth;
 /// <list type="bullet">
 ///   <item><strong>Default off.</strong> Nothing polls unless a caller attaches a feed.</item>
 ///   <item><strong>Never on the request path.</strong> <see cref="IsRevokedAsync"/> answers
-///   from the cached set and, at most, refreshes a set the NEXT caller sees.</item>
+///   from the held set; a poll that is due runs in the background, one at a time. Only the
+///   first fetch is waited for, up to <see cref="FetchTimeout"/>. The held set ages out after
+///   the document's <c>ttl</c>.</item>
 ///   <item><strong>Never fail closed.</strong> An unreachable feed, a non-<c>200</c>, a body
 ///   that does not parse, an <c>alg</c> this build does not know — every one of them behaves
 ///   exactly as no feed at all. Not as an empty list: an empty list asserts that nothing has
@@ -94,18 +99,26 @@ public sealed class RevocationFeed
     /// </summary>
     private const int MaxBodyBytes = 8 << 20;
 
+    /// <summary>How long one fetch may take: connect, headers and body (&#167;10.4 rule 2).</summary>
+    internal static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>The <c>ttl</c> assumed for a document that states none.</summary>
+    private static readonly TimeSpan DefaultTtl = TimeSpan.FromSeconds(900);
+
+    /// <summary>The longest a <c>Retry-After</c> or <c>max-age</c> postpones the next poll.</summary>
+    private static readonly TimeSpan MaxBackoff = TimeSpan.FromMinutes(5);
+
+    private const int ReportedFailures = 3;
+
     private readonly HttpClient _http;
     private readonly Uri _feedUri;
     private readonly TimeSpan _pollInterval;
-
-    /// <summary>
-    /// Serializes refreshers, so a burst of guards that all notice the cache is stale
-    /// produces one fetch rather than one each — the same shape as
-    /// <see cref="JwksVerifier"/>'s refresh lock, and for the same reason.
-    /// </summary>
-    private readonly SemaphoreSlim _fetchLock = new(1, 1);
+    private readonly Action<TelemetryEvent>? _telemetry;
 
     private readonly object _stateLock = new();
+
+    /// <summary>The fetch under way, if any. Guarded by <see cref="_stateLock"/>.</summary>
+    private Task? _flight;
 
     /// <summary>
     /// <c>null</c> means "never successfully fetched", which is NOT the same as an empty
@@ -113,11 +126,38 @@ public sealed class RevocationFeed
     /// </summary>
     private HashSet<string>? _entries;
 
-    private DateTimeOffset _lastAttempt = DateTimeOffset.MinValue;
+    private DateTimeOffset _fetchedAt;
+    private TimeSpan _ttl = DefaultTtl;
+    private EntityTagHeaderValue? _etag;
+    private DateTimeOffset _nextDue = DateTimeOffset.MinValue;
+    private bool _attempted;
+    private int _failures;
 
     /// <summary>A testing seam only; <c>null</c> means <see cref="DateTimeOffset.UtcNow"/>.
     /// Internal so it can never be reached from configuration.</summary>
     internal Func<DateTimeOffset>? TimeProvider { get; set; }
+
+    /// <summary>
+    /// Where three failed polls in a row, and the next success, are reported once. The report
+    /// holds the reason, no token and no session id.
+    /// </summary>
+    public ILogger? Logger { get; init; }
+
+    /// <summary>
+    /// Polls <paramref name="client"/>'s server over the client's own HTTP stack: its custom CA,
+    /// TLS floor and URL rule, with no session attached (&#167;10.4 rule 2). Repeated failures
+    /// also reach the client's telemetry hook.
+    /// </summary>
+    /// <param name="client">The client whose server and transport are used; it must outlive the feed.</param>
+    /// <param name="pollInterval">As for the other constructor.</param>
+    public RevocationFeed(AxiamClient client, TimeSpan? pollInterval = null)
+        : this(
+            (client ?? throw new ArgumentNullException(nameof(client))).SessionlessHttpClient,
+            client.BaseUrl,
+            pollInterval)
+    {
+        _telemetry = client.Telemetry.Emit;
+    }
 
     /// <summary>
     /// Polls <c>{baseUrl}/oauth2/revocations</c> through <paramref name="httpClient"/>.
@@ -182,9 +222,10 @@ public sealed class RevocationFeed
     /// </remarks>
     /// <param name="sid">The <c>sid</c> claim, or <c>null</c>/empty for a token that
     /// carries none — which is never matched (&#167;10.4 rule 6).</param>
-    /// <param name="cancellationToken">Cancels an in-flight refresh.</param>
+    /// <param name="cancellationToken">Stops this caller's wait for the first fetch; the fetch
+    /// itself goes on.</param>
     /// <returns><c>true</c> only when this session id is listed in a successfully fetched
-    /// document.</returns>
+    /// document that has not aged out.</returns>
     public async Task<bool> IsRevokedAsync(string? sid, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(sid))
@@ -192,118 +233,195 @@ public sealed class RevocationFeed
             return false;
         }
 
-        await RefreshIfStaleAsync(cancellationToken).ConfigureAwait(false);
+        Task? first = null;
+        lock (_stateLock)
+        {
+            if (Now() >= _nextDue)
+            {
+                _ = Flight();
+            }
+
+            if (!_attempted)
+            {
+                first = _flight;
+            }
+        }
+
+        if (first is not null)
+        {
+            await first.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         lock (_stateLock)
         {
-            return _entries is not null && _entries.Contains(EntryFor(sid));
+            return _entries is not null && Now() - _fetchedAt <= _ttl && _entries.Contains(EntryFor(sid));
         }
     }
 
     /// <summary>
-    /// Fetches now, whatever the interval says. For tests, and for a caller that wants the
-    /// first poll to have happened before it starts serving.
+    /// Fetches now, whatever the interval says, or joins the fetch under way. For tests, and for a
+    /// caller that wants the first poll to have happened before it starts serving.
     /// </summary>
-    /// <param name="cancellationToken">Cancels the fetch.</param>
+    /// <param name="cancellationToken">Stops this caller's wait; the fetch itself goes on.</param>
     /// <returns>A task that completes when the attempt has been recorded.</returns>
-    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    public Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        await _fetchLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_stateLock)
         {
-            HashSet<string>? fetched = await FetchAsync(cancellationToken).ConfigureAwait(false);
-            lock (_stateLock)
-            {
-                _lastAttempt = Now();
-                if (fetched is not null)
-                {
-                    _entries = fetched;
-                }
-                // On failure the previous set is deliberately left in place: a blip must
-                // not un-revoke a session the guard already knows about.
-            }
-        }
-        finally
-        {
-            _fetchLock.Release();
+            return Flight().WaitAsync(cancellationToken);
         }
     }
 
     private DateTimeOffset Now() => TimeProvider?.Invoke() ?? DateTimeOffset.UtcNow;
 
-    /// <summary>
-    /// Refetches if the poll interval has elapsed since the last ATTEMPT.
-    /// </summary>
-    /// <remarks>
-    /// Attempt, not success: a feed that is down must not be retried on every request,
-    /// which would put the request path back on the network — the cost &#167;10.4 exists
-    /// to avoid.
-    /// </remarks>
-    private async Task RefreshIfStaleAsync(CancellationToken cancellationToken)
+    /// <summary>The one fetch under way, started if there is none. The caller holds <see cref="_stateLock"/>.</summary>
+    private Task Flight()
     {
-        DateTimeOffset last;
-        lock (_stateLock)
+        if (_flight is null or { IsCompleted: true })
         {
-            last = _lastAttempt;
+            // On the pool, and with no caller's token: the fetch belongs to the feed.
+            _flight = Task.Run(PollOnceAsync);
         }
 
-        if (last != DateTimeOffset.MinValue && Now() - last < _pollInterval)
-        {
-            return;
-        }
-
-        await RefreshAsync(cancellationToken).ConfigureAwait(false);
+        return _flight;
     }
 
+    private async Task PollOnceAsync()
+    {
+        EntityTagHeaderValue? etag;
+        lock (_stateLock)
+        {
+            etag = _entries is null ? null : _etag;
+        }
+
+        Fetched fetched = await FetchAsync(etag).ConfigureAwait(false);
+
+        int reportAfter = 0;
+        bool recovered = false;
+        lock (_stateLock)
+        {
+            DateTimeOffset now = Now();
+            _attempted = true;
+
+            // A failure leaves the held set in place until it ages out: a blip must not
+            // un-revoke a session the guard already knows about.
+            if (fetched.Failure is null)
+            {
+                if (fetched.Entries is not null)
+                {
+                    _entries = fetched.Entries;
+                    _ttl = fetched.Ttl;
+                    _etag = fetched.ETag;
+                }
+
+                _fetchedAt = now;
+                recovered = _failures >= ReportedFailures;
+                _failures = 0;
+            }
+            else if (++_failures == ReportedFailures)
+            {
+                reportAfter = _failures;
+            }
+
+            TimeSpan wait = fetched.NotBefore > MaxBackoff ? MaxBackoff : fetched.NotBefore;
+            _nextDue = now + (wait > _pollInterval ? wait : _pollInterval);
+        }
+
+        if (reportAfter > 0 || recovered)
+        {
+            Report(reportAfter, recovered, fetched.Failure);
+        }
+    }
+
+    private void Report(int failures, bool recovered, string? reason)
+    {
+        if (recovered)
+        {
+            Logger?.LogInformation("axiam_sdk: the revocation feed is fetched again");
+        }
+        else
+        {
+            Logger?.LogWarning(
+                "axiam_sdk: the revocation feed failed {Failures} times in a row ({Reason})", failures, reason);
+        }
+
+        _telemetry?.Invoke(new RevocationFeedEvent("revocation_feed", failures, recovered, reason));
+    }
+
+    /// <summary>What one fetch brought: a set, "unchanged" (no set, no failure) or a failure's reason.</summary>
+    private sealed record Fetched(
+        HashSet<string>? Entries = null,
+        TimeSpan Ttl = default,
+        EntityTagHeaderValue? ETag = null,
+        TimeSpan NotBefore = default,
+        string? Failure = null);
+
     /// <summary>
-    /// Performs one fetch. <c>null</c> for every kind of failure, which the caller treats
-    /// identically — see the type-level remarks on why "unusable" must not collapse into
-    /// "empty".
+    /// Performs one fetch. Every kind of failure is a <see cref="Fetched.Failure"/>, which the
+    /// caller treats identically — see the type-level remarks on why "unusable" must not collapse
+    /// into "empty". Never throws.
     /// </summary>
-    private async Task<HashSet<string>?> FetchAsync(CancellationToken cancellationToken)
+    private async Task<Fetched> FetchAsync(EntityTagHeaderValue? etag)
     {
         try
         {
+            using var deadline = new CancellationTokenSource(FetchTimeout);
             using var request = new HttpRequestMessage(HttpMethod.Get, _feedUri);
+            if (etag is not null)
+            {
+                request.Headers.IfNoneMatch.Add(etag);
+            }
+
+            // WaitAsync: the deadline holds even over a caller's handler that ignores the token.
             using HttpResponseMessage response =
-                await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+                await _http.SendAsync(request, deadline.Token).WaitAsync(deadline.Token).ConfigureAwait(false);
+            TimeSpan maxAge = response.Headers.CacheControl?.MaxAge ?? TimeSpan.Zero;
+
+            if (response.StatusCode == HttpStatusCode.NotModified && etag is not null)
+            {
+                return new Fetched(NotBefore: maxAge);
+            }
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                return null;
+                RetryConditionHeaderValue? retry = response.Headers.RetryAfter;
+                return new Fetched(
+                    Failure: $"status {(int)response.StatusCode}",
+                    NotBefore: retry?.Delta ?? (retry?.Date - DateTimeOffset.UtcNow) ?? TimeSpan.Zero);
             }
 
-            byte[] body = await response.Content.ReadAsByteArrayAsync(cancellationToken)
-                .ConfigureAwait(false);
+            byte[] body = await response.Content.ReadAsByteArrayAsync(deadline.Token)
+                .WaitAsync(deadline.Token).ConfigureAwait(false);
             if (body.Length > MaxBodyBytes)
             {
-                return null;
+                return new Fetched(Failure: "the document is too large");
             }
 
             using JsonDocument document = JsonDocument.Parse(body);
             JsonElement root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return null;
+                return new Fetched(Failure: "the document is unusable");
             }
 
             if (!root.TryGetProperty("alg", out JsonElement alg) ||
                 alg.ValueKind != JsonValueKind.String ||
                 alg.GetString() != SupportedAlg)
             {
-                return null;
+                return new Fetched(Failure: "the document is unusable");
             }
 
             if (!root.TryGetProperty("revoked", out JsonElement revoked) ||
                 revoked.ValueKind != JsonValueKind.Array)
             {
-                return null;
+                return new Fetched(Failure: "the document is unusable");
             }
 
             if (revoked.GetArrayLength() > MaxEntries)
             {
                 // The WHOLE set, not a truncation — see MaxEntries.
-                return null;
+                return new Fetched(Failure: "the document is unusable");
             }
 
             var entries = new HashSet<string>(StringComparer.Ordinal);
@@ -311,7 +429,7 @@ public sealed class RevocationFeed
             {
                 if (entry.ValueKind != JsonValueKind.String)
                 {
-                    return null;
+                    return new Fetched(Failure: "the document is unusable");
                 }
 
                 string? value = entry.GetString();
@@ -321,17 +439,17 @@ public sealed class RevocationFeed
                 }
             }
 
-            return entries;
+            TimeSpan ttl = root.TryGetProperty("ttl", out JsonElement seconds) &&
+                           seconds.ValueKind == JsonValueKind.Number && seconds.TryGetInt32(out int n) && n > 0
+                ? TimeSpan.FromSeconds(n)
+                : DefaultTtl;
+            return new Fetched(entries, ttl, response.Headers.ETag, maxAge > ttl ? ttl : maxAge);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (Exception e)
         {
-            throw;
-        }
-        catch
-        {
-            // Unreachable, non-200, unparseable, wrong alg — every one of them is
-            // "no feed at all" (§10.4 rule 3), never an empty list.
-            return null;
+            // Unreachable, timed out, unparseable — "no feed at all" (§10.4 rule 3), never an
+            // empty list. The exception type only: a message could repeat a URL with credentials.
+            return new Fetched(Failure: e.GetType().Name);
         }
     }
 }

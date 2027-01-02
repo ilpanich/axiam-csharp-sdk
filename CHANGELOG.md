@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: the revocation feed and the SSF receiver (contract 1.77, §10.4, §32.7)
+
+- The feed polls in the background, one fetch at a time, with a 5 s timeout; a guard no longer waits
+  for a poll after the first one. The held set ages out after the document's `ttl`. `ETag`,
+  `Cache-Control: max-age` and `Retry-After` are honoured.
+- `new RevocationFeed(client)` fetches over the client's own HTTP stack (custom CA, TLS floor).
+  Three failed polls in a row, and the next success, reach `RevocationFeed.Logger` and, for that
+  constructor, the telemetry hook as `RevocationFeedEvent`.
+- SSF key fetches are shared by the SETs that need them and no longer end with a caller: a cancelled
+  `VerifySetAsync` counts as no failure and opens no once-a-minute limit.
+- A cancelled `PollAsync` that had recorded SETs returns them; the rest are `Unjudged`.
+
 ### Security: reactor events are bounded, checked as received, and always settled (contract 1.77, §22)
 
 - A body over 1 MiB or nested over 128 levels is refused before it is parsed (§22.3).

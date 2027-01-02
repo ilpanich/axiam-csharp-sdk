@@ -161,3 +161,14 @@ public sealed record SsfUnjudgedEvent(
     string Operation,
     int Count,
     SsfUnjudgedCause Cause) : TelemetryEvent;
+
+/// <summary>
+/// The revocation feed of CONTRACT.md &#167;10.4 failed three polls in a row, or was fetched again
+/// after that (contract 1.77). Reported once each; it holds no token and no session id.
+/// </summary>
+/// <param name="Operation">Always <c>revocation_feed</c>.</param>
+/// <param name="ConsecutiveFailures">How many polls had failed; zero on recovery.</param>
+/// <param name="Recovered"><c>true</c> for the success that follows the reported failures.</param>
+/// <param name="Reason">The status or the exception type of the last failure; <c>null</c> on recovery.</param>
+public sealed record RevocationFeedEvent(string Operation, int ConsecutiveFailures, bool Recovered, string? Reason)
+    : TelemetryEvent;
