@@ -158,6 +158,12 @@ public static class AxiamHttpClientFactory
             return false;
         }
 
+        // A custom CA adds to the system roots (contract 1.77): what they already verify stands.
+        if (sslPolicyErrors == SslPolicyErrors.None)
+        {
+            return true;
+        }
+
         chain.ChainPolicy.CustomTrustStore.Add(customCa);
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         return chain.Build(cert);

@@ -121,14 +121,8 @@ public sealed class ClientRegistrationTests
             Assert.Single(handler.Requests);
         }
 
-        var internalBase = new Uri("http://iam.internal:8080");
-        var (other, otherHandler, _) = ClientWithSession(internalBase);
-        using (other)
-        {
-            await Assert.ThrowsAsync<ValidationError>(() => other.ReadClientRegistrationAsync(
-                $"http://iam.internal:8080{RegistrationPath}", Sensitive<string>.Wrap(Secrets.Fresh())));
-            Assert.Empty(otherHandler.Requests);
-        }
+        // §6 (contract 1.77): an http base that is not loopback builds no client at all.
+        Assert.Throws<ValidationError>(() => ClientWithSession(new Uri("http://iam.internal:8080")));
     }
 
     /// <summary>

@@ -938,13 +938,13 @@ public sealed class SsfReceiverTests : IDisposable
         });
         await Assert.ThrowsAsync<NetworkError>(() => wrong.VerifySetAsync(Set(_key, Claims(c => c["iss"] = "https://elsewhere.example"))));
 
-        var plain = new SsfReceiver(_client, new SsfReceiverOptions
+        // §6 (contract 1.77): a plaintext jwks_uri is refused when the receiver is built.
+        Assert.Throws<ValidationError>(() => new SsfReceiver(_client, new SsfReceiverOptions
         {
             Issuer = Issuer,
             Audience = Audience,
             Keys = SsfKeySource.FromJwksUri("http://keys.example/jwks"),
-        });
-        await Assert.ThrowsAsync<NetworkError>(() => plain.VerifySetAsync(Set(_key, Claims())));
+        }));
     }
 
     /// <summary>The RFC 8935 push codes and the memory store's expiry.</summary>

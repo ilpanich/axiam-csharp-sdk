@@ -552,6 +552,11 @@ public sealed partial class AxiamClient
     {
         ArgumentNullException.ThrowIfNull(@params);
         OidcConfiguration configuration = await ResolveOidcConfigurationAsync(@params.Configuration, cancellationToken).ConfigureAwait(false);
+        if (!string.IsNullOrEmpty(configuration.EndSessionEndpoint))
+        {
+            UrlPolicy.Require(configuration.EndSessionEndpoint, "end_session_endpoint");
+        }
+
         string? endpoint = configuration.EndSessionEndpoint;
         if (string.IsNullOrEmpty(endpoint))
         {

@@ -403,7 +403,7 @@ public class MtlsEndpointAliasesTests
         // publishes http aliases; that is not a downgrade, and AXIAM's own
         // build_mtls_aliases produces exactly this. Refusing it would break a supported
         // configuration in the name of a rule about downgrades.
-        const string HttpOrigin = "http://dev.axiam.test";
+        const string HttpOrigin = "http://localhost:8080"; // http is loopback only (§6, contract 1.77)
         using RoutingHandler handler = HandlerWithDiscovery(DiscoveryJsonWithTokenEndpoint(
             new { token_endpoint = $"{HttpOrigin}/oauth2/token" },
             $"{HttpOrigin}/oauth2/token"));

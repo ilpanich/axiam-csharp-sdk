@@ -411,7 +411,7 @@ public class RevocationFeedTests
     public void RelativeBaseUrl_IsRefused()
     {
         var http = new HttpClient(new FeedHandler("{}", null));
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<Axiam.Sdk.Management.ValidationError>(() =>
             new RevocationFeed(http, new Uri("/oauth2", UriKind.Relative)));
     }
 

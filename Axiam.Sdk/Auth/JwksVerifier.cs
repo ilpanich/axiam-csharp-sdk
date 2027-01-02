@@ -230,8 +230,9 @@ public sealed class JwksVerifier
     /// <summary>The SDK's own bound on one JWKS fetch, independent of any caller's cancellation.</summary>
     internal static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(30);
 
-    /// <param name="httpClient">Used only to fetch the JWKS document; ownership stays with the caller.</param>
-    /// <param name="baseUrl">The AXIAM server base URL; the JWKS path is resolved relative to it.</param>
+    /// <param name="httpClient">Used only to fetch the JWKS document; ownership stays with the caller,
+    /// who also answers for its TLS decisions: host name verification and the TLS 1.3 floor (&#167;6).</param>
+    /// <param name="baseUrl">The AXIAM server base URL, <c>https</c> or loopback <c>http</c>; the JWKS path is resolved relative to it.</param>
     /// <param name="cacheTtl">How long a fetched JWKS document is trusted before a refetch is forced.
     /// Clamped: a value above 300 s becomes 300 s. A zero or negative one means "not set": the advertised
     /// <c>Cache-Control: max-age</c> (clamped to 300 s) is used when present, else the 300 s default.</param>
@@ -291,6 +292,7 @@ public sealed class JwksVerifier
     {
         _http = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _jwksUri = jwksUri ?? throw new ArgumentNullException(nameof(jwksUri));
+        UrlPolicy.Require(jwksUri, "jwks_uri");
         _ttlConfigured = cacheTtl > TimeSpan.Zero;
         _configuredTtl = ClampCacheTtl(cacheTtl);
         _cacheTtl = _configuredTtl;
@@ -306,6 +308,7 @@ public sealed class JwksVerifier
     private static Uri ResolveDefaultJwksUri(Uri baseUrl)
     {
         ArgumentNullException.ThrowIfNull(baseUrl);
+        UrlPolicy.Require(baseUrl, nameof(baseUrl));
         return new Uri(baseUrl, "/oauth2/jwks");
     }
 

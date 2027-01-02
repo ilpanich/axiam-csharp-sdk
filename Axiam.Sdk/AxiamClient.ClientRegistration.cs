@@ -245,7 +245,7 @@ public sealed partial class AxiamClient
                 "is not at the configured AXIAM origin (scheme, host and port must match the client's base URL)");
         }
 
-        if (parsed.Scheme == Uri.UriSchemeHttp && !IsLoopbackHost(_baseUrl))
+        if (parsed.Scheme == Uri.UriSchemeHttp && !UrlPolicy.IsLoopback(_baseUrl))
         {
             throw Refuse("must be https unless the base URL is http on a loopback host");
         }
@@ -258,15 +258,6 @@ public sealed partial class AxiamClient
         string.Equals(a.Scheme, b.Scheme, StringComparison.OrdinalIgnoreCase)
         && string.Equals(a.IdnHost, b.IdnHost, StringComparison.OrdinalIgnoreCase)
         && a.Port == b.Port;
-
-    /// <summary><c>localhost</c>, <c>127.0.0.1</c> or <c>::1</c>.</summary>
-    internal static bool IsLoopbackHost(Uri uri)
-    {
-        string host = uri.IdnHost.Trim('[', ']');
-        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
-               || host == "127.0.0.1"
-               || host == "::1";
-    }
 
     private async Task<HttpResponseMessage> SendRegistrationAsync(
         HttpMethod method,

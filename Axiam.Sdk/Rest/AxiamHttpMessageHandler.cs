@@ -623,7 +623,7 @@ public sealed class AxiamHttpMessageHandler : DelegatingHandler
 
     private bool IsForeignHost(HttpRequestMessage request) =>
         request.RequestUri is { IsAbsoluteUri: true } uri
-        && !string.Equals(uri.Host, _baseUri.Host, StringComparison.OrdinalIgnoreCase);
+        && !AxiamClient.IsSameOrigin(uri, _baseUri);
 
     /// <summary>
     /// True for a request whose path is one of the &#167;12 OIDC endpoints

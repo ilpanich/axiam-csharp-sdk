@@ -274,6 +274,7 @@ public sealed partial class AxiamClient : IDisposable
         _tenant = new TenantContext(tenantId, options?.OrgId, options?.OrgSlug); // throws ArgumentException on blank tenantId (SC#1)
         _transportOverride = transportOverride;
 
+        UrlPolicy.Require(baseUrl, nameof(baseUrl));
         _baseUrl = baseUrl;
         AxiamClientOptions baseOptions = options ?? new AxiamClientOptions { BaseUrl = baseUrl, TenantId = _tenant.TenantId };
         // ctor params are always the source of truth for BaseUrl/TenantId (SC#1),

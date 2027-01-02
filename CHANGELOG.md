@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### `https` only, and the custom CA adds (contract 1.77, §6, §12.3 rule 6)
+
+- **Breaking.** An `http` address that is not loopback (`localhost`, `127.0.0.0/8`, `[::1]`) is
+  refused with a `ValidationError` before any request: base URL, gRPC target, verifier, feed and SSF
+  addresses at construction, discovery-document endpoints before their first use. No opt-out.
+- A custom CA now **adds** to the system roots on REST and gRPC, as it already did for AMQP.
+- With `ExpectedIssuer` configured, a discovery document naming another issuer is refused.
+- A request to another scheme or port of the base URL's host no longer carries the session token.
+
 ### The method on the wire decides CSRF (contract 1.77, §3)
 
 - `AxiamAuthMiddleware` asks a cookie-authenticated request for the CSRF token when it carries

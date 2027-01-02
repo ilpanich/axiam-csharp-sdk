@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -184,6 +185,7 @@ public sealed partial class AxiamClient
                 }
 
                 OidcConfiguration document = await ReadOidcJsonAsync<OidcConfiguration>(response, cancellationToken).ConfigureAwait(false);
+                RequireConfiguredIssuer(document);
                 _discoveryCache = document;
                 _discoveryExpiresAt = DateTimeOffset.UtcNow + _oidcDiscoveryTtl;
                 return document;
@@ -228,6 +230,8 @@ public sealed partial class AxiamClient
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(@params);
         ArgumentException.ThrowIfNullOrWhiteSpace(@params.RedirectUri);
+        RequireConfiguredIssuer(configuration);
+        UrlPolicy.Require(configuration.AuthorizationEndpoint, "authorization_endpoint");
 
         string clientId = RequireOidcClientId();
         ValidateIdpHint(@params.IdpHint);
@@ -1137,8 +1141,16 @@ public sealed partial class AxiamClient
     // Shared §12 wire mechanics
     // ------------------------------------------------------------------
 
-    private async Task<OidcConfiguration> ResolveOidcConfigurationAsync(OidcConfiguration? provided, CancellationToken cancellationToken) =>
-        provided ?? await OidcDiscoverAsync(cancellationToken).ConfigureAwait(false);
+    private async Task<OidcConfiguration> ResolveOidcConfigurationAsync(OidcConfiguration? provided, CancellationToken cancellationToken)
+    {
+        if (provided is null)
+        {
+            return await OidcDiscoverAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        RequireConfiguredIssuer(provided);
+        return provided;
+    }
 
     /// <summary>
     /// Resolves the tenant UUID for the mandatory <c>?tenant_id=</c> query parameter
@@ -1333,7 +1345,8 @@ public sealed partial class AxiamClient
     internal string? PreferredEndpoint(
         OidcConfiguration configuration,
         Func<MtlsEndpointAliases, string?> pick,
-        string? topLevel)
+        string? topLevel,
+        [CallerArgumentExpression(nameof(topLevel))] string member = "")
     {
         if (PresentsClientCertificate && configuration.MtlsEndpointAliases is { } aliases)
         {
@@ -1341,8 +1354,14 @@ public sealed partial class AxiamClient
             if (!string.IsNullOrEmpty(alias))
             {
                 AssertUsableMtlsAlias(alias, topLevel);
+                UrlPolicy.Require(alias, $"mtls_endpoint_aliases ({member})");
                 return alias;
             }
+        }
+
+        if (!string.IsNullOrEmpty(topLevel))
+        {
+            UrlPolicy.Require(topLevel, $"the discovery document's {member}");
         }
 
         return topLevel;
@@ -1413,8 +1432,9 @@ public sealed partial class AxiamClient
     internal string PreferredRequiredEndpoint(
         OidcConfiguration configuration,
         Func<MtlsEndpointAliases, string?> pick,
-        string topLevel)
-        => PreferredEndpoint(configuration, pick, topLevel) ?? topLevel;
+        string topLevel,
+        [CallerArgumentExpression(nameof(topLevel))] string member = "")
+        => PreferredEndpoint(configuration, pick, topLevel, member) ?? topLevel;
 
     /// <summary>
     /// POSTs an <c>application/x-www-form-urlencoded</c> body (&#167;12.1 note 1) to
@@ -1596,8 +1616,19 @@ public sealed partial class AxiamClient
 
     private DateTimeOffset ClaimNow() => ClaimClock?.Invoke() ?? DateTimeOffset.UtcNow;
 
+    // §12.3 rule 6 (contract 1.77): an issuer the application configured holds the document,
+    // before any of its endpoints is used. Never compared with the base URL.
+    private void RequireConfiguredIssuer(OidcConfiguration document)
+    {
+        if (!string.IsNullOrWhiteSpace(_options.ExpectedIssuer) && document.Issuer != _options.ExpectedIssuer)
+        {
+            throw new AuthError("the discovery document's issuer is not the configured ExpectedIssuer");
+        }
+    }
+
     private JwksVerifier GetOidcJwksVerifier(string jwksUri)
     {
+        UrlPolicy.Require(jwksUri, "jwks_uri");
         lock (_oidcJwksLock)
         {
             if (_oidcJwksVerifiers.TryGetValue(jwksUri, out JwksVerifier? existing))

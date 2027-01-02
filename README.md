@@ -893,6 +893,21 @@ when it says `false`; an X25519-only server succeeds everywhere; and `ServicePoi
 OpenSSL environment are unchanged afterwards. Without a Go toolchain only the server-backed parts
 are skipped, with a message; CI installs Go and makes that skip a failure.
 
+## `https` only, and what a custom CA does (CONTRACT.md §6, contract 1.77)
+
+Every HTTP and gRPC address the SDK sends a request to is `https`: the base URL, the gRPC target, the
+JWKS, feed and SSF addresses, and every endpoint a discovery document names. `http` is accepted only
+for `localhost`, `127.0.0.0/8` and `[::1]`. There is no option that changes this. A configured address
+is refused when the object is built, a discovered one before its first request, both with a
+`ValidationError`. A `host:port` gRPC target is not an address with a scheme and is refused.
+
+`CustomCaPem` **adds** its certificate to the system roots, on every transport. Host name checks and
+the TLS 1.3 floor stay on. Where you hand a verifier or feed your own `HttpClient`, you answer for
+that client's host name verification and TLS 1.3 floor.
+
+With `ExpectedIssuer` set, a discovery document that names another issuer is refused before any of its
+endpoints is used.
+
 ## TLS 1.3 minimum (CONTRACT.md §6.3, contract 1.73)
 
 Every TLS connection the SDK builds sets **TLS 1.3 as its minimum protocol version**, per client and

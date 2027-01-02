@@ -45,6 +45,7 @@ public static class AxiamGrpcChannel
     public static GrpcChannel Create(Uri target, byte[]? customCaPem, byte[]? clientCertPem = null, byte[]? clientKeyPem = null)
     {
         ArgumentNullException.ThrowIfNull(target);
+        Core.UrlPolicy.Require(target, nameof(target));
 
         // Reuses the REST factory's strict-TLS/cookie-jar handler construction verbatim —
         // the cookie jar itself is irrelevant to gRPC (no cookie-based auth on this

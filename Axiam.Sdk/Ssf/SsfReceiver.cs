@@ -88,6 +88,16 @@ public sealed class SsfReceiver
         }
 
         ArgumentNullException.ThrowIfNull(options.Keys);
+        if (options.Keys.JwksUri is { } jwksUri)
+        {
+            RequireSecure("jwks_uri", jwksUri);
+        }
+
+        if (options.Keys.DiscoveryUrl is { } discoveryUrl)
+        {
+            RequireSecure("discovery_url", discoveryUrl);
+        }
+
         _time = options.TimeProvider ?? TimeProvider.System;
         _replay = options.ReplayStore ?? new MemoryReplayStore(_time);
         _keyCacheLifetime = client.Options.JwksCacheTtl;
@@ -677,12 +687,7 @@ public sealed class SsfReceiver
 
     private static string RequireSecure(string label, string raw)
     {
-        if (!Uri.TryCreate(raw, UriKind.Absolute, out Uri? uri) ||
-            !(uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && AxiamClient.IsLoopbackHost(uri))))
-        {
-            throw NetworkError.FromMessage($"SsfReceiver: {label} must be an absolute https URL");
-        }
-
+        UrlPolicy.Require(raw, $"SsfReceiver: {label}");
         return raw;
     }
 

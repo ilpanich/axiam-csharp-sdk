@@ -174,6 +174,8 @@ public sealed class RevocationFeed
     {
         _http = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         ArgumentNullException.ThrowIfNull(baseUrl);
+        UrlPolicy.Require(baseUrl, nameof(baseUrl));
+
         if (!baseUrl.IsAbsoluteUri)
         {
             throw new ArgumentException($"'{baseUrl}' is not an absolute base URL", nameof(baseUrl));
