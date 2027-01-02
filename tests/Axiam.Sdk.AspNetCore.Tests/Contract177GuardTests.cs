@@ -175,6 +175,34 @@ public sealed class Contract177GuardTests
     }
 
     [Theory]
+    [InlineData("https://api.example.test/.well-known/oauth-protected-resource", true)]
+    [InlineData("https://api.example.test/.well-known/oauth-protected-resource/mcp", true)]
+    [InlineData("https://api.example.test/.well-known/oauth-protected-resources", false)]
+    [InlineData("https://api.example.test/write", false)]
+    public async Task OnlyAWellKnownMetadataPathIsExempt(string url, bool exempt)
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new AxiamOptions
+        {
+            BaseUrl = BaseUrl,
+            DefaultTenantId = Tenant,
+            ResourceMetadataUrl = url,
+            ExpectedAudience = "https://api.example.test",
+        });
+        AxiamClient client = AxiamClient.CreateForTesting(
+            BaseUrl, Tenant, new AxiamClientOptions { BaseUrl = BaseUrl, TenantId = Tenant }, new Server(_fixture.BuildJwksDocument()));
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().BuildServiceProvider() };
+        context.Request.Method = "GET";
+        context.Request.Path = new Uri(url).AbsolutePath;
+        context.Request.Headers.Authorization = "Bearer not-a-token";
+        bool passed = false;
+
+        await new AxiamAuthMiddleware(_ => { passed = true; return Task.CompletedTask; }, options)
+            .InvokeAsync(context, client, options);
+
+        Assert.Equal(exempt, passed);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task AnOverriddenMethodNeverMakesARequestSafe(bool formField)

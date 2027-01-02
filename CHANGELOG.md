@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Hardening
+
+- `BatchCheckAsync` fails with a `NetworkError`, on REST and gRPC, when the server answers another
+  number of results than it was asked for; a short answer was returned as it was.
+- `AxiamAuthMiddleware` exempts a `ResourceMetadataUrl` path from authentication only under
+  `/.well-known/oauth-protected-resource`.
+
+### Introspection and possession (contract 1.77, §10.3 rule 5, §12.1)
+
+- `TokenValidation.VerifyPossession` and `TokenIntrospection.VerifyPossession` answer `false` for a
+  token the server called invalid or inactive; they answered `true` when it carried no `cnf`.
+- `IntrospectionResult` gains `Cnf`, `Aud` and `Permissions`, which the REST introspection dropped.
+
 ### `https` only, and the custom CA adds (contract 1.77, §6, §12.3 rule 6)
 
 - **Breaking.** An `http` address that is not loopback (`localhost`, `127.0.0.0/8`, `[::1]`) is

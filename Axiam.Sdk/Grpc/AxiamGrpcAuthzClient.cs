@@ -413,7 +413,13 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         {
             using AsyncUnaryCall<BatchCheckAccessResponse> call = _stub.BatchCheckAccessAsync(
                 wireRequest, deadline: DateTime.UtcNow.Add(BatchCheckDeadline), cancellationToken: cancellationToken);
-            return await call.ResponseAsync.ConfigureAwait(false);
+            BatchCheckAccessResponse response = await call.ResponseAsync.ConfigureAwait(false);
+            if (response.Results.Count != wireRequest.Requests.Count)
+            {
+                throw NetworkError.FromMessage("BatchCheckAccess answered another number of results than it was asked for");
+            }
+
+            return response;
         }
         catch (RpcException ex)
         {

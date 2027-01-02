@@ -345,7 +345,20 @@ public sealed record IntrospectionResult(
     string? Scope,
     string? TokenType,
     long? Exp,
-    long? Iat);
+    long? Iat)
+{
+    /// <summary>The token's sender constraint (<c>cnf</c>): <c>null</c> for an unbound token. A
+    /// <c>cnf</c> that is present but names no known method has both members empty, and is not
+    /// unbound (CONTRACT.md &#167;10.1 rule 9).</summary>
+    public Axiam.Sdk.Grpc.TokenCnf? Cnf { get; init; }
+
+    /// <summary>The audience the token is for (<c>aud</c>), or <c>null</c> when the server names none.</summary>
+    public string? Aud { get; init; }
+
+    /// <summary>The permissions of an RPT, echoed from the token. <c>null</c> (no such member)
+    /// differs from empty.</summary>
+    public IReadOnlyList<RptPermission>? Permissions { get; init; }
+}
 
 /// <summary>
 /// Arguments to <see cref="AxiamClient.SsoStartAsync"/>

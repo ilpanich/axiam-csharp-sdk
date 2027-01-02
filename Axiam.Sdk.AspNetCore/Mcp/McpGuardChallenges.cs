@@ -125,5 +125,13 @@ internal sealed class AxiamGuardChallenges
     public bool IsMetadataDocumentRequest(string method, PathString path) =>
         (string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase)) &&
+        IsWellKnown(MetadataPath) &&
         path.Equals(MetadataPath, StringComparison.Ordinal);
+
+    // Only a well-known path is ever exempted: a configured URL naming one of the application's own
+    // routes is announced, and that route stays guarded.
+    private static bool IsWellKnown(string path) =>
+        path == WellKnownPrefix || path.StartsWith(WellKnownPrefix + "/", StringComparison.Ordinal);
+
+    private const string WellKnownPrefix = "/.well-known/oauth-protected-resource";
 }

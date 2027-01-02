@@ -695,7 +695,17 @@ public sealed partial class AxiamClient
         }
 
         IntrospectionResponseWire wire = await ReadOidcJsonAsync<IntrospectionResponseWire>(response, cancellationToken).ConfigureAwait(false);
-        return new IntrospectionResult(wire.Active, wire.Sub, wire.ClientId, wire.Scope, wire.TokenType, wire.Exp, wire.Iat);
+        return new IntrospectionResult(wire.Active, wire.Sub, wire.ClientId, wire.Scope, wire.TokenType, wire.Exp, wire.Iat)
+        {
+            Cnf = wire.Cnf is { } cnf ? new Axiam.Sdk.Grpc.TokenCnf(Member(cnf, "x5t#S256"), Member(cnf, "jkt")) : null,
+            Aud = wire.Aud,
+            Permissions = wire.Permissions?.Select(p => new RptPermission(p.ResourceId, p.ResourceScopes, p.Exp)).ToList(),
+        };
+
+        static string Member(Dictionary<string, JsonElement> cnf, string name) =>
+            cnf.TryGetValue(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()!
+                : string.Empty;
     }
 
     // ------------------------------------------------------------------

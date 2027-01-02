@@ -318,9 +318,14 @@ public sealed class AuthzRestClient
                 .ReadFromJsonAsync<BatchCheckWireResponse>(cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             span.End((int)response.StatusCode, TelemetryOutcome.Success);
-            return wire?.Results
+            if (wire?.Results?.Count != wireChecks.Count)
+            {
+                throw NetworkError.FromMessage("batchCheck answered another number of results than it was asked for");
+            }
+
+            return wire.Results
                 .Select(r => new AccessDecision(r.Allowed, r.Reason, r.ReasonCode))
-                .ToList() ?? new List<AccessDecision>();
+                .ToList();
         }
     }
 }

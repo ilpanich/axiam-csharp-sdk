@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Axiam.Sdk.Auth.Oidc;
@@ -25,7 +26,16 @@ internal sealed record IntrospectionResponseWire(
     [property: JsonPropertyName("scope")] string? Scope,
     [property: JsonPropertyName("token_type")] string? TokenType,
     [property: JsonPropertyName("exp")] long? Exp,
-    [property: JsonPropertyName("iat")] long? Iat);
+    [property: JsonPropertyName("iat")] long? Iat,
+    [property: JsonPropertyName("cnf")] Dictionary<string, JsonElement>? Cnf,
+    [property: JsonPropertyName("aud")] string? Aud,
+    [property: JsonPropertyName("permissions")] IReadOnlyList<RptPermissionWire>? Permissions);
+
+/// <summary>One <c>permissions</c> entry of an introspected RPT (wire schema <c>RptPermission</c>).</summary>
+internal sealed record RptPermissionWire(
+    [property: JsonPropertyName("resource_id")] Guid ResourceId,
+    [property: JsonPropertyName("resource_scopes")] IReadOnlyList<string> ResourceScopes,
+    [property: JsonPropertyName("exp")] long Exp);
 
 /// <summary>The RFC 6749 error response body an <c>/oauth2/*</c> endpoint returns on the
 /// endpoint-qualified error status (CONTRACT.md &#167;2, &#167;12.1).</summary>

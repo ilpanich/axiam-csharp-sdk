@@ -64,11 +64,12 @@ public sealed record TokenValidation(
     /// &#167;10.1 rule 9 with evidence from the CALLER'S OWN connection (never the
     /// connection this gRPC call itself travelled on — this service cannot prove
     /// possession for you, only tell you what the token requires). <c>true</c> when the
-    /// token is unbound, or bound and the matching proof(s) are present; <c>false</c>
-    /// otherwise, including for <see cref="TokenStatus.Unverifiable"/>.
+    /// token is <see cref="Valid"/> and unbound, or bound and the matching proof(s) are present;
+    /// <c>false</c> otherwise, including for <see cref="TokenStatus.Unverifiable"/> and
+    /// <see cref="TokenStatus.Inactive"/>.
     /// </summary>
     public bool VerifyPossession(PresentedProofs proofs) =>
-        SenderConstraintRule.Verify(Cnf is not null, Cnf?.X5tS256, Cnf?.Jkt, proofs);
+        Valid && SenderConstraintRule.Verify(Cnf is not null, Cnf?.X5tS256, Cnf?.Jkt, proofs);
 }
 
 /// <summary>
@@ -84,9 +85,10 @@ public sealed record TokenIntrospection(
     /// <summary>&#167;10.3 rule 2 in one call — see <see cref="TokenStatus"/>.</summary>
     public TokenStatus Status() => TokenStatusHelper.Compute(Active, Cnf);
 
-    /// <summary>Same rule as <see cref="TokenValidation.VerifyPossession"/>.</summary>
+    /// <summary>Same rule as <see cref="TokenValidation.VerifyPossession"/>: <c>false</c> unless
+    /// <see cref="Active"/>.</summary>
     public bool VerifyPossession(PresentedProofs proofs) =>
-        SenderConstraintRule.Verify(Cnf is not null, Cnf?.X5tS256, Cnf?.Jkt, proofs);
+        Active && SenderConstraintRule.Verify(Cnf is not null, Cnf?.X5tS256, Cnf?.Jkt, proofs);
 }
 
 /// <summary>Shared by both response types' <c>Status()</c>.</summary>
