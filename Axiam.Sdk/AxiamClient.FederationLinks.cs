@@ -61,13 +61,13 @@ public sealed partial class AxiamClient
     /// <b>The SDK does not run the browser leg</b> (&#167;38.1 rule 11). The application sends the
     /// browser to <see cref="ProviderLinkStart.AuthorizeUrl"/>; at the <paramref name="redirectUri"/>
     /// callback it passes the returned <see cref="ProviderLinkStart.State"/> and the <c>code</c> to
-    /// <see cref="CompleteProviderLinkAsync"/>. The SDK opens nothing, follows no redirect and makes
+    /// <see cref="CompleteProviderLinkAsync(string, Sensitive{string}, CancellationToken)"/>. The SDK opens nothing, follows no redirect and makes
     /// no PKCE or nonce — the server holds them. <paramref name="redirectUri"/> must be on the
     /// deployment's SPA origin list and is passed through verbatim, never validated here.
     /// </para>
     /// <para>
     /// <b>One cookie jar from start to completion</b> (rule 10). The response sets the
-    /// browser-binding cookie and <see cref="CompleteProviderLinkAsync"/> is refused (401) without
+    /// browser-binding cookie and <see cref="CompleteProviderLinkAsync(string, Sensitive{string}, CancellationToken)"/> is refused (401) without
     /// it, so start and complete the link through <b>this same client</b>.
     /// </para>
     /// <para>
@@ -229,7 +229,7 @@ public sealed partial class AxiamClient
     /// </summary>
     /// <remarks>
     /// Send the browser to <see cref="ProviderLinkStart.AuthorizeUrl"/> and finish with
-    /// <see cref="CompleteProviderLinkStepUpAsync"/> <b>on this same client</b>: the start sets the
+    /// <see cref="CompleteProviderLinkStepUpAsync(string, Sensitive{string}, CancellationToken)"/> <b>on this same client</b>: the start sets the
     /// browser-binding cookie. Sent once.
     /// </remarks>
     /// <param name="linkId">The link whose provider to sign in at.</param>
