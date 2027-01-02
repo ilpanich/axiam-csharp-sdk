@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `BatchCheckAsync` and `BatchCheckDecisionsAsync`, REST and gRPC, send a list of more than 100
   checks as several requests; the server refuses a longer one.
-- `AxiamAuthzRequester.CheckAsync` refuses a request over 1 MiB before it publishes it.
+- `AxiamAuthzRequester.CheckAsync` refuses a request over 65536 bytes with a `ValidationError`, before
+  it signs or publishes it; the server would drop it unread.
 - A `400`, `404` or other `4xx` is no longer retried (§16.3); only a transport failure, `408`, `429`
   and `5xx` are.
 

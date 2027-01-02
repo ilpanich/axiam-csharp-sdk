@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Axiam.Sdk.Amqp;
+using Axiam.Sdk.Management;
 using Microsoft.Extensions.Logging;
 using Moq;
 using RabbitMQ.Client;
@@ -656,6 +657,34 @@ public sealed partial class AxiamAuthzRequesterTests
         _ = name;
         Assert.ThrowsAny<ArgumentException>(() =>
             AxiamAuthzRequester.BuildRequest(Subkey, Correlation, Tenant, subject, action, resource, null, Nonce, DateTimeOffset.UnixEpoch));
+    }
+
+    /// <summary>CONTRACT.md &#167;8 "Limits of a message": 65536 bytes, signature included, counted in UTF-8.</summary>
+    [Theory]
+    [InlineData("a")]
+    [InlineData("é")]
+    public async Task ARequestOf65536BytesIsPublished_AndOneByteMoreIsRefusedBeforeThat(string character)
+    {
+        var transport = new FakeTransport();
+        await using AxiamAuthzRequester requester = await NewRequester(transport);
+        Task<AmqpAuthzDecision> shortest = requester.CheckAsync(Subject, "a", Resource, "");
+        int overhead = (await transport.WaitForPublishedAsync(1)).Body.Length;
+        int width = Encoding.UTF8.GetByteCount(character);
+        int free = 65536 - overhead;
+        string scope = string.Concat(Enumerable.Repeat(character, free / width)) + new string('b', free % width);
+
+        Task<AmqpAuthzDecision> largest = requester.CheckAsync(Subject, "a", Resource, scope);
+        Assert.Equal(65536, (await transport.WaitForPublishedAsync(2)).Body.Length);
+
+        ValidationError refused = await Assert.ThrowsAsync<ValidationError>(
+            () => requester.CheckAsync(Subject, "a", Resource, scope + "b"));
+        Assert.Contains("65536", refused.Message);
+        Assert.Equal(2, transport.Published.Count);
+        Assert.Equal(2, requester.OutstandingCount);
+
+        await requester.DisposeAsync();
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => shortest);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => largest);
     }
 
     [Fact]

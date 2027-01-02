@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Axiam.Sdk.Management;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RabbitMQ.Client;
@@ -226,7 +227,8 @@ public sealed class AxiamAuthzRequester : IAsyncDisposable
     /// <summary>The prefix of the server's own queues; it does not honour a <c>reply_to</c> that starts with it (&#167;8 rule 5).</summary>
     private const string ServerQueuePrefix = "axiam.";
 
-    private const int MaxBodyBytes = 1 << 20;
+    // CONTRACT.md §8 "Limits of a message". The 1 MiB of §22.3 is for reactor events.
+    private const int MaxBodyBytes = 65536;
 
     private static readonly byte[] SignatureMember = Encoding.ASCII.GetBytes(",\"hmac_signature\":\"");
     private const int SignatureHexLength = 64;
@@ -407,6 +409,7 @@ public sealed class AxiamAuthzRequester : IAsyncDisposable
     /// genuine one until it is cancelled or times out: a failed verification is never an allow and never
     /// completes the request.
     /// </summary>
+    /// <exception cref="ValidationError">The signed request is larger than 65536 bytes; nothing was published.</exception>
     /// <exception cref="TimeoutException">No verified answer arrived within the configured timeout.</exception>
     /// <exception cref="ObjectDisposedException">The requester, or its reply queue, is closed.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
@@ -802,22 +805,23 @@ public sealed class AxiamAuthzRequester : IAsyncDisposable
             .Append("\"}");
 
         byte[] canonical = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetBytes(json.ToString());
+        int length = canonical.Length - 1 + SignatureMember.Length + SignatureHexLength + 2;
+        if (length > MaxBodyBytes)
+        {
+            // The server dead-letters it unread, so the caller would only see a timeout.
+            const string why = "the request is over 65536 bytes, which the server does not read";
+            throw new ValidationError($"{why}; nothing was published (CONTRACT.md §8)", new[] { new FieldError("body", why) });
+        }
+
         string signature = Convert.ToHexString(HMACSHA256.HashData(key, canonical)).ToLowerInvariant();
 
         // canonical minus its closing brace, then the signature member as the LAST member.
-        var wire = new byte[canonical.Length - 1 + SignatureMember.Length + SignatureHexLength + 2];
+        var wire = new byte[length];
         canonical.AsSpan(0, canonical.Length - 1).CopyTo(wire);
         SignatureMember.CopyTo(wire, canonical.Length - 1);
         Encoding.ASCII.GetBytes(signature, 0, SignatureHexLength, wire, canonical.Length - 1 + SignatureMember.Length);
         wire[^2] = (byte)'"';
         wire[^1] = (byte)'}';
-
-        // §8 (contract 1.77): the server takes no body over 1 MiB, and gives it no answer.
-        if (wire.Length > MaxBodyBytes)
-        {
-            throw new ArgumentException("the request is over 1 MiB, which the server does not read");
-        }
-
         return wire;
     }
 
