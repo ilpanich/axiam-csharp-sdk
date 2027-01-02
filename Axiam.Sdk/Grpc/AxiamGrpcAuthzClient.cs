@@ -42,6 +42,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     private readonly Func<string?> _tokenAccessor;
     private readonly Func<CancellationToken, Task> _renewToken = static _ => Task.CompletedTask;
     private readonly string _tenantId;
+    private readonly RefreshGuard? _refreshGuard;
 
     /// <summary>
     /// Constructs the gRPC authz transport from <paramref name="client"/>'s exposed
@@ -65,6 +66,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         _renewToken = client.RenewExpiredAccessTokenAsync;
         _tenantId = client.TenantId;
         _jwksVerifier = client.JwksVerifier;
+        _refreshGuard = client.RefreshGuard;
 
         // A Func<bool>, not a bool snapshot: N4.4 can release `client`'s device credential
         // (a later LoginAsync() succeeding) well after this gRPC client is built, and this
@@ -90,7 +92,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     /// <c>GrpcAuthzClient(ManagedChannel, ...)</c> test constructor. Internal — only
     /// <c>GrpcAuthzClientTests</c> (same assembly) uses this.
     /// </summary>
-    internal AxiamGrpcAuthzClient(CallInvoker invoker, JwksVerifier? jwksVerifier, Func<string?> tokenAccessor, string tenantId)
+    internal AxiamGrpcAuthzClient(CallInvoker invoker, JwksVerifier? jwksVerifier, Func<string?> tokenAccessor, string tenantId, RefreshGuard? refreshGuard = null)
     {
         ArgumentNullException.ThrowIfNull(invoker);
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
@@ -101,6 +103,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         _jwksVerifier = jwksVerifier;
         _tokenAccessor = tokenAccessor ?? throw new ArgumentNullException(nameof(tokenAccessor));
         _tenantId = tenantId;
+        _refreshGuard = refreshGuard;
     }
 
     /// <summary>A single authorization check request item for <see cref="BatchCheckAsync"/>.</summary>
@@ -381,6 +384,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     private async Task<CheckAccessResponse> SendCheckAsync(
         string action, string resourceId, string? scope, string? subjectId, CancellationToken cancellationToken)
     {
+        HoldSession(); // the message names ids of this session: it goes out under no other (§27.4 rule 3)
         CheckAccessRequest wire = await BuildWireRequestAsync(action, resourceId, scope, subjectId, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -406,6 +410,7 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
     // One request that fails fails the whole call.
     private async Task<BatchCheckAccessResponse> SendBatchCheckAsync(IEnumerable<AccessCheck> checks, CancellationToken cancellationToken)
     {
+        HoldSession(); // the message names ids of this session: it goes out under no other (§27.4 rule 3)
         var wireChecks = new List<CheckAccessRequest>();
         foreach (AccessCheck check in checks)
         {
@@ -442,6 +447,15 @@ public sealed class AxiamGrpcAuthzClient : IDisposable
         while (sent < wireChecks.Count);
 
         return all;
+    }
+
+    /// <summary>Ties the rest of the calling async method to the session held now; the interceptor checks it.</summary>
+    private void HoldSession()
+    {
+        if (_refreshGuard is { } guard)
+        {
+            SessionPin.Hold(guard, guard.Generation);
+        }
     }
 
     private const int MaxBatchItems = 100;

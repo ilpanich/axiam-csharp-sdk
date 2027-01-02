@@ -463,6 +463,47 @@ public class GrpcAuthzClientTests
     }
 
     // ------------------------------------------------------------------
+    // §27.4 rule 3 / §9 rule 8: the ids of a check and its token are of one session
+    // ------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACheckMadeUnderOneSession_IsNotSentUnderAnother(bool batch)
+    {
+        const string tenantId = "33333333-3333-3333-3333-333333333333";
+        string jwt = MintUnverifiedJwt("first", tenantId);
+        using var refresh = new RefreshCounter();
+        int reads = 0;
+        string? Token()
+        {
+            // The first read names the subject; before the second one, for the metadata, somebody else signs in.
+            if (++reads == 2)
+            {
+                refresh.Guard.SupersedeAsync(CancellationToken.None).GetAwaiter().GetResult().Dispose();
+                jwt = MintUnverifiedJwt("second", tenantId);
+            }
+
+            return jwt;
+        }
+
+        var invoker = new FakeCallInvoker(
+            handleCheck: (_, _) => new CheckAccessResponse { Allowed = true },
+            handleBatch: _ => throw new InvalidOperationException("sent"));
+        using AxiamGrpcAuthzClient client = BuildClient(invoker, refresh.Guard, tenantId, Token);
+
+        await Assert.ThrowsAsync<AuthError>(() => batch
+            ? client.BatchCheckAsync([new("documents:read", "doc-1")])
+            : client.CheckAccessAsync("documents:read", "doc-1"));
+
+        Assert.Empty(invoker.ReceivedChecks);
+
+        // The next check is made under the new session from the start.
+        Assert.True(await client.CheckAccessAsync("documents:read", "doc-1"));
+        Assert.Equal("second", Assert.Single(invoker.ReceivedChecks).SubjectId);
+    }
+
+    // ------------------------------------------------------------------
     // Test helpers
     // ------------------------------------------------------------------
 
@@ -472,7 +513,7 @@ public class GrpcAuthzClientTests
     {
         var interceptor = new AuthInterceptor(tokenAccessor, tenantId, guard, refreshExempt);
         CallInvoker invoker = fakeInvoker.Intercept(interceptor);
-        return new AxiamGrpcAuthzClient(invoker, jwksVerifier, tokenAccessor, tenantId);
+        return new AxiamGrpcAuthzClient(invoker, jwksVerifier, tokenAccessor, tenantId, guard);
     }
 
     /// <summary>

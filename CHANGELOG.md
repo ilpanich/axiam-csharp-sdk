@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A management call that takes its organization or tenant id from the session goes out only under that
   session's credentials, and fails locally with an `AuthError` if the session changed in between
   (contract §27.4 rule 3, R-29). `OpaqueEnrollmentForSelfAsync` does the same with the principal's tenant.
+  A gRPC access check, whose message names the tenant and subject of the session, does so too.
 
 ### UMA Protection API (contract 1.77, §20.2 rule 1)
 

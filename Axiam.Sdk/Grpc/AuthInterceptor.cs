@@ -116,6 +116,7 @@ public sealed class AuthInterceptor : Interceptor
         // §9 rule 8: the call belongs to the session it is sent under. Read before the first send.
         int generation = _refreshGuard.Generation;
         ClientInterceptorContext<TRequest, TResponse> authedContext = InjectAuthMetadata(context);
+        SessionPin.Check(_refreshGuard, generation); // after the token is read: it is of the session the ids came from
         AsyncUnaryCall<TResponse> call = continuation(request, authedContext);
 
         return new AsyncUnaryCall<TResponse>(
