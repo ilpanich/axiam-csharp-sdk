@@ -36,7 +36,7 @@ public sealed class ManifestApi
         Noop,
         CreateResource, UpdateResource, CreateScope,
         CreatePermission, UpdatePermission,
-        CreateRole, UpdateRole, GrantPermission,
+        CreateRole, UpdateRole, GrantPermission, UpdateGrant,
         CreateGroup, UpdateGroup, AssignRoleToGroup, UpdateRoleOnGroup,
         CreateUser, UpdateUser, AssignRoleToUser, UpdateRoleOnUser, AddGroupMember,
         CreateServiceAccount, UpdateServiceAccount, AssignRoleToServiceAccount, UpdateRoleOnServiceAccount,
@@ -66,6 +66,9 @@ public sealed class ManifestApi
     /// subject's other assignments of this role already carry.</summary>
     private sealed record AssignSpec(ManagementManifest.RoleBinding Binding, IReadOnlyList<Guid>? TenantScope);
 
+    /// <summary>The <c>Spec</c> of an <see cref="Kind.UpdateGrant"/> step: what the manifest states and the grant held.</summary>
+    private sealed record GrantUpdate(ManagementManifest.GrantSpec Wanted, ResolvedPermissionGrant Held);
+
     /// <summary>The <c>Spec</c> of an <see cref="Kind.UnassignRole"/> step.</summary>
     private sealed record RemoveSpec(SubjectKind Kind, Guid RoleId, Guid SubjectId, Guid? ResourceId);
 
@@ -78,7 +81,7 @@ public sealed class ManifestApi
         internal IReadOnlyList<UserResponse> Users { get; set; } = Array.Empty<UserResponse>();
         internal IReadOnlyList<ServiceAccountResponse> ServiceAccounts { get; set; } = Array.Empty<ServiceAccountResponse>();
         internal Dictionary<Guid, IReadOnlyList<Scope>> Scopes { get; } = new();
-        internal Dictionary<Guid, IReadOnlyList<Guid>> RoleGrants { get; } = new();
+        internal Dictionary<Guid, IReadOnlyList<ResolvedPermissionGrant>> RoleGrants { get; } = new();
         internal Dictionary<Guid, IReadOnlyList<CurrentBinding>> GroupRoleBindings { get; } = new();
         internal Dictionary<Guid, IReadOnlyList<CurrentBinding>> UserRoleBindings { get; } = new();
         internal Dictionary<Guid, IReadOnlyList<CurrentBinding>> ServiceAccountRoleBindings { get; } = new();
@@ -123,6 +126,18 @@ public sealed class ManifestApi
         /// service account this apply created, keyed by manifest key — read back by
         /// <see cref="ExecuteAsync"/> to attach to that step's <see cref="StepOutcome"/>.</summary>
         internal Dictionary<string, ServiceAccountCreatedResponse> CreatedServiceAccounts { get; } = new(StringComparer.Ordinal);
+    }
+
+    /// <summary>&#167;27.6.1 item 5: a grant failed after its revoke.</summary>
+    private sealed class GrantLostException : NetworkError
+    {
+        internal string? ReasonCode { get; }
+
+        internal GrantLostException(string message, string? reasonCode, Exception inner)
+            : base(message, inner)
+        {
+            ReasonCode = reasonCode;
+        }
     }
 
     /// <summary>
@@ -252,8 +267,8 @@ public sealed class ManifestApi
         var wantedRoles = manifest.Roles.Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         foreach (Role role in snapshot.Roles.Where(r => wantedRoles.Contains(r.Name)))
         {
-            snapshot.RoleGrants[role.Id] = (await _api.Roles.ListPermissionsAsync(role.Id, token)
-                .ConfigureAwait(false)).Select(g => g.Permission.Id).ToList();
+            snapshot.RoleGrants[role.Id] =
+                await _api.Roles.ListPermissionsAsync(role.Id, token).ConfigureAwait(false);
         }
 
         var wantedGroups = manifest.Groups.Select(g => g.Name).ToHashSet(StringComparer.Ordinal);
@@ -355,6 +370,36 @@ public sealed class ManifestApi
                 "\n\nNothing was sent: §27.6 rule 1 refuses a manifest before the first request " +
                 "rather than part-way through an apply.");
         }
+    }
+
+    private static PermissionEffect ToEffect(string effect) =>
+        effect == "deny" ? PermissionEffect.Deny : PermissionEffect.Allow;
+
+    /// <summary>
+    /// &#167;27.6.1 item 5: what the manifest states and the held grant does not have, as text; empty
+    /// when they agree. An omitted member is silent; the scopes compare as a set.
+    /// </summary>
+    private static string GrantDrift(
+        ManagementManifest.GrantSpec wanted, ResolvedPermissionGrant held, Resolved res)
+    {
+        var differences = new List<string>();
+        if (wanted.Effect is { } effect && held.Effect != ToEffect(effect))
+        {
+            differences.Add($"effect {held.Effect.ToString().ToLowerInvariant()} -> {effect}");
+        }
+
+        if (wanted.Scopes is { } keys)
+        {
+            // A scope this apply still has to create cannot be held yet.
+            bool same = keys.All(res.Scopes.ContainsKey) &&
+                        held.ScopeIds.ToHashSet().SetEquals(keys.Select(k => res.Scopes[k]));
+            if (!same)
+            {
+                differences.Add($"scopes [{string.Join(", ", held.ScopeIds)}] -> [{string.Join(", ", keys)}]");
+            }
+        }
+
+        return string.Join("; ", differences);
     }
 
     private static List<Step> Derive(ManagementManifest m, Snapshot snap, Resolved res)
@@ -473,20 +518,30 @@ public sealed class ManifestApi
 
         foreach (ManagementManifest.RoleSpec role in m.Roles)
         {
-            IReadOnlyList<Guid> granted =
+            IReadOnlyList<ResolvedPermissionGrant> granted =
                 res.Roles.TryGetValue(role.Key, out Guid roleId) &&
-                snap.RoleGrants.TryGetValue(roleId, out IReadOnlyList<Guid>? g)
+                snap.RoleGrants.TryGetValue(roleId, out IReadOnlyList<ResolvedPermissionGrant>? g)
                     ? g
-                    : Array.Empty<Guid>();
+                    : Array.Empty<ResolvedPermissionGrant>();
             foreach (ManagementManifest.GrantSpec grant in
                      role.Grants ?? Array.Empty<ManagementManifest.GrantSpec>())
             {
                 string summary = $"grant '{grant.Permission}' to role '{role.Name}'";
-                bool already = res.Permissions.TryGetValue(grant.Permission, out Guid permissionId)
-                               && granted.Contains(permissionId);
-                outSteps.Add(MakeStep(
-                    already ? PlanChange.NoChange : PlanChange.Create, PlanTarget.RoleGrant,
-                    role.Key, summary, already ? Kind.Noop : Kind.GrantPermission, grant, role.Key));
+                ResolvedPermissionGrant? held = res.Permissions.TryGetValue(grant.Permission, out Guid permissionId)
+                    ? granted.FirstOrDefault(h => h.Permission.Id == permissionId)
+                    : null;
+                if (held is null)
+                {
+                    outSteps.Add(MakeStep(PlanChange.Create, PlanTarget.RoleGrant, role.Key, summary,
+                        Kind.GrantPermission, grant, role.Key));
+                    continue;
+                }
+
+                string drift = GrantDrift(grant, held, res);
+                outSteps.Add(drift.Length == 0
+                    ? MakeStep(PlanChange.NoChange, PlanTarget.RoleGrant, role.Key, summary, Kind.Noop, grant, role.Key)
+                    : MakeStep(PlanChange.Update, PlanTarget.RoleGrant, role.Key, summary + ": " + drift,
+                        Kind.UpdateGrant, new GrantUpdate(grant, held), role.Key));
             }
         }
 
@@ -999,6 +1054,10 @@ public sealed class ManifestApi
                     // §27.6.2 item 5: a 409 is that action's failure, and its `reason_code` is
                     // data on the outcome so a caller branches on it, never on the message.
                     : new StepOutcome(ApplyStatus.Failed, ex.Message + Consequence(step, ex), ReasonCode: (ex as ConflictError)?.ReasonCode);
+                if (ex is GrantLostException lost)
+                {
+                    outcome = outcome with { HoldsNeitherGrant = true, ReasonCode = lost.ReasonCode };
+                }
                 applied.Add(new AppliedStep(step.Action, outcome));
                 stopped = true;
                 continue;
@@ -1127,14 +1186,16 @@ public sealed class ManifestApi
                     res.Roles[s.Related!],
                     new GrantPermissionRequest
                     {
-                        Effect = grant.Effect is null
-                            ? null
-                            : grant.Effect == "deny" ? PermissionEffect.Deny : PermissionEffect.Allow,
+                        Effect = grant.Effect is null ? null : ToEffect(grant.Effect),
                         PermissionId = res.Permissions[grant.Permission],
                         ScopeIds = scopeIds.Count > 0 ? scopeIds : null,
                     }, token).ConfigureAwait(false);
                 break;
             }
+
+            case Kind.UpdateGrant:
+                await RegrantAsync(res.Roles[s.Related!], (GrantUpdate)s.Spec!, res, token).ConfigureAwait(false);
+                break;
 
             case Kind.CreateGroup:
             {
@@ -1432,6 +1493,79 @@ public sealed class ManifestApi
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// &#167;27.6.1 item 5: an update of a grant is revoke, then grant; between the two the role holds
+    /// neither. An omitted effect or scope list carries the held value. As for a rebind, once the
+    /// revoke is sent neither request is aborted by the caller's token, and the caller gets its
+    /// cancellation after them.
+    /// </summary>
+    private async Task RegrantAsync(Guid roleId, GrantUpdate update, Resolved res, CancellationToken token)
+    {
+        ManagementManifest.GrantSpec wanted = update.Wanted;
+        Guid permissionId = update.Held.Permission.Id;
+        PermissionEffect effect = wanted.Effect is null ? update.Held.Effect : ToEffect(wanted.Effect);
+        if (effect == PermissionEffect.Unknown)
+        {
+            throw NetworkError.FromMessage(
+                "the held grant has an effect this SDK does not know and cannot grant again; state the effect");
+        }
+
+        var request = new GrantPermissionRequest
+        {
+            PermissionId = permissionId,
+            Effect = effect,
+            ScopeIds = wanted.Scopes is { } keys
+                ? keys.Select(k => res.Scopes[k]).Distinct().ToList()
+                : update.Held.ScopeIds,
+        };
+        string grant = $"role {roleId}, permission {permissionId}";
+
+        token.ThrowIfCancellationRequested();
+        using (var own = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout)))
+        {
+            try
+            {
+                await _api.Roles.RevokePermissionAsync(roleId, permissionId, own.Token).ConfigureAwait(false);
+            }
+            catch (NotFoundError e) when (e.ErrorCode == "not_found")
+            {
+                // Already gone: the revoke is done.
+            }
+            catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
+            {
+                // A cancelled caller with an unanswered revoke still gets the grant attempted below.
+                if (!(token.IsCancellationRequested && MayHaveBeenRemoved(ex)))
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (ex is OperationCanceledException)
+                    {
+                        throw NetworkError.FromException(ex, "the revoke was not answered within the deadline");
+                    }
+
+                    throw;
+                }
+            }
+        }
+
+        try
+        {
+            using var own = new CancellationTokenSource(RestoreDeadline(_api.RequestTimeout));
+            await _api.Roles.GrantPermissionAsync(roleId, request, own.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is AuthError or AuthzError or NetworkError or OperationCanceledException)
+        {
+            string lost = $"the grant failed after the revoke: the role holds NEITHER the old nor the new grant ({grant}): {ex.Message}";
+            if (token.IsCancellationRequested)
+            {
+                throw new OperationCanceledException("the apply was cancelled and " + lost, ex, token);
+            }
+
+            throw new GrantLostException(lost, (ex as ConflictError)?.ReasonCode, ex);
+        }
+
+        token.ThrowIfCancellationRequested();
     }
 
     /// <summary>

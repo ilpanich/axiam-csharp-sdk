@@ -129,8 +129,9 @@ public sealed record ManagementManifest
     /// at any depth of the resource hierarchy. It is not "the more specific rule wins".
     /// </param>
     /// <param name="Scopes">
-    /// The ScopeSpec keys this grant is narrowed to; empty grants across the whole
-    /// resource.
+    /// The ScopeSpec keys this grant is narrowed to. An empty list states the whole resource;
+    /// <c>null</c> states nothing, so a held grant keeps its scopes. The same holds for
+    /// <paramref name="Effect"/>. A difference from the held grant is applied as revoke, then grant.
     /// </param>
     public sealed record GrantSpec(
         string Permission,
@@ -447,7 +448,8 @@ public sealed class ManifestBuilder
     /// <param name="roleKey">The role receiving the grant.</param>
     /// <param name="permissionKey">The permission being granted.</param>
     /// <param name="effect"><c>"allow"</c>, <c>"deny"</c>, or <c>null</c>.</param>
-    /// <param name="scopeKeys">The scopes this grant is narrowed to.</param>
+    /// <param name="scopeKeys">The scopes this grant is narrowed to; none states no scopes (see
+    /// <see cref="ManagementManifest.GrantSpec"/>).</param>
     /// <returns>This builder.</returns>
     public ManifestBuilder Grant(
         string roleKey, string permissionKey, string? effect = null, params string[] scopeKeys)
@@ -459,7 +461,8 @@ public sealed class ManifestBuilder
             return this;
         }
 
-        Add(_grants, roleKey, new ManagementManifest.GrantSpec(permissionKey, effect, scopeKeys));
+        Add(_grants, roleKey, new ManagementManifest.GrantSpec(
+            permissionKey, effect, scopeKeys.Length == 0 ? null : scopeKeys));
         return this;
     }
 

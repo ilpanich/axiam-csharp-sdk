@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security: the manifest sees drift of a grant's effect and scopes (contract 1.77, §27.6.1 item 5)
+
+- `PlanAsync` reported a role grant whose effect or scopes differed from the manifest as converged, and
+  `ApplyAsync` left it: a manifest stating `deny` over a held `allow` changed nothing. Both are compared
+  now (scopes as a set) and applied as revoke, then grant. **Upgrade note:** the first apply after the
+  upgrade can change grants that were reported unchanged.
+- Between the two calls the role holds neither grant. When the grant fails,
+  `StepOutcome.HoldsNeitherGrant` is `true`; losing a `deny` widens access.
+- An empty `GrantSpec.Scopes` now states the whole resource, and `null` states nothing.
+  `ManifestBuilder.Grant` without scope keys states nothing.
+
 ### Changed: contract 1.77 vendored (CONTRACT.md §34.21)
 
 - `CONTRACT.md` (1.77), `openapi.json`, `management-registry.json`, `proto/` and the new

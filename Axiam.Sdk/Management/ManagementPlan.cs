@@ -162,7 +162,15 @@ public sealed record StepOutcome(
     bool? RestoreSucceeded = null,
     Models.ServiceAccountCreatedResponse? CreatedServiceAccount = null,
     string? RestoreError = null,
-    string? ReasonCode = null);
+    string? ReasonCode = null)
+{
+    /// <summary>
+    /// CONTRACT.md &#167;27.6.1 item 5 (contract 1.77): <c>true</c> when a changed grant was revoked and
+    /// the new one failed, so that the role holds <b>neither</b>. Losing a <c>deny</c> widens access.
+    /// The next run plans a <c>Create</c>. <c>null</c> for every other step.
+    /// </summary>
+    public bool? HoldsNeitherGrant { get; init; }
+}
 
 /// <summary>One planned step, paired with what became of it.</summary>
 /// <param name="Action">The step as it was planned.</param>
